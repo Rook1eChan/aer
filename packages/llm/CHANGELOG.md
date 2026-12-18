@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-18
-
 ### Breaking Changes
 
 - 移除 deferred 响应相关类型与 `stopReason: "deferred"`；当前没有真实 provider 使用该能力。

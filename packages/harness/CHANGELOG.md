@@ -2,8 +2,6 @@
 
 ## [Unreleased]
 
-## [0.1.0] - 2026-12-18
-
 ### Breaking Changes
 
 - bash 注入的环境变量从 `PI_*` 改名为 `PIPI_*`：`PIPI_SESSION_ID`、`PIPI_SESSION_FILE`、`PIPI_PROVIDER`、`PIPI_MODEL`、`PIPI_REASONING_LEVEL`；二进制下载的离线开关改为 `PIPI_OFFLINE`。
