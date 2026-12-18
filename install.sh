@@ -258,7 +258,7 @@ check_required_commands() {
 resolve_release_version() {
 	release_raw="$PIPI_VERSION"
 	if [ -z "$release_raw" ]; then
-		release_json=$(curl -fsSL --connect-timeout 15 --retry 2 \
+		release_json=$(curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 			-H "Accept: application/vnd.github+json" \
 			-H "User-Agent: pipi-install.sh" \
 			"$PIPI_GITHUB_API/repos/$PIPI_GITHUB_REPO/releases/latest") || error "Could not fetch the latest pipi release from GitHub"
@@ -339,7 +339,7 @@ install_node_standalone() {
 
 	node_tmp="$TMP_DIR/node"
 	mkdir -p "$node_tmp" "$PIPI_NODE_HOME"
-	curl -fsSL --connect-timeout 15 --retry 3 \
+	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$node_dist_base/SHASUMS256.txt" -o "$node_tmp/SHASUMS256.txt" || error "Failed to download Node.js checksums"
 	node_file=$(awk -v suffix="-linux-$PIPI_ARCH.tar.gz" '
 		index($2, "node-v") == 1 &&
@@ -349,7 +349,7 @@ install_node_standalone() {
 	if [ -z "$node_file" ]; then
 		error "No Node.js Linux $PIPI_ARCH archive found at $node_dist_base"
 	fi
-	curl -fsSL --connect-timeout 15 --retry 3 \
+	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$node_dist_base/$node_file" -o "$node_tmp/$node_file" || error "Failed to download Node.js archive"
 	verify_sha256_against_sums "$node_tmp/$node_file" "$node_tmp/SHASUMS256.txt" "$node_file"
 	node_extract_name="${node_file%.tar.gz}"
@@ -384,9 +384,9 @@ prepare_node() {
 download_release() {
 	release_tmp="$TMP_DIR/release"
 	mkdir -p "$release_tmp"
-	curl -fsSL --connect-timeout 15 --retry 3 \
+	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$PIPI_RELEASE_BASE/$ARCHIVE_NAME" -o "$release_tmp/$ARCHIVE_NAME" || error "Failed to download $ARCHIVE_NAME"
-	curl -fsSL --connect-timeout 15 --retry 3 \
+	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$PIPI_RELEASE_BASE/SHA256SUMS" -o "$release_tmp/SHA256SUMS" || error "Failed to download SHA256SUMS"
 }
 
