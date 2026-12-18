@@ -1,6 +1,6 @@
 {
 	"name": "@pipi/harness",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -21,9 +21,9 @@
 		"shrinkwrap": "node scripts/generate-shrinkwrap.mjs"
 	},
 	"dependencies": {
-		"@pipi/agent": "^0.0.0",
-		"@pipi/llm": "^0.0.0",
-		"@pipi/tui": "^0.0.0",
+		"@pipi/agent": "^0.1.0",
+		"@pipi/llm": "^0.1.0",
+		"@pipi/tui": "^0.1.0",
 		"@silvia-odwyer/photon-node": "0.3.4",
 		"chalk": "5.6.2",
 		"ignore": "7.0.5",

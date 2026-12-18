@@ -1,16 +1,16 @@
 {
 	"name": "@pipi/harness",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"lockfileVersion": 3,
 	"requires": true,
 	"packages": {
 		"": {
 			"name": "@pipi/harness",
-			"version": "0.0.0",
+			"version": "0.1.0",
 			"dependencies": {
-				"@pipi/agent": "^0.0.0",
-				"@pipi/llm": "^0.0.0",
-				"@pipi/tui": "^0.0.0",
+				"@pipi/agent": "^0.1.0",
+				"@pipi/llm": "^0.1.0",
+				"@pipi/tui": "^0.1.0",
 				"@silvia-odwyer/photon-node": "0.3.4",
 				"chalk": "5.6.2",
 				"ignore": "7.0.5",
@@ -29,23 +29,23 @@
 			"license": "BlueOak-1.0.0"
 		},
 		"node_modules/@pipi/agent": {
-			"version": "0.0.0",
-			"resolved": "https://registry.npmjs.org/@pipi/agent/-/agent-0.0.0.tgz",
+			"version": "0.1.0",
+			"resolved": "https://registry.npmjs.org/@pipi/agent/-/agent-0.1.0.tgz",
 			"dependencies": {
-				"@pipi/llm": "^0.0.0"
+				"@pipi/llm": "^0.1.0"
 			}
 		},
 		"node_modules/@pipi/llm": {
-			"version": "0.0.0",
-			"resolved": "https://registry.npmjs.org/@pipi/llm/-/llm-0.0.0.tgz",
+			"version": "0.1.0",
+			"resolved": "https://registry.npmjs.org/@pipi/llm/-/llm-0.1.0.tgz",
 			"dependencies": {
 				"partial-json": "0.1.7",
 				"typebox": "1.3.7"
 			}
 		},
 		"node_modules/@pipi/tui": {
-			"version": "0.0.0",
-			"resolved": "https://registry.npmjs.org/@pipi/tui/-/tui-0.0.0.tgz",
+			"version": "0.1.0",
+			"resolved": "https://registry.npmjs.org/@pipi/tui/-/tui-0.1.0.tgz",
 			"dependencies": {
 				"get-east-asian-width": "1.6.0",
 				"marked": "18.0.5"

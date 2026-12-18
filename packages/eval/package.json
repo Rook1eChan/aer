@@ -1,6 +1,6 @@
 {
 	"name": "@pipi/eval",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
 	"main": "./dist/index.js",
@@ -18,7 +18,7 @@
 		"eval": "node scripts/run-evals.mjs"
 	},
 	"dependencies": {
-		"@pipi/harness": "^0.0.0"
+		"@pipi/harness": "^0.1.0"
 	},
 	"devDependencies": {
 		"ai": "5.0.295",
