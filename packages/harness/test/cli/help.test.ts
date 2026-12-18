@@ -1,10 +1,16 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { formatHelp, formatModels, formatVersion } from "../../src/cli/help.ts";
 import { model } from "../compaction/fixtures.ts";
 
+const harnessVersion = (
+	JSON.parse(readFileSync(resolve(import.meta.dirname, "../../package.json"), "utf8")) as { version: string }
+).version;
+
 describe("CLI metadata", () => {
 	it("prints version and help", () => {
-		expect(formatVersion()).toBe("0.0.0");
+		expect(formatVersion()).toBe(harnessVersion);
 		const help = formatHelp();
 		expect(help).toContain("Usage:");
 		expect(help).toContain("--list-models");

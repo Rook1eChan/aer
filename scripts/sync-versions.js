@@ -6,7 +6,7 @@
  */
 
 import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { findPackageDirectories } from "./package-workspaces.mjs";
 
 const packageRoot = process.argv[2] ?? "packages";
@@ -69,4 +69,18 @@ if (totalUpdates === 0) {
 	console.log("\nAll inter-package dependencies are already in sync.");
 } else {
 	console.log(`\nUpdated ${totalUpdates} dependency version(s).`);
+}
+
+const harnessPackage = workspacePackages.find((pkg) => pkg.data.name === "@pipi/harness");
+if (harnessPackage) {
+	const configPath = join(dirname(harnessPackage.path), "src", "config.ts");
+	const currentConfig = readFileSync(configPath, "utf8");
+	const nextConfig = currentConfig.replace(
+		/export const VERSION = "[^"]*";/,
+		`export const VERSION = "${harnessPackage.data.version}";`,
+	);
+	if (nextConfig !== currentConfig) {
+		writeFileSync(configPath, nextConfig);
+		console.log(`\nUpdated harness VERSION to ${harnessPackage.data.version}.`);
+	}
 }
