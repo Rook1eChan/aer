@@ -19,6 +19,21 @@ pipi is inspired by pi. It started as an independent, from-scratch implementatio
 
 Node.js >= 22.19.0.
 
+## Install on Linux
+
+```bash
+curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh
+```
+
+`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、检测已有 pipi 安装、创建启动器并配置 PATH。
+
+安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi`，启动器默认位于 `~/.local/bin/pipi`。安装指定版本或重装：
+
+```bash
+curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh -s -- 0.1.0
+curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh -s -- --force
+```
+
 ## Build and run
 
 ```bash

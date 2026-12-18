@@ -1,6 +1,6 @@
 # 构建与发布
 
-本文件说明 pipi 的本地构建、发布前检查、npm 发布与评测方式。课程讲解见 `lecture/24-build-release-evals.md`，决策见 `lecture/BUILD_PLAN.md` 决策表。
+本文件说明 pipi 的本地构建、发布前检查、GitHub Release 发布与评测方式。课程讲解见 `lecture/24-build-release-evals.md`，决策见 `lecture/BUILD_PLAN.md` 决策表。
 
 ## 1. 环境要求
 
@@ -92,15 +92,14 @@ node scripts/release.mjs minor --push
 步骤：
 
 1. 检查工作区干净。
-2. 确认公开包已在 npm 注册；未注册时默认失败，可用 `--allow-unregistered` 跳过。
-3. 升级版本并同步内部依赖。
-4. 把各包 `CHANGELOG.md` 的 `[Unreleased]` 改为本次版本。
-5. 重新生成模型数据和 shrinkwrap。
-6. 执行 check、离线构建、测试与仓库外安装验证。
-7. 本地 commit 并打 tag。
-8. 为下一轮补 `[Unreleased]`。
+2. 升级版本并同步内部依赖。
+3. 把各包 `CHANGELOG.md` 的 `[Unreleased]` 改为本次版本。
+4. 重新生成模型数据和 shrinkwrap。
+5. 执行 check、离线构建、测试与仓库外安装验证。
+6. 本地 commit 并打 tag。
+7. 为下一轮补 `[Unreleased]`。
 
-默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。
+默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。推送 tag 后由 `.github/workflows/release.yml` 构建归档并创建 GitHub Release。
 
 ### 4.3 本地安装验证
 
@@ -116,27 +115,56 @@ npm run release:local
 - `--skip-test`：跳过 `npm test`。
 - `--skip-install`：只生成 tarball。
 
-### 4.4 npm 发布
+### 4.4 构建 GitHub Release 归档
 
 ```bash
-npm run publish:dry
-npm run publish
+npm run build
+npm run pack:release
 ```
 
-`scripts/publish.mjs` 会校验版本一致、检查打包内容、跳过已发布版本，并使用 OIDC trusted publishing 与 provenance。不需要长期 npm token。
+`scripts/pack-release.mjs` 会打包公开 workspace 包，在仓库外的临时目录安装生产依赖并做仓库外安装与启动 smoke，然后在 `.artifacts/release/` 生成：
+
+- `pipi-<version>.tar.gz`：仅面向 Linux 的 Node 归档，内含 `bin/pipi` 启动脚本和生产 `node_modules`。
+- `SHA256SUMS`。
+- `install.sh`：仓库根目录的一键安装脚本副本。
+
+也可以指定输出目录：
+
+```bash
+node scripts/pack-release.mjs .artifacts/release
+```
+
+该流程不向 npm 发布。
+
+### 4.5 一键安装脚本
+
+`install.sh` 仅支持 Linux，用户执行：
+
+```bash
+curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh
+```
+
+脚本会：
+
+1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `PIPI_VERSION=0.1.0`）。
+2. 检测已有 pipi：同版本跳过，自有旧版本升级，未识别的已有 `pipi` 命令默认报错（`--force` 可覆盖重装）。
+3. 检查 Node.js `>= 22.19.0`；不满足时从 nodejs.org 下载并校验独立 Node.js 到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi-node`。
+4. 下载 `pipi-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
+5. 解压到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi/releases/<version>`，更新 `current` 链接并运行 `--version` smoke。
+6. 创建启动器（默认 `~/.local/bin/pipi`），必要时把该目录写入 shell profile 的 PATH 配置。
+7. 显示 logo 与编号进度。
 
 ## 5. GitHub 发布 workflow
 
-`.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含三个 job：
+`.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含两个 job：
 
-- `verify`：构建、检查、测试、`publish.mjs --dry-run`，并上传 tarball artifact。
-- `publish`：OIDC 发布 npm；手动触发且 `dry_run=true` 时跳过。
-- `release`：发布成功后创建 GitHub Release。
+- `verify`：构建、检查、测试，生成 Linux 发布归档、`SHA256SUMS` 和 `install.sh`，并上传 artifact。
+- `release`：push 触发或手动触发且 `dry_run=false` 时下载归档并创建 GitHub Release。
 
 当前限制：
 
-- 不构建 Bun 二进制，也不上传平台产物。
-- 真实 npm 发布依赖仓库公开、包已注册且 workflow 具备 OIDC 权限；在完成这些之前，手动触发应保持 `dry_run=true`。
+- 只支持 Linux，只发布 Node 归档，不构建 Bun 单文件二进制，也不生成 macOS/Windows/iOS 产物。
+- 不发布 npm 包；手动触发时 `dry_run=true` 只验证和构建归档，不创建 Release。
 
 其他 workflow：
 
@@ -184,7 +212,9 @@ packages/eval/.eval/<时间戳>_<uuid>/
 ## 7. 当前不包含的能力
 
 - 原生模块（剪贴板、平台辅助）与纯 JS 之外的降级实现。
+- 非 Linux 平台支持与产物（macOS、Windows、iOS 及平台二进制）。
 - Bun 单文件二进制与 `build-binaries` workflow。
+- npm registry 发布（当前通过 GitHub Release 分发 Linux Node 归档）。
 - 模型目录 JSON 产物发布到 R2。
 - 贡献者门禁 workflow。
 

@@ -4,21 +4,20 @@
  * 发布前的本地流程。
  *
  * Usage:
- *   node scripts/release.mjs <major|minor|patch|x.y.z> [--push] [--allow-unregistered]
+ *   node scripts/release.mjs <major|minor|patch|x.y.z> [--push]
  *
  * 步骤：
  * 1. 检查工作区是否干净
- * 2. 确认公开包已在 npm 注册（可用 --allow-unregistered 跳过）
- * 3. 升级版本并同步内部依赖
- * 4. 把 CHANGELOG 的 [Unreleased] 改为本次版本
- * 5. 重新生成发布产物
- * 6. 运行 check、构建、测试与安装 smoke
- * 7. commit 并打 tag
- * 8. 补下一轮的 [Unreleased]
- * 9. 默认只提交本地；加 --push 才推送 main 与 tag
+ * 2. 升级版本并同步内部依赖
+ * 3. 把 CHANGELOG 的 [Unreleased] 改为本次版本
+ * 4. 重新生成发布产物
+ * 5. 运行 check、构建、测试与安装 smoke
+ * 6. commit 并打 tag
+ * 7. 补下一轮的 [Unreleased]
+ * 8. 默认只提交本地；加 --push 才推送 main 与 tag
  */
 
-import { execSync, spawnSync } from "node:child_process";
+import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { findPackageDirectories } from "./package-workspaces.mjs";
@@ -26,13 +25,12 @@ import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
 const args = process.argv.slice(2);
 const push = args.includes("--push");
-const allowUnregistered = args.includes("--allow-unregistered");
 const RELEASE_TARGET = args.find((arg) => !arg.startsWith("--"));
 const BUMP_TYPES = new Set(["major", "minor", "patch"]);
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 
 if (!RELEASE_TARGET || (!BUMP_TYPES.has(RELEASE_TARGET) && !SEMVER_RE.test(RELEASE_TARGET))) {
-	console.error("Usage: node scripts/release.mjs <major|minor|patch|x.y.z> [--push] [--allow-unregistered]");
+	console.error("Usage: node scripts/release.mjs <major|minor|patch|x.y.z> [--push]");
 	process.exit(1);
 }
 
@@ -52,52 +50,6 @@ function run(cmd, options = {}) {
 function getVersion() {
 	const pkg = JSON.parse(readFileSync("packages/harness/package.json", "utf-8"));
 	return pkg.version;
-}
-
-function assertPackagesAreRegisteredWithNpm() {
-	const packageNames = getPublicWorkspacePackages().map((pkg) => pkg.name);
-	const unregisteredPackages = [];
-
-	console.log("Checking npm package registration...");
-	for (const packageName of packageNames) {
-		const result = spawnSync(process.platform === "win32" ? "npm.cmd" : "npm", [
-			"view",
-			packageName,
-			"version",
-			"--json",
-		], {
-			encoding: "utf8",
-			stdio: ["ignore", "pipe", "pipe"],
-		});
-
-		if (result.status === 0 && result.stdout.trim()) {
-			console.log(`  ${packageName}`);
-			continue;
-		}
-
-		const output = [result.stdout, result.stderr, result.error?.message].filter(Boolean).join("\n");
-		if (output.includes("E404") || output.includes("404 Not Found")) {
-			unregisteredPackages.push(packageName);
-			continue;
-		}
-
-		throw new Error(
-			output
-				? `Failed to query npm registration for ${packageName}\n${output}`
-				: `Failed to query npm registration for ${packageName}`,
-		);
-	}
-
-	if (unregisteredPackages.length === 0) {
-		console.log("  All public workspace packages are registered on npm\n");
-		return;
-	}
-
-	const message = `The following public workspace packages are not registered on npm:\n${unregisteredPackages.map((name) => `  ${name}`).join("\n")}`;
-	if (!allowUnregistered) {
-		throw new Error(`${message}\nRegister them before running a release, or pass --allow-unregistered.`);
-	}
-	console.warn(`${message}\nContinuing because --allow-unregistered was passed.\n`);
 }
 
 function compareVersions(a, b) {
@@ -224,8 +176,6 @@ if (status && status.trim()) {
 	process.exit(1);
 }
 console.log("  Working directory clean\n");
-
-assertPackagesAreRegisteredWithNpm();
 
 const version = bumpOrSetVersion(RELEASE_TARGET);
 console.log(`  New version: ${version}\n`);

@@ -7,11 +7,11 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to publish (for example v0.1.0)"
+        description: "Tag to release (for example v0.1.0)"
         required: true
         type: string
       dry_run:
-        description: "Only build and validate tarballs"
+        description: "Only verify and build the release archive"
         required: false
         type: boolean
         default: true
@@ -39,52 +39,39 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: sh -n install.sh
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm run check
       - run: npm test
-      - run: node scripts/publish.mjs --dry-run
-      - run: node scripts/pack-release.mjs .artifacts/tarballs
+      - name: Build Linux release archive
+        run: node scripts/pack-release.mjs .artifacts/release
       - uses: actions/upload-artifact@v4
         with:
-          name: release-tarballs-${{ env.RELEASE_TAG }}
-          path: .artifacts/tarballs
+          name: release-assets-${{ env.RELEASE_TAG }}
+          path: .artifacts/release
           if-no-files-found: error
-
-  publish:
-    name: publish
-    needs: verify
-    if: github.event_name == 'push' || inputs.dry_run == false
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.RELEASE_TAG }}
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          registry-url: https://registry.npmjs.org
-      - run: npm install -g npm@latest
-      - run: npm ci --ignore-scripts
-      - run: npm run build
-      - run: node scripts/publish.mjs
 
   release:
     name: release
-    needs: publish
+    needs: verify
     if: github.event_name == 'push' || inputs.dry_run == false
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Download release assets
+        uses: actions/download-artifact@v4
         with:
-          ref: ${{ env.RELEASE_TAG }}
+          name: release-assets-${{ env.RELEASE_TAG }}
+          path: release-assets
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$RELEASE_TAG" --verify-tag --generate-notes
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" \
+            --verify-tag \
+            --generate-notes \
+            release-assets/*

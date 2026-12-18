@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | `ci.yml` | push、pull request | 构建、全量检查、安装形态验证与测试 |
 | `npm-audit.yml` | 每天定时、手动 | 审计生产依赖漏洞并校验 registry 签名 |
-| `release.yml` | 推送 `v*` tag、手动 | 验证、发布 npm 包、创建 GitHub Release |
+| `release.yml` | 推送 `v*` tag、手动 | 验证、构建 Linux 发布归档、创建 GitHub Release |
 
-三个 workflow 都使用 Node.js 22 和 npm 缓存；`release.yml` 的发布 job 使用 Node.js 24。
+三个 workflow 都使用 Node.js 22 和 npm 缓存。
 
 ## 2. `ci.yml`
 
@@ -77,7 +77,7 @@ concurrency:
 - 推送形如 `v0.1.0` 的 tag。
 - 手动触发，输入：
   - `tag`：要发布的 tag，必填。
-  - `dry_run`：默认 `true`，只构建和验证，不真正发布。
+  - `dry_run`：默认 `true`，只验证和构建发布归档，不创建 GitHub Release。
 
 `RELEASE_TAG` 环境变量取手动输入的 `tag`，否则取触发本次运行的 tag 名。
 
@@ -95,35 +95,24 @@ cancel-in-progress: false
 1. 按 `RELEASE_TAG` 检出代码。
 2. 安装 Node.js 22 与依赖。
 3. 执行 `npm run build`、`npm run check`、`npm test`。
-4. `node scripts/publish.mjs --dry-run`：校验版本、打包内容与已发布状态，不做真实发布。
-5. `node scripts/pack-release.mjs .artifacts/tarballs`：生成各包 tarball。
-6. 上传 artifact `release-tarballs-<tag>`，没有文件时直接失败。
-
-### job: `publish`
-
-只有 `verify` 成功后才运行；push 触发或手动触发且 `dry_run=false` 时执行，否则跳过。
-
-1. 按 `RELEASE_TAG` 检出代码，安装 Node.js 24，指定 `registry-url: https://registry.npmjs.org`。
-2. `npm install -g npm@latest`，确保使用支持 trusted publishing 的 npm。
-3. `npm ci --ignore-scripts`、`npm run build`。
-4. `node scripts/publish.mjs`：通过 OIDC trusted publishing 发布所有公开包，附加 provenance。
-
-权限为 `contents: read` 与 `id-token: write`，不需要长期 npm token。
+4. `sh -n install.sh`：检查安装脚本语法。
+5. `node scripts/pack-release.mjs .artifacts/release`：构建 Linux 发布归档 `pipi-<version>.tar.gz` 与 `SHA256SUMS`，复制 `install.sh`，并在仓库外做安装和启动 smoke。
+6. 上传 artifact `release-assets-<tag>`，没有文件时直接失败。
 
 ### job: `release`
 
-只有 `publish` 成功后才运行，且同样受 push / `dry_run` 条件约束。
+只有 `verify` 成功后才运行，且受 push / `dry_run=false` 条件约束。
 
-1. 按 `RELEASE_TAG` 检出代码。
-2. `gh release create "$RELEASE_TAG" --verify-tag --generate-notes`：创建 GitHub Release 并自动生成发布说明。
+1. 下载 artifact `release-assets-<tag>` 到 `release-assets/`。
+2. `gh release create "$RELEASE_TAG" --verify-tag --generate-notes release-assets/*`：创建 GitHub Release 并上传归档、校验和与 `install.sh`。
 
-权限为 `contents: write`。
+权限为 `contents: write`，不使用 npm 发布凭据。
 
 ### 当前限制
 
-- 不构建 Bun 单文件二进制，也不上传平台产物。
-- 真实发布要求仓库公开、包已在 npm 注册、workflow 具备 OIDC 权限；准备完成前手动触发应保持 `dry_run=true`。
-- tag 必须是已存在的、与 `package.json` 版本一致的版本号，`publish.mjs` 会做校验。
+- 只支持 Linux，只上传 Node 归档；不构建 Bun 单文件二进制，也不生成 macOS/Windows/iOS 产物。
+- 不发布 npm 包。
+- 手动触发且 `dry_run=true` 时只验证并上传 workflow artifact，不创建 GitHub Release。
 
 ## 5. 未实现的工作流
 
@@ -145,7 +134,9 @@ cancel-in-progress: false
 | `test` job | `npm run build && npm test` |
 | 生产依赖审计 | `npm audit --omit=dev --audit-level=moderate` |
 | 签名校验 | `npm audit signatures --omit=dev` |
-| 发布验证 | `node scripts/release.mjs <patch\|minor\|major>` |
+| 发布准备 | `node scripts/release.mjs <patch\|minor\|major>` |
+| 构建 Release 归档 | `npm run build && npm run pack:release` |
+| 安装脚本语法检查 | `sh -n install.sh` |
 | 本地安装验证 | `npm run release:local` |
 
 改动只涉及单个包时，日常迭代只需运行该包的 Biome、`tsc -p packages/<pkg>/tsconfig.check.json` 和 Vitest；全量检查交给 CI。
