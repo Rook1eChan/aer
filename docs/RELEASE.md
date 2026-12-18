@@ -1,6 +1,53 @@
 # 构建与发布
 
-本文件说明 pipi 的本地构建、发布前检查、GitHub Release 发布与评测方式。课程讲解见 `lecture/24-build-release-evals.md`，决策见 `lecture/BUILD_PLAN.md` 决策表。
+本文件说明 pipi 的本地构建、发布前检查、GitHub Release 发布与评测方式。
+
+## 0. 发布方式
+
+最终目标都是推送 `v*` tag，由 `.github/workflows/release.yml` 验证并创建 GitHub Release。可以先本地手动准备，也可以直接指挥 agent 完成。
+
+### 0.1 指挥 agent 发布
+
+直接告诉 agent 目标版本，例如“发布一个 patch”或“发布 minor 版本”。agent 会按 `AGENTS.md` 的 Releasing 流程执行：
+
+1. 自动审计上次 tag 以来的提交，补齐各包 `CHANGELOG.md` 的 `[Unreleased]`，具体命令见 `AGENTS.md` 的 Releasing 流程。
+2. 运行 `npm run release:local -- --out /tmp/pipi-local-release --force`，并从仓库外验证安装产物。
+3. 执行 `node scripts/release.mjs <patch|minor|x.y.z> --push`。
+4. 检查 tag 触发的 release workflow，报告运行结果和 GitHub Release 地址。
+
+如果只需要准备发布、不立即推送，agent 应省略 `--push` 并汇报本地 commit 与 tag。
+
+### 0.2 手动触发
+
+先补齐 changelog 并做本地验证：
+
+```bash
+# 查看上次 tag 和之后的提交，手工补齐 packages/*/CHANGELOG.md 的 [Unreleased]
+git tag --sort=-version:refname | head -1
+git log <tag>..HEAD --oneline
+
+# 在仓库外验证发布形态
+npm run release:local -- --out /tmp/pipi-local-release --force
+```
+
+然后手动升版本并推送：
+
+```bash
+# 自动完成版本、changelog、检查、构建、测试、commit、tag、下一轮 [Unreleased]
+node scripts/release.mjs patch --push
+
+# 或先只做本地准备，再手动推送
+node scripts/release.mjs minor
+git push origin main
+git push origin vX.Y.Z
+```
+
+也可以在 GitHub Actions 页面手动触发 `Release` workflow，输入已存在的 tag：
+
+- `dry_run=true`：只验证并构建发布归档，上传 workflow artifact。
+- `dry_run=false`：额外下载归档并创建 GitHub Release。
+
+手动触发要求 tag 已存在并指向要发布的提交。
 
 ## 1. 环境要求
 
@@ -217,5 +264,3 @@ packages/eval/.eval/<时间戳>_<uuid>/
 - npm registry 发布（当前通过 GitHub Release 分发 Linux Node 归档）。
 - 模型目录 JSON 产物发布到 R2。
 - 贡献者门禁 workflow。
-
-以上范围由 `lecture/BUILD_PLAN.md` 的 D-103 等决策确定。

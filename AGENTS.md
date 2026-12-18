@@ -58,6 +58,42 @@ Rules:
 - Every commit that changes a package's code or behavior must add an entry to that package's `[Unreleased]` section in the same commit.
 - After committing, report the commit hash and a concise summary of the change.
 
+## Releasing
+
+**Lockstep versioning**: all public packages share one version; every release updates them together. `patch` = fixes + additions, `minor` = breaking changes. Use `major` only when the user explicitly requests it.
+
+The agent must audit changelogs as part of every release before bumping the version.
+
+1. **Audit changelogs**: run from the repository root.
+   - Find the last release tag: `git tag --sort=-version:refname | head -1`.
+   - List commits since that tag: `git log <tag>..HEAD --oneline`.
+   - Read the `[Unreleased]` section of every `packages/*/CHANGELOG.md`.
+   - For each commit, check whether it affects a package and has a changelog entry. Skip changelog-only commits, docs-only changes, release housekeeping, and generated model catalog changes unless the commit includes an intentional user-facing change in non-generated source or docs.
+   - Use `git show <hash> --stat` to determine affected packages.
+   - Verify a changelog entry exists in each affected package. Add missing entries directly under the appropriate existing `[Unreleased]` subsection; never duplicate existing entries.
+   - Changes in `llm`, `agent`, or `tui` that affect end users should also be reflected in the user-facing `harness` changelog.
+   - Do not proceed until every commit since the last tag is accounted for. Report in the final response which entries were added or corrected.
+
+2. **Local release smoke test**: build an unpublished release and verify it outside the repository:
+   ```bash
+   npm run release:local -- --out /tmp/pipi-local-release --force
+   /tmp/pipi-local-release/node/node_modules/.bin/pipi --version
+   /tmp/pipi-local-release/node/node_modules/.bin/pipi --help
+   ```
+   Confirm the isolated CLI reports the current version and starts. If provider credentials are configured, also run one real prompt; treat failures as release blockers unless the user explicitly accepts them.
+
+3. **Run the release script**:
+   ```bash
+   node scripts/release.mjs patch
+   node scripts/release.mjs minor --push
+   node scripts/release.mjs x.y.z
+   ```
+   The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test`, and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. Do not rerun the release script after the tag has been pushed.
+
+4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `release` downloads the assets and creates the GitHub Release. Report the workflow result and release URL. There is no npm publish, binary publish, or release announcement in this workflow.
+
+5. **If CI fails**: inspect the failed job and rerun the failed workflow or job after fixing the cause. Do not rerun `scripts/release.mjs` for the same version, and never force-push or retag.
+
 ## Network acceleration
 
 When downloading content from or connecting to websites outside mainland China, use `source /etc/network_turbo` for network acceleration.   
