@@ -53,7 +53,7 @@
 		"@types/semver": "7.7.1"
 	},
 	"bin": {
-		"aer": "./dist/bundle/cli.js"
+		"aer": "dist/bundle/cli.js"
 	},
 	"description": "Coding agent harness, CLI, sessions and interactive mode for aer",
 	"repository": {
