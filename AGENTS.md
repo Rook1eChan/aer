@@ -90,7 +90,7 @@ The agent must audit changelogs as part of every release before bumping the vers
    ```
    The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test`, and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. Do not rerun the release script after the tag has been pushed.
 
-4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `release` downloads the assets and creates the GitHub Release. Report the workflow result and release URL. There is no npm publish, binary publish, or release announcement in this workflow.
+4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `publish-npm` publishes all public packages with trusted publishing and provenance; `release` downloads the assets and creates the GitHub Release after npm succeeds. Report the workflow result, npm packages, and release URL. If the npm packages do not exist yet, publish them once manually with `node scripts/publish.mjs` and configure trusted publishers on npm before relying on this job.
 
 5. **If CI fails**: inspect the failed job and rerun the failed workflow or job after fixing the cause. Do not rerun `scripts/release.mjs` for the same version, and never force-push or retag.
 

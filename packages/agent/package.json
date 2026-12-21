@@ -1,6 +1,16 @@
 {
 	"name": "@pipi/agent",
 	"version": "0.0.0",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"keywords": [
+		"agent",
+		"ai",
+		"llm",
+		"tools"
+	],
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

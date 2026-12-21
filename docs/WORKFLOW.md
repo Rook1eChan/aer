@@ -8,9 +8,9 @@
 | --- | --- | --- |
 | `ci.yml` | push、pull request | 构建、全量检查、安装形态验证与测试 |
 | `npm-audit.yml` | 每天定时、手动 | 审计生产依赖漏洞并校验 registry 签名 |
-| `release.yml` | 推送 `v*` tag、手动 | 验证、构建 Linux 发布归档、创建 GitHub Release |
+| `release.yml` | 推送 `v*` tag、手动 | 验证、构建 Linux 发布归档、发布 npm 包、创建 GitHub Release |
 
-三个 workflow 都使用 Node.js 22 和 npm 缓存。
+`ci.yml` 与 `npm-audit.yml` 使用 Node.js 22；`release.yml` 的 `verify` 使用 Node.js 22，`publish-npm` 使用 Node.js 24。
 
 ## 2. `ci.yml`
 
@@ -77,7 +77,7 @@ concurrency:
 - 推送形如 `v0.1.0` 的 tag。
 - 手动触发，输入：
   - `tag`：要发布的 tag，必填。
-  - `dry_run`：默认 `true`，只验证和构建发布归档，不创建 GitHub Release。
+  - `dry_run`：默认 `true`，只验证和构建发布归档，不发布 npm，也不创建 GitHub Release。
 
 `RELEASE_TAG` 环境变量取手动输入的 `tag`，否则取触发本次运行的 tag 名。
 
@@ -99,9 +99,20 @@ cancel-in-progress: false
 5. `node scripts/pack-release.mjs .artifacts/release`：构建 Linux 发布归档 `pipi-<version>.tar.gz` 与 `SHA256SUMS`，复制 `install.sh`，并在仓库外做安装和启动 smoke。
 6. 上传 artifact `release-assets-<tag>`，没有文件时直接失败。
 
-### job: `release`
+### job: `publish-npm`
 
 只有 `verify` 成功后才运行，且受 push / `dry_run=false` 条件约束。
+
+1. 按 `RELEASE_TAG` 检出代码。
+2. 使用 Node.js 24 与 npm 最新版，`npm ci --ignore-scripts`、`npm run build`。
+3. `node scripts/publish.mjs`：按 `@pipi/llm → @pipi/tui → @pipi/agent → @pipi/harness` 顺序发布四个公开包，跳过已发布版本；使用 OIDC trusted publishing 与 provenance。
+4. 权限为 `contents: read` + `id-token: write`，environment 为 `npm-publish`。
+
+首次发布前需要人工发布一次并配置 trusted publisher，详见 `docs/RELEASE.md` 0.3。
+
+### job: `release`
+
+只有 `publish-npm` 成功后才运行，且受 push / `dry_run=false` 条件约束。
 
 1. 下载 artifact `release-assets-<tag>` 到 `release-assets/`。
 2. `gh release create "$RELEASE_TAG" --verify-tag --generate-notes release-assets/*`：创建 GitHub Release 并上传归档、校验和与 `install.sh`。
@@ -111,8 +122,7 @@ cancel-in-progress: false
 ### 当前限制
 
 - 只支持 Linux，只上传 Node 归档；不构建 Bun 单文件二进制，也不生成 macOS/Windows/iOS 产物。
-- 不发布 npm 包。
-- 手动触发且 `dry_run=true` 时只验证并上传 workflow artifact，不创建 GitHub Release。
+- 手动触发且 `dry_run=true` 时只验证并上传 workflow artifact，不发布 npm，也不创建 GitHub Release。
 
 ## 5. 未实现的工作流
 
@@ -135,6 +145,8 @@ cancel-in-progress: false
 | 生产依赖审计 | `npm audit --omit=dev --audit-level=moderate` |
 | 签名校验 | `npm audit signatures --omit=dev` |
 | 发布准备 | `node scripts/release.mjs <patch\|minor\|major>` |
+| npm 发布预检 | `node scripts/publish.mjs --dry-run` |
+| npm 发布 | `npm run build && node scripts/publish.mjs` |
 | 构建 Release 归档 | `npm run build && npm run pack:release` |
 | 安装脚本语法检查 | `sh -n install.sh` |
 | 本地安装验证 | `npm run release:local` |

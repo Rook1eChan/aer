@@ -1,6 +1,16 @@
 {
 	"name": "@pipi/tui",
 	"version": "0.0.0",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"keywords": [
+		"tui",
+		"terminal",
+		"cli",
+		"ui"
+	],
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

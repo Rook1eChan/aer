@@ -1,6 +1,21 @@
 {
 	"name": "@pipi/harness",
 	"version": "0.0.0",
+	"license": "MIT",
+	"engines": {
+		"node": ">=22.19.0"
+	},
+	"keywords": [
+		"coding-agent",
+		"ai",
+		"cli",
+		"tui",
+		"terminal",
+		"llm",
+		"deepseek",
+		"openai",
+		"anthropic"
+	],
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -28,9 +43,9 @@
 		"chalk": "5.6.2",
 		"ignore": "7.0.5",
 		"jiti": "2.7.0",
-		"minimatch": "11.0.9",
+		"minimatch": "11.0.20",
 		"proper-lockfile": "4.1.2",
-		"semver": "7.8.0",
+		"semver": "7.8.6",
 		"typebox": "1.3.7",
 		"yaml": "2.9.0"
 	},

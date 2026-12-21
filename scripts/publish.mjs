@@ -15,7 +15,17 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
-const packages = getPublicWorkspacePackages();
+/** 内置包的发布顺序：先发无内部依赖的包，再发依赖它们的包。 */
+const PUBLISH_ORDER = ["@pipi/llm", "@pipi/tui", "@pipi/agent", "@pipi/harness"];
+
+const packages = getPublicWorkspacePackages().sort((left, right) => {
+	const leftIndex = PUBLISH_ORDER.indexOf(left.name);
+	const rightIndex = PUBLISH_ORDER.indexOf(right.name);
+	const leftRank = leftIndex === -1 ? PUBLISH_ORDER.length : leftIndex;
+	const rightRank = rightIndex === -1 ? PUBLISH_ORDER.length : rightIndex;
+	if (leftRank !== rightRank) return leftRank - rightRank;
+	return left.name.localeCompare(right.name);
+});
 
 const dryRun = process.argv.includes("--dry-run");
 const unknownArgs = process.argv.slice(2).filter((arg) => arg !== "--dry-run");

@@ -6,6 +6,7 @@
 
 ### Added
 
+- 补齐 npm 发布元数据：`license: MIT`、`engines.node` 与 `keywords`。
 - 初始化 `@pipi/tui` 包骨架。
 - 新增终端文本工具：列宽、ANSI 感知的切片、截断、换行与行合成。
 - 新增按键解析：传统序列、Kitty 协议、修饰键与 `matchesKey`/`parseKey`。

@@ -20,6 +20,7 @@
 - 新增 esbuild bundle：`dist/bundle/cli.js` 与 `dist/bundle/rpc-entry.js`。
 - 新增 `rpc-entry.ts` 与 bundle/资源复制/ shrinkwrap 脚本。
 - `@pipi/harness` 增加发布字段、`files`、`prepublishOnly` 与 `npm-shrinkwrap.json`；`llm`、`tui`、`agent` 同步补齐发布元数据。
+- 四个公开包补齐 `license: MIT`、`engines.node` 与 `keywords` 发布元数据，仓库新增 MIT `LICENSE`。
 - 初始化 `@pipi/harness` 包骨架，声明对 `@pipi/llm`、`@pipi/agent`、`@pipi/tui` 的依赖。
 - 新增工具输出截断：`truncateKeepHead`、`truncateKeepTail`、`truncateLine`，行数与字节数双上限，按 UTF-8 边界裁剪。
 - 新增 `OutputAccumulator`：流式累积输出、只保留尾部、超限时把完整内容写入临时文件。
@@ -124,6 +125,7 @@
 - resolver 对缺失的 settings 条目改为静默跳过；只有 loader 的 `additional*` 路径会报 error。
 - 系统提示与项目规则读取失败时恢复 `console.error` warning。
 - 升级 `minimatch` 到 11.0.9，修复 GHSA-g3hv-75wg-m249 与 GHSA-c859-jr93-m5j4；glob 展开超过 100,000 个模式时直接报错，不再持续占用 CPU 与内存。
+- 升级 `minimatch` 到 11.0.20、`semver` 到 7.8.6，修复 GHSA-3924-r96c-gp9w 与 GHSA-rfgr-cjwv-66j6。
 
 ### Removed
 

@@ -4,7 +4,7 @@
 
 ## 0. 发布方式
 
-最终目标都是推送 `v*` tag，由 `.github/workflows/release.yml` 验证并创建 GitHub Release。可以先本地手动准备，也可以直接指挥 agent 完成。
+最终目标都是推送 `v*` tag，由 `.github/workflows/release.yml` 验证、发布 npm 包并创建 GitHub Release。可以先本地手动准备，也可以直接指挥 agent 完成。
 
 ### 0.1 指挥 agent 发布
 
@@ -13,7 +13,7 @@
 1. 自动审计上次 tag 以来的提交，补齐各包 `CHANGELOG.md` 的 `[Unreleased]`，具体命令见 `AGENTS.md` 的 Releasing 流程。
 2. 运行 `npm run release:local -- --out /tmp/pipi-local-release --force`，并从仓库外验证安装产物。
 3. 执行 `node scripts/release.mjs <patch|minor|x.y.z> --push`。
-4. 检查 tag 触发的 release workflow，报告运行结果和 GitHub Release 地址。
+4. 检查 tag 触发的 release workflow，报告 npm 包、运行结果和 GitHub Release 地址。
 
 如果只需要准备发布、不立即推送，agent 应省略 `--push` 并汇报本地 commit 与 tag。
 
@@ -45,9 +45,20 @@ git push origin vX.Y.Z
 也可以在 GitHub Actions 页面手动触发 `Release` workflow，输入已存在的 tag：
 
 - `dry_run=true`：只验证并构建发布归档，上传 workflow artifact。
-- `dry_run=false`：额外下载归档并创建 GitHub Release。
+- `dry_run=false`：发布 npm 包，下载归档并创建 GitHub Release。
 
 手动触发要求 tag 已存在并指向要发布的提交。
+
+### 0.3 首次 npm 发布
+
+npm trusted publishing 只能给已经存在的包配置。第一次发布前需要：
+
+1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@pipi/llm`、`@pipi/tui`、`@pipi/agent`、`@pipi/harness`。
+2. 在 npm 上给这些包配置 trusted publisher：
+   - Repository：`Rook1eChan/pipi`
+   - Workflow：`release.yml`
+   - Environment：`npm-publish`
+3. 之后 tag 触发的 `publish-npm` job 使用 OIDC 发布，不再需要本地 npm 登录或长期 token。
 
 ## 1. 环境要求
 
@@ -146,7 +157,7 @@ node scripts/release.mjs minor --push
 6. 本地 commit 并打 tag。
 7. 为下一轮补 `[Unreleased]`。
 
-默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。推送 tag 后由 `.github/workflows/release.yml` 构建归档并创建 GitHub Release。
+默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。推送 tag 后由 `.github/workflows/release.yml` 构建归档、发布 npm 包并创建 GitHub Release。
 
 ### 4.3 本地安装验证
 
@@ -203,15 +214,17 @@ curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.s
 
 ## 5. GitHub 发布 workflow
 
-`.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含两个 job：
+`.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含三个 job：
 
 - `verify`：构建、检查、测试，生成 Linux 发布归档、`SHA256SUMS` 和 `install.sh`，并上传 artifact。
-- `release`：push 触发或手动触发且 `dry_run=false` 时下载归档并创建 GitHub Release。
+- `publish-npm`：push 触发或手动触发且 `dry_run=false` 时，使用 OIDC trusted publishing 发布四个公开包；需要 npm 上已配置 trusted publisher。
+- `release`：npm 发布成功后下载归档并创建 GitHub Release。
 
 当前限制：
 
 - 只支持 Linux，只发布 Node 归档，不构建 Bun 单文件二进制，也不生成 macOS/Windows/iOS 产物。
-- 不发布 npm 包；手动触发时 `dry_run=true` 只验证和构建归档，不创建 Release。
+- 手动触发且 `dry_run=true` 时只验证和构建归档，不发布 npm，也不创建 Release。
+- 首次发布前需要按 0.3 手动发布 npm 包并配置 trusted publisher。
 
 其他 workflow：
 
@@ -261,6 +274,5 @@ packages/eval/.eval/<时间戳>_<uuid>/
 - 原生模块（剪贴板、平台辅助）与纯 JS 之外的降级实现。
 - 非 Linux 平台支持与产物（macOS、Windows、iOS 及平台二进制）。
 - Bun 单文件二进制与 `build-binaries` workflow。
-- npm registry 发布（当前通过 GitHub Release 分发 Linux Node 归档）。
 - 模型目录 JSON 产物发布到 R2。
 - 贡献者门禁 workflow。

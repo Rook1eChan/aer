@@ -19,6 +19,13 @@ pipi is inspired by pi. It started as an independent, from-scratch implementatio
 
 Node.js >= 22.19.0.
 
+## Install with npm
+
+```bash
+npm install -g @pipi/harness
+pipi
+```
+
 ## Install on Linux
 
 ```bash
