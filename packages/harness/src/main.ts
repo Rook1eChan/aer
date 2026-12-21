@@ -1,4 +1,4 @@
-import type { Model, ModelThinkingLevel } from "@aer/llm";
+import type { Model, ModelThinkingLevel } from "@rook1echan/aer-llm";
 import { createAgentSession } from "./agent-session/factory.ts";
 import { type CreateAgentSessionRuntimeOptions, createAgentSessionRuntime } from "./agent-session/runtime.ts";
 import type { Args } from "./cli/args.ts";

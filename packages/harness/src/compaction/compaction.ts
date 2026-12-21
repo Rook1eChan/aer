@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AgentMessage, StreamFn } from "@aer/agent";
+import type { AgentMessage, StreamFn } from "@rook1echan/aer-agent";
 import type {
 	AssistantMessage,
 	Context,
@@ -8,8 +8,8 @@ import type {
 	SimpleStreamOptions,
 	ThinkingLevel,
 	Usage,
-} from "@aer/llm";
-import { type RetryCallbacks, type RetryPolicy, retryAssistantCall } from "@aer/llm";
+} from "@rook1echan/aer-llm";
+import { type RetryCallbacks, type RetryPolicy, retryAssistantCall } from "@rook1echan/aer-llm";
 import { entryToContextMessages, selectContextEntries } from "../session/context.ts";
 import { convertToLlm } from "../session/messages.ts";
 import type { CompactionEntry, SessionEntry } from "../session/types.ts";

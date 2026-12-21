@@ -1,7 +1,7 @@
 # 04 Provider registry 与 model catalog
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/llm` 的 Provider、Models 集合、model catalog、认证委托与动态刷新
+> 覆盖模块：`@rook1echan/aer-llm` 的 Provider、Models 集合、model catalog、认证委托与动态刷新
 > 课程文件：04-provider-registry.md
 > 本课产出：运行时可以登记多个 provider，按 provider + model id 查找模型，解析认证，并把请求分发给对应实现。
 
@@ -167,8 +167,8 @@ interface Models {
 调用方先创建 `Models`，再把 provider 注册进去：
 
 ```ts
-import { createModels } from "@aer/llm";
-import { deepseekProvider } from "@aer/llm/providers/deepseek";
+import { createModels } from "@rook1echan/aer-llm";
+import { deepseekProvider } from "@rook1echan/aer-llm/providers/deepseek";
 
 const models = createModels();
 models.setProvider(deepseekProvider());

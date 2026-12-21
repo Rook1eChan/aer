@@ -1,4 +1,4 @@
-import type { Context, Model, Tool, Usage, UserMessage } from "@aer/llm";
+import type { Context, Model, Tool, Usage, UserMessage } from "@rook1echan/aer-llm";
 import { Type } from "typebox";
 import { describe, expect, it } from "vitest";
 

@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Model } from "@aer/llm";
+import type { Model } from "@rook1echan/aer-llm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	findInitialModel,

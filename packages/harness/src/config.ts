@@ -6,7 +6,7 @@ import { normalizePath } from "./utils/paths.ts";
 export const APP_NAME = "aer";
 
 /** 当前包版本；用于请求 User-Agent。 */
-export const VERSION = "0.0.0";
+export const VERSION = "0.1.0";
 
 /** 项目内配置目录名。 */
 export const PROJECT_CONFIG_DIR = ".aer";

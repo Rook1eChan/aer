@@ -253,11 +253,11 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 ### 2.11 与整体系统的关系
 
 ```text
-@aer/agent          循环、校验、事件
+@rook1echan/aer-agent          循环、校验、事件
       ↑ AgentTool
-@aer/harness        八个工具 + 截断 + 队列 + 路径解析
+@rook1echan/aer-harness        八个工具 + 截断 + 队列 + 路径解析
       ↑ ToolDefinition
-@aer/tui            渲染器把工具执行展示成界面（后续课程）
+@rook1echan/aer-tui            渲染器把工具执行展示成界面（后续课程）
 ```
 
 工具属于 harness 层：它依赖 llm 的类型与 agent 的接口，不依赖界面。
@@ -323,7 +323,7 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 | `AER_*` 环境变量 | 本课实现，默认开启 | D-058 |
 | 渲染器 | 后置到 TUI 课程 | D-054 |
 
-工具落位：`packages/harness/src/tools/`，与 `@aer/agent` 的 `AgentTool` 对接。
+工具落位：`packages/harness/src/tools/`，与 `@rook1echan/aer-agent` 的 `AgentTool` 对接。
 
 ### 4.3 任务拆分
 

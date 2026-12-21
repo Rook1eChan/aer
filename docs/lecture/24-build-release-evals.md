@@ -341,7 +341,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 原项目实现：`bin`、`exports`、`files`、`npm-shrinkwrap.json`；`prepublishOnly` 执行 clean、build、shrinkwrap。
 
-差异：入口包是 `@aer/harness`，`bin` 名为 `aer`；没有独立的 coding-agent 包，`exports` 需要同时暴露 SDK 与 RPC 入口。验收：`npm pack --dry-run` 内容符合预期，安装后无缺失依赖。
+差异：入口包是 `@rook1echan/aer-harness`，`bin` 名为 `aer`；没有独立的 coding-agent 包，`exports` 需要同时暴露 SDK 与 RPC 入口。验收：`npm pack --dry-run` 内容符合预期，安装后无缺失依赖。
 
 #### 三、发布流程
 
@@ -451,7 +451,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 原项目实现：`createPiCodingAgentHarness` 适配真实 `AgentSession`；每次运行使用临时 project/agent 目录；结果与 session JSONL 写入 `.eval/`。
 
-实现：`packages/eval/src/pi-harness.ts` 使用 `@aer/harness` 的 `createAgentSession`，每次运行创建临时 `projectDir` 与 `agentDir`，通过 `SettingsManager.inMemory()` 隔离配置；成功运行的会话写入 `.eval/<run>/sessions/<runId>.jsonl`，Vitest JSON 报告写入 `results.json`。模型选择来自参数或 `AER_PROVIDER` / `AER_MODEL`。
+实现：`packages/eval/src/pi-harness.ts` 使用 `@rook1echan/aer-harness` 的 `createAgentSession`，每次运行创建临时 `projectDir` 与 `agentDir`，通过 `SettingsManager.inMemory()` 隔离配置；成功运行的会话写入 `.eval/<run>/sessions/<runId>.jsonl`，Vitest JSON 报告写入 `results.json`。模型选择来自参数或 `AER_PROVIDER` / `AER_MODEL`。
 
 验收：未配置模型时 harness 能加载并给出明确错误；配置真实凭据后可完成一次调用。当前环境没有 provider 凭据，真实模型调用尚未验证。
 

@@ -1,7 +1,7 @@
 # 03 streaming 响应协议
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/llm` streaming 协议、增量 JSON 解析、延迟初始化
+> 覆盖模块：`@rook1echan/aer-llm` streaming 协议、增量 JSON 解析、延迟初始化
 > 课程文件：03-streaming-protocol.md
 > 本课产出：一套与 provider 无关的 streaming event 协议，让上层能实时显示文本、思考、工具参数，并统一处理错误与中止。
 
@@ -50,7 +50,7 @@ streaming 响应是一个**有序 event 序列**，并在序列结束时给出�
 | event 序列 | 表达文本、思考、tool call 的增量变化 |
 | 消费者 | 渲染增量、收集最终消息、决定是否继续 |
 
-`@aer/llm` 的统一接口层（下称统一层）负责把不同 provider 的调用差异藏在 adapter 后面。它提供两个入口：`streamSimple()` 返回 event stream，`result()` 返回最终消息。
+`@rook1echan/aer-llm` 的统一接口层（下称统一层）负责把不同 provider 的调用差异藏在 adapter 后面。它提供两个入口：`streamSimple()` 返回 event stream，`result()` 返回最终消息。
 
 ```ts
 const stream = models.streamSimple(model, context);

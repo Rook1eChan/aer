@@ -7,7 +7,7 @@ import type {
 	AgentTool,
 	BeforeToolCallResult,
 	PrepareNextTurnContext,
-} from "@aer/agent";
+} from "@rook1echan/aer-agent";
 import {
 	type AssistantMessage,
 	clampThinkingLevel,
@@ -20,7 +20,7 @@ import {
 	type ModelThinkingLevel,
 	type RetryCallbacks,
 	type Usage,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import type { SlashCommandInfo } from "../commands/slash-commands.ts";
 import { collectEntriesForBranchSummary, generateBranchSummary } from "../compaction/branch-summarization.ts";
 import { compact, prepareCompaction } from "../compaction/compaction.ts";

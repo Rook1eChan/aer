@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { InMemoryCredentialStore, InMemoryModelsStore, type Model } from "@aer/llm";
+import { InMemoryCredentialStore, InMemoryModelsStore, type Model } from "@rook1echan/aer-llm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RuntimeCredentialStore } from "../../src/model-runtime/credentials.ts";
 import { ModelJson } from "../../src/model-runtime/models-json.ts";

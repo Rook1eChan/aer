@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.0] - 2026-12-21
 
 ### Breaking Changes
 
@@ -19,9 +19,9 @@
 - 新增剪贴板文本工具与外部编辑器辅助模块。
 - 新增 esbuild bundle：`dist/bundle/cli.js` 与 `dist/bundle/rpc-entry.js`。
 - 新增 `rpc-entry.ts` 与 bundle/资源复制/ shrinkwrap 脚本。
-- `@aer/harness` 增加发布字段、`files`、`prepublishOnly` 与 `npm-shrinkwrap.json`；`llm`、`tui`、`agent` 同步补齐发布元数据。
+- `@rook1echan/aer-harness` 增加发布字段、`files`、`prepublishOnly` 与 `npm-shrinkwrap.json`；`llm`、`tui`、`agent` 同步补齐发布元数据。
 - 四个公开包补齐 `license: MIT`、`engines.node` 与 `keywords` 发布元数据，仓库新增 MIT `LICENSE`。
-- 初始化 `@aer/harness` 包骨架，声明对 `@aer/llm`、`@aer/agent`、`@aer/tui` 的依赖。
+- 初始化 `@rook1echan/aer-harness` 包骨架，声明对 `@rook1echan/aer-llm`、`@rook1echan/aer-agent`、`@rook1echan/aer-tui` 的依赖。
 - 新增工具输出截断：`truncateKeepHead`、`truncateKeepTail`、`truncateLine`，行数与字节数双上限，按 UTF-8 边界裁剪。
 - 新增 `OutputAccumulator`：流式累积输出、只保留尾部、超限时把完整内容写入临时文件。
 - 新增 `read` 工具：文本分段读取、截断与续读提示、图片读取；配套路径解析与 `ToolDefinition` 包装。

@@ -7,7 +7,7 @@ import {
 	type KeyId,
 	TUI_KEYBINDINGS,
 	KeybindingsManager as TuiKeybindingsManager,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import { getAgentDir } from "../../config.ts";
 import { stripBom } from "../../utils/text.ts";
 
@@ -64,7 +64,7 @@ export function useWindowsKeybindings(
 	return platform === "win32" || (platform === "linux" && Boolean(env.WSL_DISTRO_NAME || env.WSL_INTEROP));
 }
 
-declare module "@aer/tui" {
+declare module "@rook1echan/aer-tui" {
 	interface Keybindings extends AppKeybindings {}
 }
 

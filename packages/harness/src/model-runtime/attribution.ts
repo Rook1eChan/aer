@@ -1,4 +1,4 @@
-import type { Api, Model, ProviderHeaders } from "@aer/llm";
+import type { Api, Model, ProviderHeaders } from "@rook1echan/aer-llm";
 import type { SettingsManager } from "../settings/manager.ts";
 import { isInstallTelemetryEnabled } from "../telemetry.ts";
 

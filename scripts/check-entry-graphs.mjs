@@ -16,10 +16,10 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** workspace 包名 → 源码根目录，用于跟随跨包导入。 */
 const WORKSPACE = {
-	"@aer/agent": "packages/agent/src",
-	"@aer/harness": "packages/harness/src",
-	"@aer/llm": "packages/llm/src",
-	"@aer/tui": "packages/tui/src",
+	"@rook1echan/aer-agent": "packages/agent/src",
+	"@rook1echan/aer-harness": "packages/harness/src",
+	"@rook1echan/aer-llm": "packages/llm/src",
+	"@rook1echan/aer-tui": "packages/tui/src",
 };
 
 /**

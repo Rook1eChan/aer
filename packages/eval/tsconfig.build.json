@@ -4,10 +4,10 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
-      "@aer/harness": [
+      "@rook1echan/aer-harness": [
         "../harness/dist/index.d.ts"
       ],
-      "@aer/harness/*": [
+      "@rook1echan/aer-harness/*": [
         "../harness/dist/*.d.ts"
       ]
     }

@@ -1,7 +1,7 @@
 # 06 多 API 家族与请求基础设施
 
 > 课程状态：待学习
-> 覆盖模块：`@aer/llm` 的 Anthropic adapter、跨协议消息归一化，以及其它 API 家族的结构差异
+> 覆盖模块：`@rook1echan/aer-llm` 的 Anthropic adapter、跨协议消息归一化，以及其它 API 家族的结构差异
 > 课程文件：06-api-families.md
 > 本课产出：理解多协议差异，实现 `transformMessages` 与 Anthropic adapter，并复用 05 的请求基础设施。
 
@@ -35,7 +35,7 @@
 
 完成后：
 
-- `@aer/llm` 可以调用 Anthropic
+- `@rook1echan/aer-llm` 可以调用 Anthropic
 - 消息在切换 provider 时不会因为格式问题失败
 - 05 的重试、错误归一化、超时可以被所有 adapter 复用
 

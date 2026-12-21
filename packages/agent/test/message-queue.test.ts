@@ -1,4 +1,4 @@
-import type { Message } from "@aer/llm";
+import type { Message } from "@rook1echan/aer-llm";
 import { describe, expect, it } from "vitest";
 import { PendingMessageQueue } from "../src/index.ts";
 

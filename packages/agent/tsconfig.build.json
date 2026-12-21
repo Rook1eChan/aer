@@ -4,10 +4,10 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
-      "@aer/llm": [
+      "@rook1echan/aer-llm": [
         "../llm/dist/index.d.ts"
       ],
-      "@aer/llm/*": [
+      "@rook1echan/aer-llm/*": [
         "../llm/dist/*.d.ts"
       ]
     }

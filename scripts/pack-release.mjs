@@ -42,7 +42,7 @@ const launcherScript = [
 	"",
 	'bin_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)',
 	'install_dir=$(CDPATH= cd -- "$bin_dir/.." && pwd)',
-	'exec node "$install_dir/node_modules/@aer/harness/dist/bundle/cli.js" "$@"',
+	'exec node "$install_dir/node_modules/@rook1echan/aer-harness/dist/bundle/cli.js" "$@"',
 	"",
 ].join("\n");
 
@@ -94,9 +94,9 @@ if (!existsSync(installScriptPath)) {
 
 const outputDirectory = resolve(process.argv[2] ?? ".artifacts/release");
 const packages = getPublicWorkspacePackages();
-const harness = packages.find((pkg) => pkg.name === "@aer/harness");
+const harness = packages.find((pkg) => pkg.name === "@rook1echan/aer-harness");
 if (!harness) {
-	throw new Error("Missing @aer/harness package");
+	throw new Error("Missing @rook1echan/aer-harness package");
 }
 const version = harness.version;
 for (const pkg of packages) {

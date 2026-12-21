@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@aer/agent";
-import type { Usage } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { Usage } from "@rook1echan/aer-llm";
 import type { FileOperations } from "./utils.ts";
 
 /** 压缩设置；课程 16 起由 SettingsManager 提供。 */

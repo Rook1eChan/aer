@@ -4,8 +4,8 @@
  * 会话只依赖 `AgentExtensionHost` 接口；本文件负责事件映射、工具包装与上下文创建。
  */
 
-import type { AgentMessage } from "@aer/agent";
-import type { ImageContent, Model, ModelThinkingLevel, Usage } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { ImageContent, Model, ModelThinkingLevel, Usage } from "@rook1echan/aer-llm";
 import { ExtensionRunner } from "../extensions/runner.ts";
 import type {
 	ExtensionModelRegistry,

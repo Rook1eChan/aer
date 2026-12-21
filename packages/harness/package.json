@@ -1,6 +1,6 @@
 {
-	"name": "@aer/harness",
-	"version": "0.0.0",
+	"name": "@rook1echan/aer-harness",
+	"version": "0.1.0",
 	"license": "MIT",
 	"engines": {
 		"node": ">=22.19.0"
@@ -36,9 +36,9 @@
 		"shrinkwrap": "node scripts/generate-shrinkwrap.mjs"
 	},
 	"dependencies": {
-		"@aer/agent": "^0.0.0",
-		"@aer/llm": "^0.0.0",
-		"@aer/tui": "^0.0.0",
+		"@rook1echan/aer-agent": "^0.1.0",
+		"@rook1echan/aer-llm": "^0.1.0",
+		"@rook1echan/aer-tui": "^0.1.0",
 		"@silvia-odwyer/photon-node": "0.3.4",
 		"chalk": "5.6.2",
 		"ignore": "7.0.5",

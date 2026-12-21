@@ -9,7 +9,7 @@ import {
 	truncateToWidth,
 	visibleWidth,
 	wrapTextWithAnsi,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import type { SessionTreeNode } from "../../../session/types.ts";
 import { theme } from "../theme/theme.ts";
 import { matchesAppKey, SelectorBorder } from "./index.ts";

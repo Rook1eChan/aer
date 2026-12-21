@@ -11,7 +11,7 @@ import type {
 	ProviderHeaders,
 	SimpleStreamOptions,
 	StreamOptions,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import type { AuthStatus, ProviderConfigInput } from "./provider-composer.ts";
 import type { ModelRuntime } from "./runtime.ts";
 

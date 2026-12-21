@@ -11,7 +11,7 @@ import {
 	ModelRuntime,
 	SessionManager,
 	SettingsManager,
-} from "@aer/harness";
+} from "@rook1echan/aer-harness";
 import {
 	createHarness,
 	type Harness,

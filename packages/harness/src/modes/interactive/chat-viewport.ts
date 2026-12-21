@@ -1,4 +1,4 @@
-import { type Component, ScrollView, type ScrollViewScrollbar, VStack } from "@aer/tui";
+import { type Component, ScrollView, type ScrollViewScrollbar, VStack } from "@rook1echan/aer-tui";
 
 export interface ChatViewportOptions {
 	readonly document: Component;

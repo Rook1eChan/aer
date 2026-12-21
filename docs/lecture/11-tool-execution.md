@@ -1,7 +1,7 @@
 # 11 工具执行语义
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/llm` 的工具参数校验，以及 `@aer/agent` 执行工具时的准备流程
+> 覆盖模块：`@rook1echan/aer-llm` 的工具参数校验，以及 `@rook1echan/aer-agent` 执行工具时的准备流程
 > 课程文件：11-tool-execution.md
 > 本课产出：模型给出的工具参数先经过校验与强制转换，再交给工具执行。
 
@@ -218,10 +218,10 @@ prepareArguments
 ### 2.8 与整体系统的关系
 
 ```text
-@aer/llm
+@rook1echan/aer-llm
   utils/validation.ts   validateToolArguments、validateToolCall
         ↑
-@aer/agent
+@rook1echan/aer-agent
   agent-loop.ts         在 prepareToolCall 里调用
         ↑
 工具实现（课程 12）

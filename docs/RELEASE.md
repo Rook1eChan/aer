@@ -53,7 +53,7 @@ git push origin vX.Y.Z
 
 npm trusted publishing 只能给已经存在的包配置。第一次发布前需要：
 
-1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@aer/llm`、`@aer/tui`、`@aer/agent`、`@aer/harness`。
+1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@rook1echan/aer-llm`、`@rook1echan/aer-tui`、`@rook1echan/aer-agent`、`@rook1echan/aer-harness`。
 2. 在 npm 上给这些包配置 trusted publisher：
    - Repository：`Rook1eChan/aer`
    - Workflow：`release.yml`

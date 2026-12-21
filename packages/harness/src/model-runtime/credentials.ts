@@ -1,4 +1,4 @@
-import type { AuthOperationOptions, Credential, CredentialInfo, CredentialStore } from "@aer/llm";
+import type { AuthOperationOptions, Credential, CredentialInfo, CredentialStore } from "@rook1echan/aer-llm";
 
 /** 非持久化 runtime API key 的 credential 存储 overlay。 */
 export class RuntimeCredentialStore implements CredentialStore {

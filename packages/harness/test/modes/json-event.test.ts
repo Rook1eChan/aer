@@ -1,4 +1,4 @@
-import type { AssistantMessage } from "@aer/llm";
+import type { AssistantMessage } from "@rook1echan/aer-llm";
 import { describe, expect, it } from "vitest";
 import type { AgentSessionEvent } from "../../src/agent-session/events.ts";
 import { toJsonEvent } from "../../src/modes/json-event.ts";

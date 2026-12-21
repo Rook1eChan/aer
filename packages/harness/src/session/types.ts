@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@aer/agent";
-import type { ImageContent, TextContent, Usage } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { ImageContent, TextContent, Usage } from "@rook1echan/aer-llm";
 
 /** 会话文件第一行的头部。 */
 export interface SessionHeader {

@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Agent } from "@aer/agent";
+import { Agent } from "@rook1echan/aer-agent";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgentSessionEvent } from "../../src/agent-session/events.ts";
 import { AgentSession } from "../../src/agent-session/session.ts";

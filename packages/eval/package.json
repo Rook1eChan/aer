@@ -1,6 +1,6 @@
 {
-	"name": "@aer/eval",
-	"version": "0.0.0",
+	"name": "@rook1echan/aer-eval",
+	"version": "0.1.0",
 	"private": true,
 	"type": "module",
 	"main": "./dist/index.js",
@@ -18,7 +18,7 @@
 		"eval": "node scripts/run-evals.mjs"
 	},
 	"dependencies": {
-		"@aer/harness": "^0.0.0"
+		"@rook1echan/aer-harness": "^0.1.0"
 	},
 	"devDependencies": {
 		"ai": "5.0.295",

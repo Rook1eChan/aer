@@ -6,10 +6,10 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as _bundledPiAgent from "@aer/agent";
-import * as _bundledPiLlm from "@aer/llm";
-import type { KeyId } from "@aer/tui";
-import * as _bundledPiTui from "@aer/tui";
+import * as _bundledPiAgent from "@rook1echan/aer-agent";
+import * as _bundledPiLlm from "@rook1echan/aer-llm";
+import type { KeyId } from "@rook1echan/aer-tui";
+import * as _bundledPiTui from "@rook1echan/aer-tui";
 import { createJiti } from "jiti/static";
 import * as _bundledTypebox from "typebox";
 import * as _bundledTypeboxCompile from "typebox/compile";
@@ -42,9 +42,9 @@ const VIRTUAL_MODULES: Record<string, unknown> = {
 	"@sinclair/typebox": _bundledTypebox,
 	"@sinclair/typebox/compile": _bundledTypeboxCompile,
 	"@sinclair/typebox/value": _bundledTypeboxValue,
-	"@aer/agent": _bundledPiAgent,
-	"@aer/llm": _bundledPiLlm,
-	"@aer/tui": _bundledPiTui,
+	"@rook1echan/aer-agent": _bundledPiAgent,
+	"@rook1echan/aer-llm": _bundledPiLlm,
+	"@rook1echan/aer-tui": _bundledPiTui,
 };
 
 type HandlerFn = (...args: unknown[]) => Promise<unknown>;

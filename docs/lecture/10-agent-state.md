@@ -1,7 +1,7 @@
 # 10 Agent 状态机与消息队列
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/agent` 的 `Agent` 状态机、消息队列与代理 stream
+> 覆盖模块：`@rook1echan/aer-agent` 的 `Agent` 状态机、消息队列与代理 stream
 > 课程文件：10-agent-state.md
 > 本课产出：无状态的循环被包装成有状态、可订阅、可中止、可排队的 Agent。
 

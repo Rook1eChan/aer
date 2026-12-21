@@ -3,34 +3,34 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@aer/llm": [
+      "@rook1echan/aer-llm": [
         "./packages/llm/src/index.ts"
       ],
-      "@aer/llm/*": [
+      "@rook1echan/aer-llm/*": [
         "./packages/llm/src/*"
       ],
-      "@aer/agent": [
+      "@rook1echan/aer-agent": [
         "./packages/agent/src/index.ts"
       ],
-      "@aer/agent/*": [
+      "@rook1echan/aer-agent/*": [
         "./packages/agent/src/*"
       ],
-      "@aer/tui": [
+      "@rook1echan/aer-tui": [
         "./packages/tui/src/index.ts"
       ],
-      "@aer/tui/*": [
+      "@rook1echan/aer-tui/*": [
         "./packages/tui/src/*"
       ],
-      "@aer/harness": [
+      "@rook1echan/aer-harness": [
         "./packages/harness/src/index.ts"
       ],
-      "@aer/harness/*": [
+      "@rook1echan/aer-harness/*": [
         "./packages/harness/src/*"
       ],
-      "@aer/eval": [
+      "@rook1echan/aer-eval": [
         "./packages/eval/src/index.ts"
       ],
-      "@aer/eval/*": [
+      "@rook1echan/aer-eval/*": [
         "./packages/eval/src/*"
       ]
     }

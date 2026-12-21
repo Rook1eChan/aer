@@ -1,4 +1,4 @@
-import type { ThinkingLevel, Transport } from "@aer/llm";
+import type { ThinkingLevel, Transport } from "@rook1echan/aer-llm";
 
 /** 配置作用域：agent 为全局级，project 为项目级。 */
 export type SettingsScope = "agent" | "project";

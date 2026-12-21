@@ -1,7 +1,7 @@
 # 05 第一个 API adapter（OpenAI 兼容）
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/llm` 的 OpenAI Chat Completions adapter、请求构造、streaming 解析、usage 与错误映射
+> 覆盖模块：`@rook1echan/aer-llm` 的 OpenAI Chat Completions adapter、请求构造、streaming 解析、usage 与错误映射
 > 课程文件：05-openai-adapter.md
 > 本课产出：把统一 `Context` 转成 OpenAI Chat Completions 请求，消费 SSE，产出统一 event stream。
 
@@ -34,7 +34,7 @@
   → 统一 AssistantMessageEvent
 ```
 
-完成后，`@aer/llm` 可以真正调用 OpenAI 兼容端点，并把增量文本、思考、tool call、usage 和错误交给上层。
+完成后，`@rook1echan/aer-llm` 可以真正调用 OpenAI 兼容端点，并把增量文本、思考、tool call、usage 和错误交给上层。
 
 覆盖范围：
 
@@ -322,7 +322,7 @@ adapter 内部会清理临时字段（`partialArgs`、`customInput`、`streamInd
 
 ### 2.11 与整体系统的关系
 
-adapter 位于 `@aer/llm` 的协议层：
+adapter 位于 `@rook1echan/aer-llm` 的协议层：
 
 - 向上：`Models` 通过 provider 调用它
 - 向下：OpenAI SDK 或 HTTP 客户端

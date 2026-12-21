@@ -1,4 +1,4 @@
-import type { AgentTool } from "@aer/agent";
+import type { AgentTool } from "@rook1echan/aer-agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import { spawnCommand, waitForChildProcess } from "./support/child-process.ts";

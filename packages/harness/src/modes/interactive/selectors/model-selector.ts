@@ -1,4 +1,4 @@
-import type { Model, ModelThinkingLevel } from "@aer/llm";
+import type { Model, ModelThinkingLevel } from "@rook1echan/aer-llm";
 import {
 	Container,
 	type Focusable,
@@ -10,7 +10,7 @@ import {
 	Spacer,
 	Text,
 	type TUI,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import { getSelectListTheme, theme } from "../theme/theme.ts";
 import { appKeyText, getModelSearchText, keyDisplayText, matchesAppKey, SelectorBorder } from "./index.ts";
 

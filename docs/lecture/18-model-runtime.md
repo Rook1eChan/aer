@@ -3,7 +3,7 @@
 > 课程状态：验收通过
 > 覆盖模块：`core/model-runtime.ts`、`core/model-config.ts`、`core/model-resolver.ts`、`core/model-registry.ts`、`core/models-store.ts`、`core/provider-composer.ts`、`core/remote-catalog-provider.ts`、`core/provider-attribution.ts`
 > 课程文件：18-model-runtime.md
-> 本课产出：在 `@aer/llm` 的 Models 注册表之上，建立产品层模型运行时：组合配置与 provider、维护认证快照、刷新动态目录、解析模型引用，并为 AgentSession 提供真实 `streamSimple`。
+> 本课产出：在 `@rook1echan/aer-llm` 的 Models 注册表之上，建立产品层模型运行时：组合配置与 provider、维护认证快照、刷新动态目录、解析模型引用，并为 AgentSession 提供真实 `streamSimple`。
 
 ---
 
@@ -64,7 +64,7 @@ AgentSession 选择模型并调用 streamSimple
 
 ### 2.2 为什么仅有 Models 注册表不够
 
-`@aer/llm` 的 `Models` 解决的是“注册与分发”：
+`@rook1echan/aer-llm` 的 `Models` 解决的是“注册与分发”：
 
 ```ts
 models.setProvider(provider);
@@ -485,7 +485,7 @@ packages/harness/src/model-runtime/
 
 公开导出仍由 `packages/harness/src/index.ts` 统一负责，不在子目录增加 `index.ts`，与现有 `agent-session/` 的组织方式一致。
 
-#### 复用 `@aer/llm` 的现有能力
+#### 复用 `@rook1echan/aer-llm` 的现有能力
 
 课程 04–07 已经提供：
 
@@ -511,14 +511,14 @@ class ModelRuntime implements Models {
 
 `ModelRuntime` 同时满足课程 17 的 `AgentModelRuntime`，由 `getModel`、`hasConfiguredAuth`、`getAuth`、`streamSimple` 四个方法保证。
 
-#### 对 `@aer/llm` 的增量修改
+#### 对 `@rook1echan/aer-llm` 的增量修改
 
 本课尽量复用现有接口，但有两处需要小幅扩展：
 
 - `Models.getAvailable(providerId?, options?)` 增加可选的 `signal` 等认证操作选项。当前实现只能内部创建不会中止的 signal，运行时无法把取消传进去。
 - 如果后续需要精确诊断，`Models.getAvailable` 的静默吞错可以保留，由 `ModelRuntime` 自己记录 availability error；不需要改动接口。
 
-这两处属于 `@aer/llm` 的增量，不改变已有调用方。
+这两处属于 `@rook1echan/aer-llm` 的增量，不改变已有调用方。
 
 #### 补齐课程 18 依赖的支撑文件
 
@@ -586,7 +586,7 @@ base（内置或扩展原生 provider）
 - 请求头按 provider → model → override → 扩展的顺序合并。
 - 组合失败记录错误；有内置 provider 时回退到内置 provider。
 
-当前 `@aer/llm` 只有 `openai-completions` 适配器。内置 provider 先使用现有的 `openaiProvider()` 与 `deepseekProvider()`。组合层按 `model.api` 分派：
+当前 `@rook1echan/aer-llm` 只有 `openai-completions` 适配器。内置 provider 先使用现有的 `openaiProvider()` 与 `deepseekProvider()`。组合层按 `model.api` 分派：
 
 ```text
 extension.streamSimple（api 匹配时）
@@ -620,7 +620,7 @@ extension.streamSimple（api 匹配时）
 
 #### `models-store.ts`
 
-`@aer/llm` 只有 `InMemoryModelsStore`。本课增加 `FileModelsStore`：
+`@rook1echan/aer-llm` 只有 `InMemoryModelsStore`。本课增加 `FileModelsStore`：
 
 - 路径默认 `agentDir/models-store.json`
 - 读取时带 revision 检查，文件未变则复用内存

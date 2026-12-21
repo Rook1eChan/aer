@@ -4,8 +4,8 @@
  * 命令从 stdin 以 JSON 行发送；响应、事件从 stdout 以 JSON 行返回。
  */
 
-import type { AgentMessage } from "@aer/agent";
-import type { ImageContent, Model, ModelThinkingLevel } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { ImageContent, Model, ModelThinkingLevel } from "@rook1echan/aer-llm";
 import type { SessionStats } from "../../agent-session/session.ts";
 import type { CompactionResult } from "../../compaction/types.ts";
 import type { SourceInfo } from "../../resources/source-info.ts";

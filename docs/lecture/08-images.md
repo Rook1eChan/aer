@@ -1,7 +1,7 @@
 # 08 图像输入与图像生成
 
 > 课程状态：已跳过（用户决定，不实现图像生成）
-> 覆盖模块：`@aer/llm` 的多模态输入契约与图像生成能力
+> 覆盖模块：`@rook1echan/aer-llm` 的多模态输入契约与图像生成能力
 > 课程文件：08-images.md
 > 本课产出：图像能进入对话上下文；图像生成有独立的模型类型、独立的 provider 与统一返回。
 
@@ -443,7 +443,7 @@ registerImagesApiProvider({
 ### 2.11 与整体系统的关系
 
 ```text
-@aer/llm
+@rook1echan/aer-llm
   ├─ types.ts
   │    ├─ ImageContent             输入与输出的共同内容块
   │    ├─ ImagesModel              生成模型

@@ -405,7 +405,7 @@ npx vitest --run --config packages/<pkg>/vitest.config.ts packages/<pkg>/test/<�
 npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/check.tsbuildinfo
 ```
 
-改动共享包（`llm`、`agent`、`tui`、`harness`）时，除了当前包，还要检查直接依赖它的包。例如改 `@aer/llm` 的类型后，至少再查 `agent`、`harness`。跨包接口的最终确认交给 CI。
+改动共享包（`llm`、`agent`、`tui`、`harness`）时，除了当前包，还要检查直接依赖它的包。例如改 `@rook1echan/aer-llm` 的类型后，至少再查 `agent`、`harness`。跨包接口的最终确认交给 CI。
 
 需要连续改多个文件时，可以用常驻检查：
 

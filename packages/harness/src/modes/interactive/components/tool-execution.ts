@@ -1,4 +1,4 @@
-import type { AgentToolResult } from "@aer/agent";
+import type { AgentToolResult } from "@rook1echan/aer-agent";
 import {
 	Box,
 	type Component,
@@ -14,7 +14,7 @@ import {
 	Text,
 	type Theme,
 	type TUI,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import type { ToolRenderContext, ToolRenderResultOptions } from "../../../extensions/types.ts";
 import { theme } from "../theme/theme.ts";
 

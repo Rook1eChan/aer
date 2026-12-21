@@ -291,11 +291,11 @@ export function findMostRecentSession(sessionDir: string, projectDir?: string): 
 ### 2.11 与整体系统的关系
 
 ```text
-@aer/agent             Agent 只产生事件
+@rook1echan/aer-agent             Agent 只产生事件
       ↑ 订阅 message_end / model_change 等
-@aer/harness           本课：SessionManager、消息类型、导出
+@rook1echan/aer-harness           本课：SessionManager、消息类型、导出
       ↑ 启动时读取、结束前追加
-@aer/harness 会话编排   课程 17：AgentSession 把工具、会话、压缩串起来
+@rook1echan/aer-harness 会话编排   课程 17：AgentSession 把工具、会话、压缩串起来
 ```
 
 分工要点：Agent 不知道文件存在。`AgentSession` 订阅事件后调用 `appendMessage` 等方法，恢复时用 `getSessionContext()` 直接构造 `Agent` 的初始状态。

@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { getSupportedThinkingLevels, type ImageContent, type Model } from "@aer/llm";
+import { getSupportedThinkingLevels, type ImageContent, type Model } from "@rook1echan/aer-llm";
 import {
 	Box,
 	CombinedAutocompleteProvider,
@@ -25,7 +25,7 @@ import {
 	type TUI,
 	TuiAltScreen,
 	TuiMainScreen,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import type { AgentSessionEvent } from "../../agent-session/events.ts";
 import type { ExtensionHost } from "../../agent-session/extension-host.ts";
 import type { AgentSessionRuntime } from "../../agent-session/runtime.ts";

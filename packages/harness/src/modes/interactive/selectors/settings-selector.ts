@@ -1,4 +1,4 @@
-import { getSupportedThinkingLevels, type Model, type ModelThinkingLevel, type Transport } from "@aer/llm";
+import { getSupportedThinkingLevels, type Model, type ModelThinkingLevel, type Transport } from "@rook1echan/aer-llm";
 import {
 	Container,
 	getCapabilities,
@@ -6,7 +6,7 @@ import {
 	type SelectItem,
 	type SettingItem,
 	SettingsList,
-} from "@aer/tui";
+} from "@rook1echan/aer-tui";
 import type {
 	DefaultProjectTrust,
 	FullscreenExitOutput,

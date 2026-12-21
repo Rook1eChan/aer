@@ -21,8 +21,8 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
-const harnessName = "@aer/harness";
-const developmentPackages = new Set(["@aer/eval"]);
+const harnessName = "@rook1echan/aer-harness";
+const developmentPackages = new Set(["@rook1echan/aer-eval"]);
 
 function run(command, args, options = {}) {
 	console.log(`$ ${[command, ...args].join(" ")}`);
@@ -126,7 +126,7 @@ assert.equal(typeof createAgentSession, "function");
 assert.equal(typeof SessionManager, "function");
 assert.equal(typeof ModelRuntime, "function");
 assert.ok(import.meta.resolve("${harnessName}/rpc-entry"));
-for (const name of ["@aer/eval"]) {
+for (const name of ["@rook1echan/aer-eval"]) {
   assert.throws(() => import.meta.resolve(name), /Cannot find|cannot find/, name + " must not be installed");
 }
 `,

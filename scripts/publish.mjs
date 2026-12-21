@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
 /** 内置包的发布顺序：先发无内部依赖的包，再发依赖它们的包。 */
-const PUBLISH_ORDER = ["@aer/llm", "@aer/tui", "@aer/agent", "@aer/harness"];
+const PUBLISH_ORDER = ["@rook1echan/aer-llm", "@rook1echan/aer-tui", "@rook1echan/aer-agent", "@rook1echan/aer-harness"];
 
 const packages = getPublicWorkspacePackages().sort((left, right) => {
 	const leftIndex = PUBLISH_ORDER.indexOf(left.name);

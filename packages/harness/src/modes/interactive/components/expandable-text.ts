@@ -1,4 +1,4 @@
-import { Text } from "@aer/tui";
+import { Text } from "@rook1echan/aer-tui";
 
 /** 可在折叠文本与展开文本之间切换的 Text。 */
 export class ExpandableText extends Text {

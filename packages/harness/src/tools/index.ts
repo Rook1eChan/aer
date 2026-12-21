@@ -1,4 +1,4 @@
-import type { AgentTool } from "@aer/agent";
+import type { AgentTool } from "@rook1echan/aer-agent";
 import { createBashTool, createBashToolDefinition } from "./bash.ts";
 import type { ToolDefinition } from "./definition.ts";
 import { createEditTool, createEditToolDefinition } from "./edit.ts";

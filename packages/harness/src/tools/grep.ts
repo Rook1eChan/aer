@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { readFile as fsReadFile } from "node:fs/promises";
 import { basename, relative } from "node:path";
 import { createInterface } from "node:readline";
-import type { AgentTool } from "@aer/agent";
+import type { AgentTool } from "@rook1echan/aer-agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import { ensureTool } from "./support/binary-manager.ts";

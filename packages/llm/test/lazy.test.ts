@@ -1,4 +1,4 @@
-import type { AssistantMessage, AssistantMessageEvent, Model } from "@aer/llm";
+import type { AssistantMessage, AssistantMessageEvent, Model } from "@rook1echan/aer-llm";
 import { describe, expect, it } from "vitest";
 import { lazyStream } from "../src/api/lazy.ts";
 import { AssistantMessageEventStream } from "../src/utils/event-stream.ts";

@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@aer/agent";
-import type { ModelThinkingLevel } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { ModelThinkingLevel } from "@rook1echan/aer-llm";
 import { createBranchSummaryMessage, createCompactionSummaryMessage, createCustomMessage } from "./messages.ts";
 import type { CompactionEntry, SessionEntry } from "./types.ts";
 

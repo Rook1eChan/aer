@@ -1,4 +1,4 @@
-import type { Api, Model, ModelsStoreEntry, Provider } from "@aer/llm";
+import type { Api, Model, ModelsStoreEntry, Provider } from "@rook1echan/aer-llm";
 import { VERSION } from "../config.ts";
 import { fetchWithRetry } from "../utils/management-http.ts";
 import { getAerUserAgent } from "../utils/pi-user-agent.ts";

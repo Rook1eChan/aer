@@ -55,8 +55,8 @@
 
 | ID | 决策（简述） | 详细内容 | 状态 | 日期 |
 | --- | --- | --- | --- | --- |
-| D-002 | 包名与目录一致 | 包名 `@aer/{llm,agent,tui,harness,eval}`；目录与包名同名 | 生效 | 2026-10-29 |
-| D-003 | coding-agent 重命名为 harness | 原项目 `pi-coding-agent` 在新项目对应 `@aer/harness` / `packages/harness`；原项目路径不改 | 生效 | 2026-10-29 |
+| D-002 | 包名与目录一致 | 包名 `@rook1echan/aer-{llm,agent,tui,harness,eval}`；目录与包名同名 | 生效 | 2026-10-29 |
+| D-003 | coding-agent 重命名为 harness | 原项目 `pi-coding-agent` 在新项目对应 `@rook1echan/aer-harness` / `packages/harness`；原项目路径不改 | 生效 | 2026-10-29 |
 | D-052 | 队列模式取值改为 `single` | `QueueMode` 使用 `"all"` / `"single"`；语义仍是“一次取一条”，仅改名，与原项目的 `one-at-a-time` 不同 | 生效 | 2026-11-23 |
 | D-058 | bash 注入 `AER_*` 环境变量 | `AER_SESSION_ID`、`AER_SESSION_FILE`、`AER_PROVIDER`、`AER_MODEL`、`AER_REASONING_LEVEL` 来自工具上下文，默认开启；变量命名遵循 D-081 | 生效 | 2026-11-24 |
 | D-059 | 截断函数改名为 `truncateKeepHead` / `truncateKeepTail` | 原名 `truncateHead` / `truncateTail` 容易被读成“截掉头部 / 截掉尾部”，与“保留头部 / 保留尾部”的语义相反；仅改名，行为不变 | 生效 | 2026-11-24 |
@@ -145,7 +145,7 @@
 | D-067 | 二进制下载器简化 | `rg` / `fd` 先查安装目录与系统 PATH，缺失时从 GitHub Releases 下载；不校验 checksum，不内置解压实现（调用 `tar` / `unzip`） | 生效 | 2026-11-24 |
 | D-071 | 不保留会话版本与迁移 | 删除 `CURRENT_SESSION_VERSION`、`SessionHeader.version` 与迁移函数，只读写当前格式；格式变更后旧会话文件不再兼容。原项目保留 v1→v3 迁移以兼容早期版本 | 生效 | 2026-11-25 |
 | D-082 | 摘要调用沿用同一 `StreamFn` | `compact` 与普通对话使用同一个 stream 函数，只替换 context 与请求选项；调用方可选传入 `completeSimple` 回调作为兜底。原项目缺省走 ai 包的全局 `completeSimple`，本项目没有全局 provider registry，因此兜底由调用方注入 | 生效 | 2026-11-26 |
-| D-083 | 摘要重试放在 `@aer/llm` | 新增 `RetryPolicy`、`RetryCallbacks` 与 `retryAssistantCall`，只重试可恢复的 assistant 错误，`aborted` 与 `length` 直接返回；摘要调用统一经过它 | 生效 | 2026-11-26 |
+| D-083 | 摘要重试放在 `@rook1echan/aer-llm` | 新增 `RetryPolicy`、`RetryCallbacks` 与 `retryAssistantCall`，只重试可恢复的 assistant 错误，`aborted` 与 `length` 直接返回；摘要调用统一经过它 | 生效 | 2026-11-26 |
 | D-084 | `appendCompaction` 补齐参数 | 直接支持 `details`、`fromHook`、`usage`，与原项目一致，避免课程 17 再改接口 | 生效 | 2026-11-26 |
 | D-088 | settings 与 trust 使用 `proper-lockfile@4.1.2` | 与原项目一致，跨进程锁保护 `settings.json` 与 `trust.json`；新增精确版本依赖与 `@types/proper-lockfile@4.1.4` | 生效 | 2026-11-27 |
 | D-098 | 课程 19 的队列模式协议值 | RPC 直接使用 `all` / `single`，不映射原项目的 `one-at-a-time` | 生效 | 2026-11-30 |
@@ -166,7 +166,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | T-01-1 | 01 | 建立根工作区与依赖：npm workspaces、Node 版本、根脚本、精确版本安装 | `package.json`、`.npmrc`、`.gitignore`、`package-lock.json` | 无 | `npm ci --ignore-scripts` 成功；`npm pkg get workspaces` 返回 `packages/*`；`tsc`、`vitest`、`biome` 版本可用 | 已验收 |
 | T-01-2 | 01 | 配置 TypeScript 与工具链：共享编译选项、路径别名、格式规则、测试别名 | `tsconfig.base.json`、`tsconfig.json`、`biome.json`、`vitest.base.ts` | T-01-1 | `npx tsc --showConfig` 成功；`vitest.base.ts` 可被 Node 加载；`biome check biome.json` 通过；`paths` 覆盖五个包；格式检查在 T-01-4 全量执行 | 已验收 |
-| T-01-3 | 01 | 创建五个空包：`llm`、`agent`、`tui`、`harness`、`eval`，建立单向依赖与构建配置 | `packages/*/package.json`、`packages/*/tsconfig.build.json`、`packages/*/vitest.config.ts`、`packages/*/src/index.ts` | T-01-2 | 每包 `npm run build -w @aer/<pkg>` 生成 `dist/index.js` 与 `.d.ts`；`node -e "import('@aer/llm')"` 可解析；`harness` 依赖 `llm`、`agent`、`tui`，`eval` 依赖 `harness` | 已验收 |
+| T-01-3 | 01 | 创建五个空包：`llm`、`agent`、`tui`、`harness`、`eval`，建立单向依赖与构建配置 | `packages/*/package.json`、`packages/*/tsconfig.build.json`、`packages/*/vitest.config.ts`、`packages/*/src/index.ts` | T-01-2 | 每包 `npm run build -w @rook1echan/aer-<pkg>` 生成 `dist/index.js` 与 `.d.ts`；`node -e "import('@rook1echan/aer-llm')"` 可解析；`harness` 依赖 `llm`、`agent`、`tui`，`eval` 依赖 `harness` | 已验收 |
 | T-01-4 | 01 | 建立 smoke 测试与基线验证：每包可导入、全量构建、类型检查、测试通过 | `packages/*/test/smoke.test.ts`、根脚本 | T-01-3 | `npm run build`、`npm test`、`npx tsc --noEmit`、`npx biome check .` 全部通过；测试不写用户目录，需要临时目录时使用 `os.tmpdir()` | 已验收 |
 | T-01-5 | 01 | 建立变更记录：五个包各一份 CHANGELOG，写入维护规则 | `packages/*/CHANGELOG.md`、`AGENTS.md` | T-01-3 | 五份 changelog 存在，含 `[Unreleased]` 与五个分节（含 `Breaking Changes`）；AGENTS 规则与提交规范可执行 | 已验收 |
 | T-02-1 | 02 | 定义基础类型与内容块：API/Provider 标识、文本/思考/图片/工具调用 | `packages/llm/src/types.ts` | T-01-4 | `tsc --noEmit` 通过；类型可被 `index.ts` 导出；不引入运行时依赖 | 已验收 |

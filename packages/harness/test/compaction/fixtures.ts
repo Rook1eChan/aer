@@ -1,6 +1,6 @@
-import type { AgentMessage, StreamFn } from "@aer/agent";
-import type { AssistantMessage, Model, SimpleStreamOptions, ToolCall, Usage } from "@aer/llm";
-import { AssistantMessageEventStream } from "@aer/llm";
+import type { AgentMessage, StreamFn } from "@rook1echan/aer-agent";
+import type { AssistantMessage, Model, SimpleStreamOptions, ToolCall, Usage } from "@rook1echan/aer-llm";
+import { AssistantMessageEventStream } from "@rook1echan/aer-llm";
 import type { SessionEntry, SessionMessageEntry } from "../../src/session/types.ts";
 
 export function usage(totalTokens: number): Usage {

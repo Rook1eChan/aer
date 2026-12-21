@@ -1,4 +1,4 @@
-import type { AgentTool } from "@aer/agent";
+import type { AgentTool } from "@rook1echan/aer-agent";
 import {
 	createShellToolDefinition,
 	type ShellToolDetails,

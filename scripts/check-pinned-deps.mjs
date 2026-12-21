@@ -24,7 +24,7 @@ function collectPackageJsonFiles(directory) {
 }
 
 function isInternalWorkspaceDependency(name) {
-	return name.startsWith("@aer/") || internalPackageNames.has(name);
+	return name.startsWith("@rook1echan/aer-") || internalPackageNames.has(name);
 }
 
 function isNonRegistrySpecifier(specifier) {

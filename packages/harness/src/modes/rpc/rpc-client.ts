@@ -3,8 +3,8 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import type { AgentMessage } from "@aer/agent";
-import type { ImageContent, Model, ModelThinkingLevel } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { ImageContent, Model, ModelThinkingLevel } from "@rook1echan/aer-llm";
 import type { SessionStats } from "../../agent-session/session.ts";
 import type { CompactionResult } from "../../compaction/types.ts";
 import type { SessionEntry, SessionTreeNode } from "../../session/types.ts";

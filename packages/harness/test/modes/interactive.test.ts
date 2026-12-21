@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Terminal } from "@aer/tui";
-import { Spacer, Text } from "@aer/tui";
+import type { Terminal } from "@rook1echan/aer-tui";
+import { Spacer, Text } from "@rook1echan/aer-tui";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAgentSession } from "../../src/agent-session/factory.ts";
 import { AgentSessionRuntime } from "../../src/agent-session/runtime.ts";

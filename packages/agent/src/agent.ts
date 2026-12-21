@@ -6,7 +6,7 @@ import type {
 	TextContent,
 	ThinkingBudgets,
 	Transport,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import { runAgentLoop } from "./agent-loop.ts";
 import { PendingMessageQueue } from "./message-queue.ts";
 import type {

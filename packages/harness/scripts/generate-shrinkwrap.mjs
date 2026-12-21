@@ -39,7 +39,7 @@ function registryUrl(name, version) {
 
 const internal = new Map();
 for (const [path, entry] of Object.entries(lockPackages)) {
-	if (path.startsWith("packages/") && !path.includes("/node_modules/") && entry.name?.startsWith("@aer/")) {
+	if (path.startsWith("packages/") && !path.includes("/node_modules/") && entry.name?.startsWith("@rook1echan/aer-")) {
 		internal.set(entry.name, entry);
 	}
 }

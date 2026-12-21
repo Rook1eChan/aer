@@ -4,22 +4,22 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
-      "@aer/llm": [
+      "@rook1echan/aer-llm": [
         "../llm/dist/index.d.ts"
       ],
-      "@aer/llm/*": [
+      "@rook1echan/aer-llm/*": [
         "../llm/dist/*.d.ts"
       ],
-      "@aer/agent": [
+      "@rook1echan/aer-agent": [
         "../agent/dist/index.d.ts"
       ],
-      "@aer/agent/*": [
+      "@rook1echan/aer-agent/*": [
         "../agent/dist/*.d.ts"
       ],
-      "@aer/tui": [
+      "@rook1echan/aer-tui": [
         "../tui/dist/index.d.ts"
       ],
-      "@aer/tui/*": [
+      "@rook1echan/aer-tui/*": [
         "../tui/dist/*.d.ts"
       ]
     }

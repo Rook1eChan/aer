@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ModelThinkingLevel } from "@aer/llm";
+import type { ModelThinkingLevel } from "@rook1echan/aer-llm";
 import lockfile from "proper-lockfile";
 import { PROJECT_CONFIG_DIR } from "../config.ts";
 import { normalizePath, resolvePath } from "../utils/paths.ts";

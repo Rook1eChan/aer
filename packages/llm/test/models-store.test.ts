@@ -7,7 +7,7 @@ import {
 	type Model,
 	type ModelsStoreEntry,
 	type ProviderStreams,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import { describe, expect, it } from "vitest";
 
 function model(id: string): Model {

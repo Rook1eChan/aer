@@ -13,7 +13,7 @@ import {
 	type ProviderStreams,
 	type RefreshModelsContext,
 	type SimpleStreamOptions,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import {
 	clearConfigValueCache,
 	getConfigValueEnvVarNames,

@@ -1,7 +1,7 @@
 # 09 Agent 循环与事件协议
 
 > 课程状态：验收通过
-> 覆盖模块：`@aer/agent` 的循环控制与事件协议
+> 覆盖模块：`@rook1echan/aer-agent` 的循环控制与事件协议
 > 课程文件：09-agent-loop.md
 > 本课产出：模型调用、工具执行与事件推送被组织成一个可中断的循环。
 
@@ -252,7 +252,7 @@ return executeToolCallsParallel(...);
 
 #### 4.2.1 类型
 
-在 `packages/agent/src/types.ts` 定义，从 `@aer/llm` 复用消息、内容块、`Usage`、`Context`、`Model`、`SimpleStreamOptions`、`AssistantMessageEvent`、`AssistantMessageEventStream`：
+在 `packages/agent/src/types.ts` 定义，从 `@rook1echan/aer-llm` 复用消息、内容块、`Usage`、`Context`、`Model`、`SimpleStreamOptions`、`AssistantMessageEvent`、`AssistantMessageEventStream`：
 
 | 类型 | 要点 |
 | --- | --- |
@@ -266,7 +266,7 @@ return executeToolCallsParallel(...);
 | `AgentEvent` | A 节列出的四组事件 |
 | `AgentLoopConfig` | 继承 `SimpleStreamOptions`，含 `model`、`convertToLlm` 与全部钩子 |
 
-工具参数校验不在本课：`@aer/llm` 没有 `validateToolArguments`，课程 11 再补。`prepareArguments` 仍按工具可选钩子执行。
+工具参数校验不在本课：`@rook1echan/aer-llm` 没有 `validateToolArguments`，课程 11 再补。`prepareArguments` 仍按工具可选钩子执行。
 
 #### 4.2.2 循环主体
 
@@ -344,7 +344,7 @@ export async function runAgentLoop(
 | steer / followUp | 注入时机正确 |
 | `streamFn` 抛错 | 转成 `error` 助手消息 |
 
-验收标准：`npm run build -w @aer/agent`、`npm test -w @aer/agent`、`npm run check` 全部通过，changelog 有 Added 条目。
+验收标准：`npm run build -w @rook1echan/aer-agent`、`npm test -w @rook1echan/aer-agent`、`npm run check` 全部通过，changelog 有 Added 条目。
 
 ### 4.5 复现选项
 

@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AssistantMessage, Message } from "@aer/llm";
+import type { AssistantMessage, Message } from "@rook1echan/aer-llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { findMostRecentSession, listSessions, openMostRecentSession } from "../../src/session/discovery.ts";
 import { exportSessionToJsonl } from "../../src/session/export.ts";

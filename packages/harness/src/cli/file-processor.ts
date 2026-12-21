@@ -2,7 +2,7 @@
 
 import { access, readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import type { ImageContent } from "@aer/llm";
+import type { ImageContent } from "@rook1echan/aer-llm";
 import chalk from "chalk";
 import { resolveReadPath } from "../tools/support/path-utils.ts";
 import { detectSupportedImageMimeTypeFromFile } from "../utils/images/mime.ts";

@@ -1,4 +1,4 @@
-import type { AgentMessage, StreamFn } from "@aer/agent";
+import type { AgentMessage, StreamFn } from "@rook1echan/aer-agent";
 import type {
 	Model,
 	ProviderHeaders,
@@ -7,7 +7,7 @@ import type {
 	SimpleStreamOptions,
 	ThinkingLevel,
 	Usage,
-} from "@aer/llm";
+} from "@rook1echan/aer-llm";
 import { entryToContextMessages } from "../session/context.ts";
 import { convertToLlm } from "../session/messages.ts";
 import type { SessionEntry } from "../session/types.ts";

@@ -5,8 +5,8 @@ import type {
 	Message,
 	ToolResultMessage,
 	Usage,
-} from "@aer/llm";
-import { validateToolArguments } from "@aer/llm";
+} from "@rook1echan/aer-llm";
+import { validateToolArguments } from "@rook1echan/aer-llm";
 import type {
 	AfterToolCallResult,
 	AgentContext,

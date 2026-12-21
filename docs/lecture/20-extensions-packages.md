@@ -66,7 +66,7 @@ export default function (pi: ExtensionAPI) {
 第二层是模块导入。项目用 `jiti` 导入扩展，原因是：
 
 - 扩展可以是 TypeScript，直接 `import()` 需要运行时支持类型擦除；
-- 编译后的 Node 发行版需要把 `@aer/agent`、`@aer/llm`、`typebox` 等宿主模块映射给扩展，避免扩展自己再装一份；
+- 编译后的 Node 发行版需要把 `@rook1echan/aer-agent`、`@rook1echan/aer-llm`、`typebox` 等宿主模块映射给扩展，避免扩展自己再装一份；
 - 扩展缓存要按工作目录和 reload 代次失效。
 
 装载流程：
@@ -311,9 +311,9 @@ interface ResolvedPaths {
 
 1. **基础模块直接复现。** `event-bus`、`exec`、`pi-manifest`、`slash-commands` 与平台无关，按原项目实现；`APP_NAME` 换成 aer 的 `AER` 常量。原因：这些是稳定小模块，重写没有收益。
 
-2. **扩展类型裁剪 UI 细节。** 保留全部事件、工具、命令、provider 类型；`KeyId`、`Component`、`TUI`、`EditorTheme` 等 TUI 类型先在 `@aer/tui` 放类型声明，交互模式课程再实现。原因：课程 21 才实现 TUI，不能在本课引入 TUI 运行时。
+2. **扩展类型裁剪 UI 细节。** 保留全部事件、工具、命令、provider 类型；`KeyId`、`Component`、`TUI`、`EditorTheme` 等 TUI 类型先在 `@rook1echan/aer-tui` 放类型声明，交互模式课程再实现。原因：课程 21 才实现 TUI，不能在本课引入 TUI 运行时。
 
-3. **loader 使用 jiti。** 增加 `jiti@2.7.0`。虚拟模块映射改为 `@aer/agent`、`@aer/llm`、`@aer/harness`、`typebox`、`@aer/tui`。原因：与 Node 类型擦除相比，jiti 对扩展的 TS 语法、路径别名与缓存控制更稳。
+3. **loader 使用 jiti。** 增加 `jiti@2.7.0`。虚拟模块映射改为 `@rook1echan/aer-agent`、`@rook1echan/aer-llm`、`@rook1echan/aer-harness`、`typebox`、`@rook1echan/aer-tui`。原因：与 Node 类型擦除相比，jiti 对扩展的 TS 语法、路径别名与缓存控制更稳。
 
 4. **runner 去掉 keybinding 冲突逻辑。** `getShortcuts()` 先返回扩展快捷键并只做扩展间去重；内置键位冲突等课程 23 有 KeybindingsManager 后再补。原因：当前没有键位系统，提前模拟会产生无法验证的死代码。
 

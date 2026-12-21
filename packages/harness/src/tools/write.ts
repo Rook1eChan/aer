@@ -1,6 +1,6 @@
 import { mkdir as fsMkdir, writeFile as fsWriteFile } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { AgentTool } from "@aer/agent";
+import type { AgentTool } from "@rook1echan/aer-agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import { withFileMutationQueue } from "./support/file-mutation-queue.ts";

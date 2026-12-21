@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProvider, envApiKeyAuth, openAICompletionsApi } from "@aer/llm";
+import { createProvider, envApiKeyAuth, openAICompletionsApi } from "@rook1echan/aer-llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModelJson } from "../../src/model-runtime/models-json.ts";
 import { composeModelProvider } from "../../src/model-runtime/provider-composer.ts";

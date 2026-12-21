@@ -778,7 +778,7 @@ export type JsonAgentSessionEvent =
 export function toJsonEvent(event: AgentSessionEvent): JsonAgentSessionEvent;
 ```
 
-`Usage` 从 `@aer/llm` 导入。`toolcall_start` 的错误信息与原项目一致。
+`Usage` 从 `@rook1echan/aer-llm` 导入。`toolcall_start` 的错误信息与原项目一致。
 
 #### `modes/print-mode.ts`
 
@@ -1026,7 +1026,7 @@ export * from "./main.ts";
 验收标准：
 
 - `npm run check` 退出码 0
-- `@aer/harness` 全部测试通过
+- `@rook1echan/aer-harness` 全部测试通过
 - `pi-print` 等价路径：真实 AgentSession 下 text 与 json 均能产出，退出码符合约定
 - RPC handler 覆盖本课命令集，未知命令与解析错误不会崩溃
 - `runCli` 在 `--mode json`、`--mode rpc`、`--print`、非 TTY 四种入口下选择正确模式

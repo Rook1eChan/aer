@@ -1,4 +1,4 @@
-import type { ThinkingLevel } from "@aer/llm";
+import type { ThinkingLevel } from "@rook1echan/aer-llm";
 import type { TuiMode } from "../settings/types.ts";
 
 /** 非交互输出模式；不传时由 CLI 根据 TTY 判断。 */

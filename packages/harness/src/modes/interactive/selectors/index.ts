@@ -1,4 +1,4 @@
-import type { Component, Keybinding, KeybindingsManager } from "@aer/tui";
+import type { Component, Keybinding, KeybindingsManager } from "@rook1echan/aer-tui";
 import { theme } from "../theme/theme.ts";
 
 export { ModelSelectorComponent, type ModelSelectorOptions, type ScopedModelEntry } from "./model-selector.ts";

@@ -253,11 +253,11 @@ TUI 或 print 输出
 
 | 原项目包 | 新包名 | 目录 | 职责 |
 | --- | --- | --- | --- |
-| `pi-ai` | `@aer/llm` | `packages/llm` | 统一 LLM 层：类型、streaming 协议、provider、认证 |
-| `pi-agent-core` | `@aer/agent` | `packages/agent` | Agent 循环、状态、工具执行 |
-| `pi-tui` | `@aer/tui` | `packages/tui` | 终端渲染、布局、组件、编辑器 |
-| `pi-coding-agent` | `@aer/harness` | `packages/harness` | 产品组装层：CLI、session、工具、模式、extension |
-| `pi-evals` | `@aer/eval` | `packages/eval` | 评测（骨架阶段只建占位包） |
+| `pi-ai` | `@rook1echan/aer-llm` | `packages/llm` | 统一 LLM 层：类型、streaming 协议、provider、认证 |
+| `pi-agent-core` | `@rook1echan/aer-agent` | `packages/agent` | Agent 循环、状态、工具执行 |
+| `pi-tui` | `@rook1echan/aer-tui` | `packages/tui` | 终端渲染、布局、组件、编辑器 |
+| `pi-coding-agent` | `@rook1echan/aer-harness` | `packages/harness` | 产品组装层：CLI、session、工具、模式、extension |
+| `pi-evals` | `@rook1echan/aer-eval` | `packages/eval` | 评测（骨架阶段只建占位包） |
 
 `harness` 指把 LLM、Agent 循环、工具、session、运行模式与 extension 组装成可运行产品的产品层；它不实现模型协议，也不实现 Agent 循环。
 
@@ -281,9 +281,9 @@ aer/
 **依赖方向（建议）**
 
 ```text
-@aer/llm  ←  @aer/agent  ←  @aer/harness
-@aer/tui        （独立，不依赖前三者）
-@aer/eval   ←  @aer/harness
+@rook1echan/aer-llm  ←  @rook1echan/aer-agent  ←  @rook1echan/aer-harness
+@rook1echan/aer-tui        （独立，不依赖前三者）
+@rook1echan/aer-eval   ←  @rook1echan/aer-harness
 ```
 
 规则：
@@ -300,7 +300,7 @@ aer/
 - 包间只用包名导入，不写跨包相对路径
 - 包内相对导入带 `.ts` 后缀（配合 `NodeNext` + `allowImportingTsExtensions`）
 - 测试通过路径别名指向 `src`，构建产物只用于发布
-- 新增子路径导出（如 `@aer/llm/providers/*`）时，同步更新 `exports` 与 `tsconfig` 的 `paths`
+- 新增子路径导出（如 `@rook1echan/aer-llm/providers/*`）时，同步更新 `exports` 与 `tsconfig` 的 `paths`
 
 **命名约定（建议）**
 
@@ -348,7 +348,7 @@ aer/
 
 | 选项 | 说明 | 建议 |
 | --- | --- | --- |
-| 原样五包 | 与 `my-pi` 一一对应，包名改为 `@aer/*` | 已确认 |
+| 原样五包 | 与 `my-pi` 一一对应，包名改为 `@rook1echan/aer-*` | 已确认 |
 | 合并 `llm` + `agent` | 少一层依赖 | 不做 |
 | 先做单包后拆 | 降低初期成本 | 不做 |
 | 舍弃 `eval` | 减少范围 | 已确认保留占位包 |

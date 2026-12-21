@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@aer/agent";
-import type { Message } from "@aer/llm";
+import type { AgentMessage } from "@rook1echan/aer-agent";
+import type { Message } from "@rook1echan/aer-llm";
 
 /** 摘要中累计的文件操作。 */
 export interface FileOperations {

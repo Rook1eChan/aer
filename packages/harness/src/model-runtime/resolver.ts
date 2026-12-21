@@ -1,5 +1,5 @@
-import type { Api, AuthOperationOptions, Model, ModelThinkingLevel } from "@aer/llm";
-import { modelsAreEqual } from "@aer/llm";
+import type { Api, AuthOperationOptions, Model, ModelThinkingLevel } from "@rook1echan/aer-llm";
+import { modelsAreEqual } from "@rook1echan/aer-llm";
 import chalk from "chalk";
 import { minimatch } from "minimatch";
 import { isValidThinkingLevel } from "../cli/args.ts";

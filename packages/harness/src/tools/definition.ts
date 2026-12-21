@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolResult } from "@aer/agent";
-import type { Tool } from "@aer/llm";
+import type { AgentTool, AgentToolResult } from "@rook1echan/aer-agent";
+import type { Tool } from "@rook1echan/aer-llm";
 
 // 原始tool描述
 export interface ToolDefinition<TInput, TDetails = unknown> {

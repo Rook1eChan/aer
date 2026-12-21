@@ -1,4 +1,4 @@
-import { Container, getKeybindings, Spacer, Text } from "@aer/tui";
+import { Container, getKeybindings, Spacer, Text } from "@rook1echan/aer-tui";
 import {
 	getProjectTrustOptions,
 	type ProjectTrustOption,

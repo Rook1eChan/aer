@@ -6,7 +6,7 @@
  * - `aer --mode json "prompt"`：输出 JSON 事件流
  */
 
-import type { AssistantMessage, ImageContent } from "@aer/llm";
+import type { AssistantMessage, ImageContent } from "@rook1echan/aer-llm";
 import type { AgentSessionRuntime } from "../agent-session/runtime.ts";
 import { flushRawStdout, waitForRawStdoutBackpressure, writeRawStdout } from "../output-guard.ts";
 import { killTrackedDetachedChildren } from "../tools/support/shell.ts";

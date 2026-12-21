@@ -1,4 +1,4 @@
-import type { AssistantMessage, ImageContent, Message, ToolResultMessage, Usage, UserMessage } from "@aer/llm";
+import type { AssistantMessage, ImageContent, Message, ToolResultMessage, Usage, UserMessage } from "@rook1echan/aer-llm";
 import { describe, expect, it } from "vitest";
 
 const usage: Usage = {

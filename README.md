@@ -22,7 +22,7 @@ Node.js >= 22.19.0.
 ## Install with npm
 
 ```bash
-npm install -g @aer/harness
+npm install -g @rook1echan/aer-harness
 aer
 ```
 
@@ -52,7 +52,7 @@ node packages/harness/dist/bundle/cli.js
 To run it as a global command:
 
 ```bash
-npm link -w @aer/harness
+npm link -w @rook1echan/aer-harness
 aer
 ```
 
