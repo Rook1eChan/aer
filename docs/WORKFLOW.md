@@ -104,8 +104,8 @@ cancel-in-progress: false
 只有 `verify` 成功后才运行，且受 push / `dry_run=false` 条件约束。
 
 1. 按 `RELEASE_TAG` 检出代码。
-2. 使用 Node.js 24 与 npm 最新版，`npm ci --ignore-scripts`、`npm run build`。
-3. `node scripts/publish.mjs`：按 `@rook1echan/aer-llm → @rook1echan/aer-tui → @rook1echan/aer-agent → @rook1echan/aer-harness` 顺序发布四个公开包，跳过已发布版本；使用 OIDC trusted publishing 与 provenance。
+2. 使用 Node.js 24 与 npm 最新版，`npm ci --ignore-scripts`、`npm run build`。lockfile 的 `resolved` URL 必须指向 `https://registry.npmjs.org/`；npm 12+ 会拒绝镜像的 remote tarball URL（`EALLOWREMOTE`）。
+3. `node scripts/publish.mjs`：按 `@rook1echan/aer-llm → @rook1echan/aer-tui → @rook1echan/aer-agent → @rook1echan/aer-harness` 顺序发布四个公开包，跳过已发布版本；使用 OIDC trusted publishing 与 provenance。脚本兼容 npm 10/12 的 `npm pack --dry-run --json` 输出格式。
 4. 权限为 `contents: read` + `id-token: write`，environment 为 `npm-publish`。
 
 首次发布前需要人工发布一次并配置 trusted publisher，详见 `docs/RELEASE.md` 0.3。

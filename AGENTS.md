@@ -88,12 +88,17 @@ The agent must audit changelogs as part of every release before bumping the vers
    node scripts/release.mjs minor --push
    node scripts/release.mjs x.y.z
    ```
-   The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test`, and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. Do not rerun the release script after the tag has been pushed.
+   The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test`, and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. An explicit `x.y.z` must be greater than the current version. Do not rerun the release script after the tag has been pushed.
 
-4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `publish-npm` publishes all public packages with trusted publishing and provenance; `release` downloads the assets and creates the GitHub Release after npm succeeds. Report the workflow result, npm packages, and release URL. If the npm packages do not exist yet, publish them once manually with `node scripts/publish.mjs` and configure trusted publishers on npm before relying on this job.
+4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `publish-npm` publishes all public packages with trusted publishing and provenance, skipping versions that are already published; `release` downloads the assets and creates the GitHub Release after npm succeeds. Report the workflow result, npm packages, and release URL. If the npm packages do not exist yet, follow the one-time local bootstrap in `docs/RELEASE.md` section 0.3: enable npm 2FA, use npm 11+ to publish the four packages with `npm publish --access public --ignore-scripts --auth-type=web` in dependency order, wait until `npm view` returns the real version for all four packages, then configure trusted publishers and the `npm-publish` environment before pushing the tag. Do not use `node scripts/publish.mjs` for the first local publish because its `--provenance` flag requires CI OIDC.
 
-5. **If CI fails**: inspect the failed job and rerun the failed workflow or job after fixing the cause. Do not rerun `scripts/release.mjs` for the same version, and never force-push or retag.
+5. **If CI fails**: inspect the failed job and rerun the failed workflow or job after fixing the cause. Do not rerun `scripts/release.mjs` for the same version, and never force-push or retag. Report the failure and wait for the user's decision before touching an already-pushed tag.
 
-## Network acceleration
+## GitHub connection
 
-When downloading content from or connecting to websites outside mainland China, use `source /etc/network_turbo` for network acceleration.   
+- Prefer the authenticated `gh` CLI and GitHub API (`gh api`, `gh repo`, `gh run`) for repository, ref, tag, and workflow operations.
+- GitHub HTTPS operations may fail with HTTP/2 framing errors, TLS resets, timeouts, or a hanging credential helper. Retry first; if `git push` fails, use `git -c http.version=HTTP/1.1 push origin <ref>`.
+- If `git push` still cannot update a ref or tag, use the GitHub API instead:
+  - delete a tag: `gh api -X DELETE repos/<owner>/<repo>/git/refs/tags/<tag>`
+  - create a tag: `gh api --method POST repos/<owner>/<repo>/git/refs -f ref=refs/tags/<tag> -f sha=<commit>`
+- If clone/fetch is needed, `https://gh-proxy.com/https://github.com/<owner>/<repo>.git` may be used as a fallback; pushes still need credentials and should retry direct access or use the API for ref updates.

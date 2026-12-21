@@ -1,6 +1,6 @@
 # 构建与发布
 
-本文件说明 aer 的本地构建、发布前检查、GitHub Release 发布与评测方式。
+本文件说明 aer 的本地构建、发布前检查、npm 与 GitHub Release 发布以及评测方式。
 
 ## 0. 发布方式
 
@@ -51,19 +51,62 @@ git push origin vX.Y.Z
 
 ### 0.3 首次 npm 发布
 
-npm trusted publishing 只能给已经存在的包配置。第一次发布前需要：
+npm trusted publishing 只能给已经存在的包配置，且 npm 现在要求发布包时使用 2FA 或带 Bypass 2FA 的 granular access token。四个公开包已经按以下流程完成 `0.1.0` 的首次发布；以后新增公开包或重新 bootstrap 仍需要重复这些步骤。
 
-1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@rook1echan/aer-llm`、`@rook1echan/aer-tui`、`@rook1echan/aer-agent`、`@rook1echan/aer-harness`。
-2. 在 npm 上给这些包配置 trusted publisher：
-   - Repository：`Rook1eChan/aer`
-   - Workflow：`release.yml`
-   - Environment：`npm-publish`
-3. 之后 tag 触发的 `publish-npm` job 使用 OIDC 发布，不再需要本地 npm 登录或长期 token。
+1. 确认本地已登录且 npm 账号已开启 2FA（Security Key / Passkey 或验证器 App）。本地用 npm 11+，因为 npm 10 不支持新的 Security Key 浏览器认证流程（npm 12 需要 Node `^22.22.2 || ^24.15.0 || >=26.0.0`；Node 22.19–22.20 可使用 npm 11）。
+2. 在干净工作区构建：
+
+   ```bash
+   npm ci --ignore-scripts
+   npm run build
+   ```
+
+3. 按依赖顺序手动发布四个包：`@rook1echan/aer-llm` → `@rook1echan/aer-tui` → `@rook1echan/aer-agent` → `@rook1echan/aer-harness`。首次发布不要使用 `node scripts/publish.mjs`，它固定传入 `--provenance`，在没有 CI OIDC 的本地环境会失败；也不要在本地加 `--provenance`。
+
+   ```bash
+   npm publish --access public --ignore-scripts --auth-type=web --workspace @rook1echan/aer-llm
+   npm publish --access public --ignore-scripts --auth-type=web --workspace @rook1echan/aer-tui
+   npm publish --access public --ignore-scripts --auth-type=web --workspace @rook1echan/aer-agent
+   npm publish --access public --ignore-scripts --auth-type=web --workspace @rook1echan/aer-harness
+   ```
+
+   命令会打开浏览器或打印认证链接，用 Security Key / Passkey 完成认证；如果使用验证器 App，也可以传 `--otp=<code>`。
+4. npm 首次处理新包是异步的：注册表会先出现 `0.0.0-stage` 占位版本，几秒到几分钟后才出现真实版本。必须等四个包都能查到当前版本，才能推送 tag：
+
+   ```bash
+   VERSION=0.1.0   # 替换为本次发布版本
+   for pkg in llm tui agent harness; do
+     npm view "@rook1echan/aer-$pkg@$VERSION" version
+   done
+   ```
+
+   每个输出都应为对应的发布版本。不要只看到 `latest: 0.0.0-stage` 就继续，否则 CI 的 `publish-npm` 会误判该版本尚未发布并再次发布失败。
+
+5. 给四个包配置 trusted publisher。可以在 npm 网页配置，也可以使用 npm 11+ CLI：
+
+   ```bash
+   for pkg in llm tui agent harness; do
+     npx -y npm@11 trust github "@rook1echan/aer-$pkg" \
+       --file release.yml --repo Rook1eChan/aer --env npm-publish --allow-publish -y
+   done
+   ```
+
+   设置应为 Repository `Rook1eChan/aer`、Workflow `release.yml`、Environment `npm-publish`。可以用 `npx -y npm@11 trust list @rook1echan/aer-llm` 检查；CLI 输出的权限可能同时包含 `publish, stage publish`。
+6. 确认 GitHub 仓库存在 `npm-publish` environment；没有时可以在仓库 Settings → Environments 创建，或运行：
+
+   ```bash
+   gh api --method PUT repos/Rook1eChan/aer/environments/npm-publish
+   ```
+
+7. 完成以上步骤后，tag 触发的 `publish-npm` job 使用 OIDC trusted publishing 发布后续版本，不再需要本地 npm 登录或长期 token。
+
+在四个包都发布成功并可从 registry 查询之前，不要推进 tag 或创建 GitHub Release。
 
 ## 1. 环境要求
 
 - Node.js `>= 22.19.0`（仓库根 `engines`）。
 - npm workspaces，根目录执行 `npm ci --ignore-scripts` 安装依赖。
+- `package-lock.json` 的 `resolved` URL 必须指向 `https://registry.npmjs.org/`，不要提交镜像地址；`publish-npm` 使用 Node 24 和 npm 最新版，npm 12+ 会拒绝 `registry.npmmirror.com` 等 remote tarball URL 并报 `EALLOWREMOTE`。
 - 无需全局安装 TypeScript、esbuild 或 Biome，均来自 devDependencies。
 
 ## 2. 构建
@@ -157,7 +200,9 @@ node scripts/release.mjs minor --push
 6. 本地 commit 并打 tag。
 7. 为下一轮补 `[Unreleased]`。
 
-默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。推送 tag 后由 `.github/workflows/release.yml` 构建归档、发布 npm 包并创建 GitHub Release。
+显式版本 `x.y.z` 必须大于当前版本，不能再次运行脚本发布相同版本。默认只做本地 commit 和 tag，加 `--push` 才推送 `main` 与 tag。推送 tag 后由 `.github/workflows/release.yml` 构建归档、发布 npm 包并创建 GitHub Release。
+
+推送 tag 前应确认本地 `npm run check` 通过；跳过本地检查会让 CI 的 `verify` 因格式或类型问题失败。tag 一旦推送不要自动移动或复用；如果发布失败需要重建已推送的 tag，先说明原因并得到用户明确同意，不要强推。
 
 ### 4.3 本地安装验证
 
@@ -216,15 +261,15 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 
 `.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含三个 job：
 
-- `verify`：构建、检查、测试，生成 Linux 发布归档、`SHA256SUMS` 和 `install.sh`，并上传 artifact。
-- `publish-npm`：push 触发或手动触发且 `dry_run=false` 时，使用 OIDC trusted publishing 发布四个公开包；需要 npm 上已配置 trusted publisher。
+- `verify`：Node.js 22；构建、检查、测试，生成 Linux 发布归档、`SHA256SUMS` 和 `install.sh`，并上传 artifact。
+- `publish-npm`：Node.js 24 + npm 最新版；push 触发或手动触发且 `dry_run=false` 时，使用 OIDC trusted publishing 发布四个公开包，跳过已发布版本（只校验包内容）。需要 npm 上已配置 trusted publisher 和 GitHub `npm-publish` environment；`npm ci` 要求 lockfile 的 `resolved` URL 指向官方 npm registry。`scripts/publish.mjs` 兼容 npm 10 的数组格式和 npm 12 的对象格式 `npm pack --dry-run --json` 输出。
 - `release`：npm 发布成功后下载归档并创建 GitHub Release。
 
 当前限制：
 
 - 只支持 Linux，只发布 Node 归档，不构建 Bun 单文件二进制，也不生成 macOS/Windows/iOS 产物。
 - 手动触发且 `dry_run=true` 时只验证和构建归档，不发布 npm，也不创建 Release。
-- 首次发布前需要按 0.3 手动发布 npm 包并配置 trusted publisher。
+- 首次发布前需要按 0.3 手动发布 npm 包并配置 trusted publisher；`publish-npm` 会跳过已经发布的版本。
 
 其他 workflow：
 
