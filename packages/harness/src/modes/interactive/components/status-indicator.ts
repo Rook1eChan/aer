@@ -1,4 +1,11 @@
-import { type Component, getKeybindings, type Keybinding, Loader, type TUI, truncateToWidth } from "@rook1echan/aer-tui";
+import {
+	type Component,
+	getKeybindings,
+	type Keybinding,
+	Loader,
+	type TUI,
+	truncateToWidth,
+} from "@rook1echan/aer-tui";
 import type { WorkingIndicatorOptions } from "../../../extensions/types.ts";
 import { theme } from "../theme/theme.ts";
 
