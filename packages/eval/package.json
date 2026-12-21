@@ -1,5 +1,5 @@
 {
-	"name": "@pipi/eval",
+	"name": "@aer/eval",
 	"version": "0.0.0",
 	"private": true,
 	"type": "module",
@@ -18,7 +18,7 @@
 		"eval": "node scripts/run-evals.mjs"
 	},
 	"dependencies": {
-		"@pipi/harness": "^0.0.0"
+		"@aer/harness": "^0.0.0"
 	},
 	"devDependencies": {
 		"ai": "5.0.295",

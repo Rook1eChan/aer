@@ -1,14 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { ModelThinkingLevel } from "@pipi/llm";
+import type { ModelThinkingLevel } from "@aer/llm";
 import {
 	type EditorTheme,
 	getCapabilities,
 	type MarkdownTheme,
 	type SelectListTheme,
 	type SettingsListTheme,
-} from "@pipi/tui";
+} from "@aer/tui";
 import { getAgentDir } from "../../../config.ts";
 import { stripBom } from "../../../utils/text.ts";
 
@@ -506,7 +506,7 @@ export function getDefaultTheme(): string {
 // ============================================================================
 
 // 通过 globalThis 共享主题，避免多个模块加载器各自持有不同实例。
-const THEME_KEY = Symbol.for("@pipi/harness:theme");
+const THEME_KEY = Symbol.for("@aer/harness:theme");
 
 /** 当前主题；调用 initTheme() 之前访问会抛错。 */
 export const theme: Theme = new Proxy({} as Theme, {

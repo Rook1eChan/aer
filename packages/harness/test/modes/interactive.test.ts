@@ -1,8 +1,8 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Terminal } from "@pipi/tui";
-import { Spacer, Text } from "@pipi/tui";
+import type { Terminal } from "@aer/tui";
+import { Spacer, Text } from "@aer/tui";
 import { afterEach, describe, expect, it } from "vitest";
 import { createAgentSession } from "../../src/agent-session/factory.ts";
 import { AgentSessionRuntime } from "../../src/agent-session/runtime.ts";
@@ -17,7 +17,7 @@ import { assistantMessage, model, streamFrom } from "../compaction/fixtures.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-interactive-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-interactive-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -437,7 +437,7 @@ describe("InteractiveMode", () => {
 		};
 		expect(internals.headerComponent).toBeDefined();
 		const collapsed = internals.headerComponent?.render(120).join("\n") ?? "";
-		expect(collapsed).toContain("pipi");
+		expect(collapsed).toContain("aer");
 		expect(collapsed).toContain("startup help");
 
 		internals.toggleToolExpansion();
@@ -447,7 +447,7 @@ describe("InteractiveMode", () => {
 		mode.stop();
 	});
 
-	it("sets the terminal title to pipi", async () => {
+	it("sets the terminal title to aer", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
 		const modelRuntime = fakeRuntime();
@@ -460,7 +460,7 @@ describe("InteractiveMode", () => {
 		const terminal = { ...fakeTerminal(), setTitle: (title: string) => titles.push(title) };
 		const mode = new InteractiveMode(host, { terminal, tuiMode: "regular" });
 		await mode.init();
-		expect(titles.at(-1)).toContain("pipi");
+		expect(titles.at(-1)).toContain("aer");
 		mode.stop();
 	});
 });

@@ -7,7 +7,7 @@ import { processFileArguments } from "../../src/cli/file-processor.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-files-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-files-"));
 	dirs.push(dir);
 	return dir;
 }

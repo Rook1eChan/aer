@@ -13,7 +13,7 @@ import type {
 	ToolCall,
 	ToolResultMessage,
 	Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 
 /** 产生助手消息事件流的函数。由调用方注入，agent 不依赖具体 provider。 */
 export type StreamFn = (

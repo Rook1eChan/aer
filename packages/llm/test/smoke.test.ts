@@ -1,7 +1,7 @@
-import * as pkg from "@pipi/llm";
+import * as pkg from "@aer/llm";
 import { describe, expect, it } from "vitest";
 
-describe("@pipi/llm", () => {
+describe("@aer/llm", () => {
 	it("loads the package entry", () => {
 		expect(pkg).toBeDefined();
 	});

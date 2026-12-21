@@ -1,7 +1,7 @@
 # 07 API Key 认证与 credential
 
 > 课程状态：待学习
-> 覆盖模块：`@pipi/llm` 的认证解析、credential 存储，以及登录与登出编排
+> 覆盖模块：`@aer/llm` 的认证解析、credential 存储，以及登录与登出编排
 > 课程文件：07-auth-and-credentials.md
 > 本课产出：key 可以从环境变量或本地文件解析，登录/登出可持久化，解析失败有明确错误。
 
@@ -129,7 +129,7 @@ interface CredentialStore {
 文件位置：
 
 ```text
-~/.pipi/agent/auth.json
+~/.aer/agent/auth.json
 ```
 
 结构：

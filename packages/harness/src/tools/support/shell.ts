@@ -42,11 +42,11 @@ export function getPowerShellConfig(shellPath?: string): ShellConfig {
 /** 命令执行时的环境变量；去掉可能泄漏的会话变量，由调用方按需注入。 */
 export function getShellEnv(): NodeJS.ProcessEnv {
 	const env = { ...process.env };
-	delete env.PIPI_SESSION_ID;
-	delete env.PIPI_SESSION_FILE;
-	delete env.PIPI_PROVIDER;
-	delete env.PIPI_MODEL;
-	delete env.PIPI_REASONING_LEVEL;
+	delete env.AER_SESSION_ID;
+	delete env.AER_SESSION_FILE;
+	delete env.AER_PROVIDER;
+	delete env.AER_MODEL;
+	delete env.AER_REASONING_LEVEL;
 	return env;
 }
 

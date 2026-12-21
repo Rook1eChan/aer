@@ -62,10 +62,10 @@ describe("buildSystemPrompt", () => {
 		expect(prompt).not.toContain("Use bash for file operations");
 	});
 
-	it("omits the pipi documentation section for now", () => {
+	it("omits the aer documentation section for now", () => {
 		const prompt = buildSystemPrompt(baseOptions);
 
-		expect(prompt).not.toContain("pipi documentation");
+		expect(prompt).not.toContain("aer documentation");
 	});
 
 	it("uses the custom prompt but keeps context, skills and projectDir", () => {

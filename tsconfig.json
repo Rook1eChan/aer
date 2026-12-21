@@ -3,34 +3,34 @@
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@pipi/llm": [
+      "@aer/llm": [
         "./packages/llm/src/index.ts"
       ],
-      "@pipi/llm/*": [
+      "@aer/llm/*": [
         "./packages/llm/src/*"
       ],
-      "@pipi/agent": [
+      "@aer/agent": [
         "./packages/agent/src/index.ts"
       ],
-      "@pipi/agent/*": [
+      "@aer/agent/*": [
         "./packages/agent/src/*"
       ],
-      "@pipi/tui": [
+      "@aer/tui": [
         "./packages/tui/src/index.ts"
       ],
-      "@pipi/tui/*": [
+      "@aer/tui/*": [
         "./packages/tui/src/*"
       ],
-      "@pipi/harness": [
+      "@aer/harness": [
         "./packages/harness/src/index.ts"
       ],
-      "@pipi/harness/*": [
+      "@aer/harness/*": [
         "./packages/harness/src/*"
       ],
-      "@pipi/eval": [
+      "@aer/eval": [
         "./packages/eval/src/index.ts"
       ],
-      "@pipi/eval/*": [
+      "@aer/eval/*": [
         "./packages/eval/src/*"
       ]
     }

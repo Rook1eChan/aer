@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ModelThinkingLevel } from "@pipi/llm";
+import type { ModelThinkingLevel } from "@aer/llm";
 import lockfile from "proper-lockfile";
 import { PROJECT_CONFIG_DIR } from "../config.ts";
 import { normalizePath, resolvePath } from "../utils/paths.ts";
@@ -69,9 +69,9 @@ function deepMergeSettings(base: Settings, overrides: Settings): Settings {
  * 读写都走 withLock，保证同进程串行与跨进程互斥。
  */
 export class FileSettingsStorage implements SettingsStorage {
-	/** `~/.pipi/agent/settings.json`。 */
+	/** `~/.aer/agent/settings.json`。 */
 	private agentSettingsPath: string;
-	/** `<projectDir>/.pipi/settings.json`。 */
+	/** `<projectDir>/.aer/settings.json`。 */
 	private projectSettingsPath: string;
 
 	constructor(projectDir: string, agentDir: string) {
@@ -244,7 +244,7 @@ export class SettingsManager {
 		settings: Partial<Settings> = {},
 		options: SettingsManagerCreateOptions = {},
 		projectDir = process.cwd(),
-		agentDir = join(projectDir, ".pipi-agent"),
+		agentDir = join(projectDir, ".aer-agent"),
 	): SettingsManager {
 		const storage = new InMemorySettingsStorage();
 		const initial = structuredClone(settings) as Settings;
@@ -778,7 +778,7 @@ export class SettingsManager {
 	}
 
 	getShowHardwareCursor(): boolean {
-		return this.settings.showHardwareCursor ?? process.env.PIPI_HARDWARE_CURSOR === "1";
+		return this.settings.showHardwareCursor ?? process.env.AER_HARDWARE_CURSOR === "1";
 	}
 
 	getEditorPaddingX(): number {

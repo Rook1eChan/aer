@@ -13,7 +13,7 @@ export type ExternalEditorResult = { status: "complete"; content: string } | { s
 
 /** 打开外部编辑器编辑一段文本，返回退出后的内容。 */
 export async function editInExternalEditor(options: ExternalEditorOptions): Promise<ExternalEditorResult> {
-	const directory = mkdtempSync(join(tmpdir(), "pipi-editor-"));
+	const directory = mkdtempSync(join(tmpdir(), "aer-editor-"));
 	const filePath = join(directory, "prompt.md");
 	try {
 		writeFileSync(filePath, options.content, "utf8");

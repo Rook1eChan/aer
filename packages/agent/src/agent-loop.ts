@@ -5,8 +5,8 @@ import type {
 	Message,
 	ToolResultMessage,
 	Usage,
-} from "@pipi/llm";
-import { validateToolArguments } from "@pipi/llm";
+} from "@aer/llm";
+import { validateToolArguments } from "@aer/llm";
 import type {
 	AfterToolCallResult,
 	AgentContext,

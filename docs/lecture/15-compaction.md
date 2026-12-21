@@ -437,6 +437,6 @@ compact(preparation, options: {
 | 事项 | 结论 |
 | --- | --- |
 | 模型调用接口 | 沿用同一个 `StreamFn`，调用方可选传入 `completeSimple` 回调兜底（D-082） |
-| 摘要重试 | 在 `@pipi/llm` 增加 `retryAssistantCall` 与策略类型（D-083） |
+| 摘要重试 | 在 `@aer/llm` 增加 `retryAssistantCall` 与策略类型（D-083） |
 | `appendCompaction` 参数 | 补齐 `details`、`usage`、`fromHook`（D-084） |
 | 分支摘要的导航集成 | 本课只做生成与存储，导航在 17/23 课（D-085） |

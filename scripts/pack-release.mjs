@@ -2,7 +2,7 @@
 
 /**
  * 构建 Linux 发布归档：打包公开 workspace 包，在仓库外的临时目录安装生产依赖，
- * 生成 pipi-<version>.tar.gz 与 SHA256SUMS，供 GitHub Release 上传。
+ * 生成 aer-<version>.tar.gz 与 SHA256SUMS，供 GitHub Release 上传。
  */
 
 import { spawnSync } from "node:child_process";
@@ -42,7 +42,7 @@ const launcherScript = [
 	"",
 	'bin_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)',
 	'install_dir=$(CDPATH= cd -- "$bin_dir/.." && pwd)',
-	'exec node "$install_dir/node_modules/@pipi/harness/dist/bundle/cli.js" "$@"',
+	'exec node "$install_dir/node_modules/@aer/harness/dist/bundle/cli.js" "$@"',
 	"",
 ].join("\n");
 
@@ -56,7 +56,7 @@ function run(command, args) {
 }
 
 function smokeTestLauncher(launcherPath, version) {
-	const home = mkdtempSync(join(tmpdir(), "pipi-release-smoke-"));
+	const home = mkdtempSync(join(tmpdir(), "aer-release-smoke-"));
 	try {
 		const result = spawnSync(launcherPath, ["--version"], {
 			encoding: "utf8",
@@ -65,8 +65,8 @@ function smokeTestLauncher(launcherPath, version) {
 				HOME: home,
 				XDG_CONFIG_HOME: join(home, ".config"),
 				XDG_CACHE_HOME: join(home, ".cache"),
-				PIPI_CODING_AGENT_DIR: join(home, ".pipi", "agent"),
-				PIPI_OFFLINE: "1",
+				AER_CODING_AGENT_DIR: join(home, ".aer", "agent"),
+				AER_OFFLINE: "1",
 			},
 			timeout: 30_000,
 		});
@@ -94,9 +94,9 @@ if (!existsSync(installScriptPath)) {
 
 const outputDirectory = resolve(process.argv[2] ?? ".artifacts/release");
 const packages = getPublicWorkspacePackages();
-const harness = packages.find((pkg) => pkg.name === "@pipi/harness");
+const harness = packages.find((pkg) => pkg.name === "@aer/harness");
 if (!harness) {
-	throw new Error("Missing @pipi/harness package");
+	throw new Error("Missing @aer/harness package");
 }
 const version = harness.version;
 for (const pkg of packages) {
@@ -108,8 +108,8 @@ if (!existsSync(join(harness.directory, "dist", "bundle", "cli.js"))) {
 	throw new Error("packages/harness/dist/bundle/cli.js does not exist. Run npm run build before packing.");
 }
 
-const workDirectory = mkdtempSync(join(tmpdir(), "pipi-release-"));
-const releaseDirectoryName = `pipi-${version}`;
+const workDirectory = mkdtempSync(join(tmpdir(), "aer-release-"));
+const releaseDirectoryName = `aer-${version}`;
 const archiveName = `${releaseDirectoryName}.tar.gz`;
 const archivePath = join(outputDirectory, archiveName);
 
@@ -124,12 +124,12 @@ try {
 		join(installDirectory, "package.json"),
 		`${JSON.stringify(
 			{
-				name: "pipi",
+				name: "aer",
 				version,
 				private: true,
 				description: "Terminal coding agent for Linux",
 				bin: {
-					pipi: "bin/pipi",
+					aer: "bin/aer",
 				},
 				engines: {
 					node: ">=22.19.0",
@@ -142,7 +142,7 @@ try {
 
 	const binDirectory = join(installDirectory, "bin");
 	mkdirSync(binDirectory, { recursive: true });
-	const launcherPath = join(binDirectory, "pipi");
+	const launcherPath = join(binDirectory, "aer");
 	writeFileSync(launcherPath, launcherScript);
 	chmodSync(launcherPath, 0o755);
 

@@ -54,7 +54,7 @@ export class OutputAccumulator {
 		this.maxBytes = options.maxBytes ?? DEFAULT_MAX_BYTES;
 		// 展示只需要尾部，但截断判断要留出余量，避免频繁裁剪
 		this.maxRollingBytes = Math.max(this.maxBytes * 2, 1);
-		this.tempFilePrefix = options.tempFilePrefix ?? "pipi-output";
+		this.tempFilePrefix = options.tempFilePrefix ?? "aer-output";
 	}
 
 	/** 追加一段原始字节；必须按顺序调用。 */

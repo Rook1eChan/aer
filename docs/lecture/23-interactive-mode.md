@@ -285,7 +285,7 @@ InteractiveMode.run()
    - 工具定义查询。
    这些通过小 getter 或模式层封装完成，不改变 AgentSession 的核心语义。
 
-4. **应用级键位独立于 TUI 键位。** `core/keybindings.ts` 定义 `app.*` 动作，复用课程 21 的 `KeybindingsManager` 与 `matchesKey`。默认键位与原项目一致，支持 `~/.pipi/agent/keybindings.json` 覆盖与冲突诊断。
+4. **应用级键位独立于 TUI 键位。** `core/keybindings.ts` 定义 `app.*` 动作，复用课程 21 的 `KeybindingsManager` 与 `matchesKey`。默认键位与原项目一致，支持 `~/.aer/agent/keybindings.json` 覆盖与冲突诊断。
 
 5. **主题先做 dark/light 两套。** 移植原项目的 `theme.ts` 与 `theme-controller.ts`，保留 `fg`、`bg`、`bold` 等接口；课程 22 的 `Theme` 占位类型在此扩展为完整色位。终端背景色查询可后置，先按 settings 选择主题。
 
@@ -388,7 +388,7 @@ packages/harness/src/
 
 - 斜杠命令已接线：`/settings`、`/model`、`/tree`、`/thinking`、`/scoped-models`、`/export`、`/import`、`/copy`、`/name`、`/session`、`/fork`、`/clone`、`/trust`、`/login`、`/logout`、`/new`、`/compact`、`/resume`、`/reload`、`/quit`；`/help` 已移除。
 - `/settings` 的外观类选项实时生效；`TUI mode` 在 fullscreen 与 regular 间立即切换；主题切换后强制重绘。
-- 启动 header 显示版本、快捷键提示与已加载资源；终端标题为 `pipi`；fullscreen 向上滚动时显示跳转到最新消息的指示。
+- 启动 header 显示版本、快捷键提示与已加载资源；终端标题为 `aer`；fullscreen 向上滚动时显示跳转到最新消息的指示。
 - `mermaid`、cache miss notices、changelog、install telemetry、warnings 等选项可以保存，但对应功能尚未实现。
 - 按范围决定不实现 `/share`、`/hotkeys`、`/changelog`；`/export` 仍只支持 JSONL，HTML 导出未实现，按 D-102 后置。
 - `/model`、`/thinking` 支持参数直接设置；补全包含命令参数与已启用的 skill 命令。

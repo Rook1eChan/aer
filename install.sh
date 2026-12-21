@@ -1,28 +1,28 @@
 #!/bin/sh
 set -eu
 
-PIPI_GITHUB_REPO="${PIPI_GITHUB_REPO:-Rook1eChan/pipi}"
-PIPI_VERSION="${PIPI_VERSION:-}"
-PIPI_FORCE="${PIPI_FORCE:-0}"
-PIPI_INSTALL_DIR="${PIPI_INSTALL_DIR:-}"
-PIPI_NODE_DIR="${PIPI_NODE_DIR:-}"
-PIPI_BIN_DIR="${PIPI_BIN_DIR:-}"
-PIPI_NODE_VERSION="${PIPI_NODE_VERSION:-}"
-PIPI_GITHUB_API="${PIPI_GITHUB_API:-https://api.github.com}"
-PIPI_NODE_DIST_BASE="${PIPI_NODE_DIST_BASE:-}"
-PIPI_RELEASE_BASE="${PIPI_RELEASE_BASE:-}"
+AER_GITHUB_REPO="${AER_GITHUB_REPO:-Rook1eChan/aer}"
+AER_VERSION="${AER_VERSION:-}"
+AER_FORCE="${AER_FORCE:-0}"
+AER_INSTALL_DIR="${AER_INSTALL_DIR:-}"
+AER_NODE_DIR="${AER_NODE_DIR:-}"
+AER_BIN_DIR="${AER_BIN_DIR:-}"
+AER_NODE_VERSION="${AER_NODE_VERSION:-}"
+AER_GITHUB_API="${AER_GITHUB_API:-https://api.github.com}"
+AER_NODE_DIST_BASE="${AER_NODE_DIST_BASE:-}"
+AER_RELEASE_BASE="${AER_RELEASE_BASE:-}"
 
 TOTAL_STEPS=7
 STEP_NUMBER=0
 STEP_LABEL=""
 SPINNER_PID=""
 TMP_DIR=""
-PIPI_ARCH=""
-PIPI_TAG=""
+AER_ARCH=""
+AER_TAG=""
 ARCHIVE_NAME=""
-PIPI_HOME=""
-PIPI_NODE_HOME=""
-PIPI_MANAGED_NODE_BIN=""
+AER_HOME=""
+AER_NODE_HOME=""
+AER_MANAGED_NODE_BIN=""
 PREVIOUS_VERSION=""
 ALREADY_INSTALLED=0
 PATH_UPDATED_PROFILE=""
@@ -59,36 +59,36 @@ print_logo() {
 
 LOGO
 	printf '%s' "$RESET"
-	printf '%s\n\n' "${BOLD}pipi installer${RESET}${DIM} - terminal coding agent for Linux${RESET}"
+	printf '%s\n\n' "${BOLD}aer installer${RESET}${DIM} - terminal coding agent for Linux${RESET}"
 }
 
 print_help() {
 	cat <<EOF
 Usage: install.sh [version] [options]
 
-Install pipi from GitHub Releases on Linux. When Node.js >= 22.19.0 is not
+Install aer from GitHub Releases on Linux. When Node.js >= 22.19.0 is not
 available, a standalone Node.js runtime is downloaded into the user data
-directory and used by the pipi launcher.
+directory and used by the aer launcher.
 
 Arguments:
   version                  Install a specific version (for example 0.1.0 or v0.1.0)
                            Defaults to the latest GitHub Release.
 
 Options:
-  -f, --force              Reinstall or replace an existing unmanaged pipi command
+  -f, --force              Reinstall or replace an existing unmanaged aer command
   -h, --help               Show this help
 
 Environment:
-  PIPI_VERSION             Same as the version argument
-  PIPI_INSTALL_DIR         pipi install directory (default: \${XDG_DATA_HOME:-\$HOME/.local/share}/pipi)
-  PIPI_NODE_DIR            managed Node.js directory (default: \${XDG_DATA_HOME:-\$HOME/.local/share}/pipi-node)
-  PIPI_BIN_DIR             directory for the pipi launcher (default: first user bin directory on PATH, else ~/.local/bin)
-  PIPI_NODE_VERSION        Node.js version to install when needed (default: latest Node.js 22.x)
-  PIPI_NODE_DIST_BASE      override the Node.js distribution base URL
-  PIPI_RELEASE_BASE        override the GitHub Release asset base URL
-  PIPI_GITHUB_REPO         GitHub repository (default: Rook1eChan/pipi)
-  PIPI_GITHUB_API          GitHub API base URL (default: https://api.github.com)
-  PIPI_FORCE=1             Same as --force
+  AER_VERSION             Same as the version argument
+  AER_INSTALL_DIR         aer install directory (default: \${XDG_DATA_HOME:-\$HOME/.local/share}/aer)
+  AER_NODE_DIR            managed Node.js directory (default: \${XDG_DATA_HOME:-\$HOME/.local/share}/aer-node)
+  AER_BIN_DIR             directory for the aer launcher (default: first user bin directory on PATH, else ~/.local/bin)
+  AER_NODE_VERSION        Node.js version to install when needed (default: latest Node.js 22.x)
+  AER_NODE_DIST_BASE      override the Node.js distribution base URL
+  AER_RELEASE_BASE        override the GitHub Release asset base URL
+  AER_GITHUB_REPO         GitHub repository (default: Rook1eChan/aer)
+  AER_GITHUB_API          GitHub API base URL (default: https://api.github.com)
+  AER_FORCE=1             Same as --force
 EOF
 }
 
@@ -227,17 +227,17 @@ is_our_launcher() {
 		esac
 		launcher_hops=$((launcher_hops + 1))
 	done
-	[ "$launcher_check" = "$PIPI_HOME/bin/pipi" ]
+	[ "$launcher_check" = "$AER_HOME/bin/aer" ]
 }
 
 detect_platform() {
 	platform_os=$(uname -s)
 	if [ "$platform_os" != "Linux" ]; then
-		error "pipi only supports Linux (found $platform_os)"
+		error "aer only supports Linux (found $platform_os)"
 	fi
 	case "$(uname -m)" in
-		x86_64|amd64) PIPI_ARCH="x64" ;;
-		aarch64|arm64) PIPI_ARCH="arm64" ;;
+		x86_64|amd64) AER_ARCH="x64" ;;
+		aarch64|arm64) AER_ARCH="arm64" ;;
 		*) error "Unsupported Linux CPU architecture: $(uname -m)" ;;
 	esac
 }
@@ -256,41 +256,41 @@ check_required_commands() {
 }
 
 resolve_release_version() {
-	release_raw="$PIPI_VERSION"
+	release_raw="$AER_VERSION"
 	if [ -z "$release_raw" ]; then
 		release_json=$(curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 			-H "Accept: application/vnd.github+json" \
-			-H "User-Agent: pipi-install.sh" \
-			"$PIPI_GITHUB_API/repos/$PIPI_GITHUB_REPO/releases/latest") || error "Could not fetch the latest pipi release from GitHub"
+			-H "User-Agent: aer-install.sh" \
+			"$AER_GITHUB_API/repos/$AER_GITHUB_REPO/releases/latest") || error "Could not fetch the latest aer release from GitHub"
 		release_raw=$(printf '%s\n' "$release_json" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
 		if [ -z "$release_raw" ]; then
-			error "Could not determine the latest pipi release tag"
+			error "Could not determine the latest aer release tag"
 		fi
 	fi
-	PIPI_VERSION="${release_raw#v}"
-	if ! printf '%s' "$PIPI_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$'; then
-		error "Invalid pipi version: $release_raw"
+	AER_VERSION="${release_raw#v}"
+	if ! printf '%s' "$AER_VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$'; then
+		error "Invalid aer version: $release_raw"
 	fi
-	PIPI_TAG="v$PIPI_VERSION"
-	if [ -z "$PIPI_RELEASE_BASE" ]; then
-		PIPI_RELEASE_BASE="https://github.com/$PIPI_GITHUB_REPO/releases/download/$PIPI_TAG"
+	AER_TAG="v$AER_VERSION"
+	if [ -z "$AER_RELEASE_BASE" ]; then
+		AER_RELEASE_BASE="https://github.com/$AER_GITHUB_REPO/releases/download/$AER_TAG"
 	fi
-	ARCHIVE_NAME="pipi-$PIPI_VERSION.tar.gz"
+	ARCHIVE_NAME="aer-$AER_VERSION.tar.gz"
 }
 
 check_existing_install() {
-	existing_path=$(command -v pipi 2>/dev/null || true)
+	existing_path=$(command -v aer 2>/dev/null || true)
 	if [ -n "$existing_path" ] && ! is_our_launcher "$existing_path"; then
-		if [ "$PIPI_FORCE" != "1" ]; then
-			error "Found an existing pipi at $existing_path that was not installed by this installer. Remove it or rerun with --force"
+		if [ "$AER_FORCE" != "1" ]; then
+			error "Found an existing aer at $existing_path that was not installed by this installer. Remove it or rerun with --force"
 		fi
 		PREVIOUS_VERSION=""
 		return 0
 	fi
-	if [ -f "$PIPI_HOME/current-version" ]; then
-		PREVIOUS_VERSION=$(head -n 1 "$PIPI_HOME/current-version" 2>/dev/null || true)
+	if [ -f "$AER_HOME/current-version" ]; then
+		PREVIOUS_VERSION=$(head -n 1 "$AER_HOME/current-version" 2>/dev/null || true)
 	fi
-	if [ "$PREVIOUS_VERSION" = "$PIPI_VERSION" ] && [ "$PIPI_FORCE" != "1" ] && [ -x "$PIPI_HOME/bin/pipi" ]; then
+	if [ "$PREVIOUS_VERSION" = "$AER_VERSION" ] && [ "$AER_FORCE" != "1" ] && [ -x "$AER_HOME/bin/aer" ]; then
 		ALREADY_INSTALLED=1
 	fi
 }
@@ -324,70 +324,70 @@ node_version_is_supported() {
 }
 
 install_node_standalone() {
-	if [ -n "$PIPI_NODE_VERSION" ]; then
-		node_target="${PIPI_NODE_VERSION#v}"
+	if [ -n "$AER_NODE_VERSION" ]; then
+		node_target="${AER_NODE_VERSION#v}"
 		if ! printf '%s' "$node_target" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-			error "Invalid PIPI_NODE_VERSION: $PIPI_NODE_VERSION"
+			error "Invalid AER_NODE_VERSION: $AER_NODE_VERSION"
 		fi
 		node_dist_base="https://nodejs.org/dist/v$node_target"
 	else
 		node_dist_base="https://nodejs.org/dist/latest-v22.x"
 	fi
-	if [ -n "$PIPI_NODE_DIST_BASE" ]; then
-		node_dist_base="$PIPI_NODE_DIST_BASE"
+	if [ -n "$AER_NODE_DIST_BASE" ]; then
+		node_dist_base="$AER_NODE_DIST_BASE"
 	fi
 
 	node_tmp="$TMP_DIR/node"
-	mkdir -p "$node_tmp" "$PIPI_NODE_HOME"
+	mkdir -p "$node_tmp" "$AER_NODE_HOME"
 	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$node_dist_base/SHASUMS256.txt" -o "$node_tmp/SHASUMS256.txt" || error "Failed to download Node.js checksums"
-	node_file=$(awk -v suffix="-linux-$PIPI_ARCH.tar.gz" '
+	node_file=$(awk -v suffix="-linux-$AER_ARCH.tar.gz" '
 		index($2, "node-v") == 1 &&
 		length($2) >= length(suffix) &&
 		substr($2, length($2) - length(suffix) + 1) == suffix { print $2; exit }
 	' "$node_tmp/SHASUMS256.txt")
 	if [ -z "$node_file" ]; then
-		error "No Node.js Linux $PIPI_ARCH archive found at $node_dist_base"
+		error "No Node.js Linux $AER_ARCH archive found at $node_dist_base"
 	fi
 	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 		"$node_dist_base/$node_file" -o "$node_tmp/$node_file" || error "Failed to download Node.js archive"
 	verify_sha256_against_sums "$node_tmp/$node_file" "$node_tmp/SHASUMS256.txt" "$node_file"
 	node_extract_name="${node_file%.tar.gz}"
-	node_dir="$PIPI_NODE_HOME/$node_extract_name"
+	node_dir="$AER_NODE_HOME/$node_extract_name"
 	rm -rf "$node_dir"
-	tar -xzf "$node_tmp/$node_file" -C "$PIPI_NODE_HOME" || error "Failed to extract Node.js archive"
+	tar -xzf "$node_tmp/$node_file" -C "$AER_NODE_HOME" || error "Failed to extract Node.js archive"
 	if [ ! -x "$node_dir/bin/node" ]; then
 		error "Node.js archive did not contain bin/node"
 	fi
-	ln -sfn "$node_dir" "$PIPI_NODE_HOME/current" || error "Failed to update Node.js current symlink"
-	"$PIPI_NODE_HOME/current/bin/node" --version >/dev/null 2>&1 || error "Installed Node.js failed to run"
+	ln -sfn "$node_dir" "$AER_NODE_HOME/current" || error "Failed to update Node.js current symlink"
+	"$AER_NODE_HOME/current/bin/node" --version >/dev/null 2>&1 || error "Installed Node.js failed to run"
 }
 
 prepare_node() {
 	if command -v node >/dev/null 2>&1; then
 		node_found_version=$(node --version 2>/dev/null || true)
 		if node_version_is_supported "$node_found_version"; then
-			PIPI_MANAGED_NODE_BIN=""
+			AER_MANAGED_NODE_BIN=""
 			NODE_SOURCE="system"
 			NODE_SOURCE_VERSION="$node_found_version"
 			return 0
 		fi
 	fi
 	install_node_standalone
-	PIPI_MANAGED_NODE_BIN="$PIPI_NODE_HOME/current/bin"
-	PATH="$PIPI_MANAGED_NODE_BIN:$PATH"
+	AER_MANAGED_NODE_BIN="$AER_NODE_HOME/current/bin"
+	PATH="$AER_MANAGED_NODE_BIN:$PATH"
 	export PATH
 	NODE_SOURCE="standalone"
-	NODE_SOURCE_VERSION=$("$PIPI_MANAGED_NODE_BIN/node" --version)
+	NODE_SOURCE_VERSION=$("$AER_MANAGED_NODE_BIN/node" --version)
 }
 
 download_release() {
 	release_tmp="$TMP_DIR/release"
 	mkdir -p "$release_tmp"
 	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
-		"$PIPI_RELEASE_BASE/$ARCHIVE_NAME" -o "$release_tmp/$ARCHIVE_NAME" || error "Failed to download $ARCHIVE_NAME"
+		"$AER_RELEASE_BASE/$ARCHIVE_NAME" -o "$release_tmp/$ARCHIVE_NAME" || error "Failed to download $ARCHIVE_NAME"
 	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
-		"$PIPI_RELEASE_BASE/SHA256SUMS" -o "$release_tmp/SHA256SUMS" || error "Failed to download SHA256SUMS"
+		"$AER_RELEASE_BASE/SHA256SUMS" -o "$release_tmp/SHA256SUMS" || error "Failed to download SHA256SUMS"
 }
 
 verify_release() {
@@ -398,35 +398,35 @@ verify_release() {
 }
 
 install_release() {
-	mkdir -p "$PIPI_HOME/releases" "$PIPI_HOME/bin"
-	install_staging="$PIPI_HOME/.staging.$$"
+	mkdir -p "$AER_HOME/releases" "$AER_HOME/bin"
+	install_staging="$AER_HOME/.staging.$$"
 	rm -rf "$install_staging"
 	mkdir -p "$install_staging"
 	if ! tar -xzf "$TMP_DIR/release/$ARCHIVE_NAME" -C "$install_staging"; then
 		rm -rf "$install_staging"
 		error "Failed to extract $ARCHIVE_NAME"
 	fi
-	install_extracted="$install_staging/pipi-$PIPI_VERSION"
-	if [ ! -x "$install_extracted/bin/pipi" ]; then
+	install_extracted="$install_staging/aer-$AER_VERSION"
+	if [ ! -x "$install_extracted/bin/aer" ]; then
 		rm -rf "$install_staging"
-		error "Release archive is missing bin/pipi"
+		error "Release archive is missing bin/aer"
 	fi
-	install_target="$PIPI_HOME/releases/$PIPI_VERSION"
+	install_target="$AER_HOME/releases/$AER_VERSION"
 	rm -rf "$install_target"
 	if ! mv "$install_extracted" "$install_target"; then
 		rm -rf "$install_staging"
 		error "Failed to move release into $install_target"
 	fi
 	rm -rf "$install_staging"
-	ln -sfn "releases/$PIPI_VERSION" "$PIPI_HOME/current" || error "Failed to update pipi current symlink"
-	printf '%s\n' "$PIPI_VERSION" >"$PIPI_HOME/current-version"
-	if [ -n "$PIPI_MANAGED_NODE_BIN" ]; then
-		printf '%s\n' "$PIPI_MANAGED_NODE_BIN" >"$PIPI_HOME/node-bin-path"
+	ln -sfn "releases/$AER_VERSION" "$AER_HOME/current" || error "Failed to update aer current symlink"
+	printf '%s\n' "$AER_VERSION" >"$AER_HOME/current-version"
+	if [ -n "$AER_MANAGED_NODE_BIN" ]; then
+		printf '%s\n' "$AER_MANAGED_NODE_BIN" >"$AER_HOME/node-bin-path"
 	else
-		rm -f "$PIPI_HOME/node-bin-path"
+		rm -f "$AER_HOME/node-bin-path"
 	fi
 
-	launcher_tmp="$PIPI_HOME/bin/pipi.tmp.$$"
+	launcher_tmp="$AER_HOME/bin/aer.tmp.$$"
 	cat >"$launcher_tmp" <<'LAUNCHER'
 #!/bin/sh
 set -eu
@@ -447,21 +447,21 @@ if [ -f "$install_root/node-bin-path" ]; then
 		export PATH
 	fi
 fi
-exec "$install_root/current/bin/pipi" "$@"
+exec "$install_root/current/bin/aer" "$@"
 LAUNCHER
 	chmod 755 "$launcher_tmp"
-	mv -f "$launcher_tmp" "$PIPI_HOME/bin/pipi"
+	mv -f "$launcher_tmp" "$AER_HOME/bin/aer"
 
 	smoke_home="$TMP_DIR/smoke-home"
 	mkdir -p "$smoke_home"
 	smoke_output=$(HOME="$smoke_home" \
 		XDG_CONFIG_HOME="$smoke_home/.config" \
 		XDG_CACHE_HOME="$smoke_home/.cache" \
-		PIPI_CODING_AGENT_DIR="$smoke_home/.pipi/agent" \
-		PIPI_OFFLINE="1" \
-		"$PIPI_HOME/bin/pipi" --version 2>&1) || error "Installed pipi failed its smoke test: $smoke_output"
-	if [ "$smoke_output" != "$PIPI_VERSION" ]; then
-		error "Installed pipi reported version '$smoke_output'; expected '$PIPI_VERSION'"
+		AER_CODING_AGENT_DIR="$smoke_home/.aer/agent" \
+		AER_OFFLINE="1" \
+		"$AER_HOME/bin/aer" --version 2>&1) || error "Installed aer failed its smoke test: $smoke_output"
+	if [ "$smoke_output" != "$AER_VERSION" ]; then
+		error "Installed aer reported version '$smoke_output'; expected '$AER_VERSION'"
 	fi
 }
 
@@ -473,40 +473,40 @@ bin_entry_is_usable() {
 	if is_our_launcher "$entry_path"; then
 		return 0
 	fi
-	[ "$PIPI_FORCE" = "1" ]
+	[ "$AER_FORCE" = "1" ]
 }
 
 select_bin_directory() {
-	if [ -n "$PIPI_BIN_DIR" ]; then
-		PIPI_BIN_DIR=$(absolutize_path "$PIPI_BIN_DIR")
+	if [ -n "$AER_BIN_DIR" ]; then
+		AER_BIN_DIR=$(absolutize_path "$AER_BIN_DIR")
 		return 0
 	fi
 	for candidate_dir in "$HOME/.local/bin" "$HOME/bin" "$HOME/.bin" "$HOME/local/bin"; do
 		case ":${PATH:-}:" in
 			*":$candidate_dir:"*)
-				if path_is_writable_or_creatable "$candidate_dir" && bin_entry_is_usable "$candidate_dir/pipi"; then
-					PIPI_BIN_DIR="$candidate_dir"
+				if path_is_writable_or_creatable "$candidate_dir" && bin_entry_is_usable "$candidate_dir/aer"; then
+					AER_BIN_DIR="$candidate_dir"
 					return 0
 				fi
 				;;
 		esac
 	done
-	PIPI_BIN_DIR="$HOME/.local/bin"
+	AER_BIN_DIR="$HOME/.local/bin"
 }
 
 install_launcher() {
-	mkdir -p "$PIPI_BIN_DIR"
-	launcher_link_path="$PIPI_BIN_DIR/pipi"
+	mkdir -p "$AER_BIN_DIR"
+	launcher_link_path="$AER_BIN_DIR/aer"
 	if [ -e "$launcher_link_path" ] || [ -L "$launcher_link_path" ]; then
 		if ! is_our_launcher "$launcher_link_path"; then
-			if [ "$PIPI_FORCE" = "1" ]; then
+			if [ "$AER_FORCE" = "1" ]; then
 				rm -f "$launcher_link_path"
 			else
 				error "Refusing to replace existing command at $launcher_link_path (use --force to overwrite)"
 			fi
 		fi
 	fi
-	ln -sfn "$PIPI_HOME/bin/pipi" "$launcher_link_path" || error "Failed to create launcher at $launcher_link_path"
+	ln -sfn "$AER_HOME/bin/aer" "$launcher_link_path" || error "Failed to create launcher at $launcher_link_path"
 }
 
 detect_profile_file() {
@@ -527,7 +527,7 @@ detect_profile_file() {
 
 configure_path() {
 	case ":${PATH:-}:" in
-		*":$PIPI_BIN_DIR:"*) ON_PATH=1 ;;
+		*":$AER_BIN_DIR:"*) ON_PATH=1 ;;
 		*) ON_PATH=0 ;;
 	esac
 	if [ "$ON_PATH" = "1" ]; then
@@ -541,13 +541,13 @@ configure_path() {
 	if [ "$profile_dir" != "." ]; then
 		mkdir -p "$profile_dir" 2>/dev/null || true
 	fi
-	marker_start="# >>> pipi installer >>>"
-	marker_end="# <<< pipi installer <<<"
+	marker_start="# >>> aer installer >>>"
+	marker_end="# <<< aer installer <<<"
 	if [ -f "$profile_file" ] && grep -Fq "$marker_start" "$profile_file" 2>/dev/null; then
 		PATH_UPDATED_PROFILE="$profile_file"
 		return 0
 	fi
-	profile_tmp="$profile_file.pipi.$$"
+	profile_tmp="$profile_file.aer.$$"
 	if [ -f "$profile_file" ]; then
 		cat "$profile_file" >"$profile_tmp" 2>/dev/null || true
 	else
@@ -556,9 +556,9 @@ configure_path() {
 	if {
 		printf '\n%s\n' "$marker_start"
 		if [ "$profile_file" = "$HOME/.config/fish/config.fish" ]; then
-			printf 'fish_add_path "%s"\n' "$PIPI_BIN_DIR"
+			printf 'fish_add_path "%s"\n' "$AER_BIN_DIR"
 		else
-			printf 'export PATH="%s:$PATH"\n' "$PIPI_BIN_DIR"
+			printf 'export PATH="%s:$PATH"\n' "$AER_BIN_DIR"
 		fi
 		printf '%s\n' "$marker_end"
 	} >>"$profile_tmp" 2>/dev/null; then
@@ -580,7 +580,7 @@ parse_args() {
 	while [ $# -gt 0 ]; do
 		case "$1" in
 			-f|--force)
-				PIPI_FORCE=1
+				AER_FORCE=1
 				;;
 			-h|--help)
 				print_help
@@ -590,10 +590,10 @@ parse_args() {
 				error "Unknown option: $1"
 				;;
 			*)
-				if [ -n "$PIPI_VERSION" ]; then
+				if [ -n "$AER_VERSION" ]; then
 					error "Multiple versions specified"
 				fi
-				PIPI_VERSION="$1"
+				AER_VERSION="$1"
 				;;
 		esac
 		shift
@@ -609,57 +609,57 @@ print_logo
 detect_platform
 check_required_commands
 
-if [ -z "$PIPI_INSTALL_DIR" ]; then
-	PIPI_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pipi"
+if [ -z "$AER_INSTALL_DIR" ]; then
+	AER_INSTALL_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/aer"
 fi
-if [ -z "$PIPI_NODE_DIR" ]; then
-	PIPI_NODE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/pipi-node"
+if [ -z "$AER_NODE_DIR" ]; then
+	AER_NODE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/aer-node"
 fi
-PIPI_HOME=$(absolutize_path "$PIPI_INSTALL_DIR")
-PIPI_NODE_HOME=$(absolutize_path "$PIPI_NODE_DIR")
-TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/pipi-install.XXXXXX")
-if [ -n "$PIPI_BIN_DIR" ]; then
-	PIPI_BIN_DIR=$(absolutize_path "$PIPI_BIN_DIR")
+AER_HOME=$(absolutize_path "$AER_INSTALL_DIR")
+AER_NODE_HOME=$(absolutize_path "$AER_NODE_DIR")
+TMP_DIR=$(mktemp -d "${TMPDIR:-/tmp}/aer-install.XXXXXX")
+if [ -n "$AER_BIN_DIR" ]; then
+	AER_BIN_DIR=$(absolutize_path "$AER_BIN_DIR")
 fi
 
-run_step "Resolve pipi release" resolve_release_version
-printf '  Target: pipi %s (linux-%s)\n' "$PIPI_VERSION" "$PIPI_ARCH"
+run_step "Resolve aer release" resolve_release_version
+printf '  Target: aer %s (linux-%s)\n' "$AER_VERSION" "$AER_ARCH"
 
 run_step "Check existing installation" check_existing_install
 if [ "$ALREADY_INSTALLED" = "1" ]; then
-	printf '\npipi %s is already installed at %s\n' "$PIPI_VERSION" "$PIPI_HOME"
-	if [ -x "$PIPI_HOME/bin/pipi" ]; then
-		printf 'Run: %s\n' "$PIPI_HOME/bin/pipi"
+	printf '\naer %s is already installed at %s\n' "$AER_VERSION" "$AER_HOME"
+	if [ -x "$AER_HOME/bin/aer" ]; then
+		printf 'Run: %s\n' "$AER_HOME/bin/aer"
 	fi
 	printf 'Use --force to reinstall.\n'
 	exit 0
 fi
-if [ -n "$PREVIOUS_VERSION" ] && [ "$PREVIOUS_VERSION" != "$PIPI_VERSION" ]; then
-	printf '  Updating pipi %s -> %s\n' "$PREVIOUS_VERSION" "$PIPI_VERSION"
+if [ -n "$PREVIOUS_VERSION" ] && [ "$PREVIOUS_VERSION" != "$AER_VERSION" ]; then
+	printf '  Updating aer %s -> %s\n' "$PREVIOUS_VERSION" "$AER_VERSION"
 fi
 
 run_step "Prepare Node.js runtime" prepare_node
 if [ "$NODE_SOURCE" = "standalone" ]; then
-	printf '  Node.js: %s (installed at %s)\n' "$NODE_SOURCE_VERSION" "$PIPI_NODE_HOME/current"
+	printf '  Node.js: %s (installed at %s)\n' "$NODE_SOURCE_VERSION" "$AER_NODE_HOME/current"
 else
 	printf '  Node.js: %s (system)\n' "$NODE_SOURCE_VERSION"
 fi
 
 run_step "Download release archive" download_release
 run_step "Verify SHA256 checksum" verify_release
-run_step "Install pipi and run smoke test" install_release
+run_step "Install aer and run smoke test" install_release
 run_step "Configure launcher and PATH" finish_install
 
-printf '\n%s%s pipi %s installed successfully!%s\n' "$GREEN" "$BOLD" "$PIPI_VERSION" "$RESET"
-printf '  Install: %s\n' "$PIPI_HOME"
+printf '\n%s%s aer %s installed successfully!%s\n' "$GREEN" "$BOLD" "$AER_VERSION" "$RESET"
+printf '  Install: %s\n' "$AER_HOME"
 if [ "$ON_PATH" = "1" ]; then
-	printf '  Run:     pipi\n'
+	printf '  Run:     aer\n'
 else
-	printf '  Run:     %s\n' "$PIPI_BIN_DIR/pipi"
+	printf '  Run:     %s\n' "$AER_BIN_DIR/aer"
 	if [ -n "$PATH_UPDATED_PROFILE" ]; then
-		printf '  Added %s to PATH in %s\n' "$PIPI_BIN_DIR" "$PATH_UPDATED_PROFILE"
+		printf '  Added %s to PATH in %s\n' "$AER_BIN_DIR" "$PATH_UPDATED_PROFILE"
 		printf '  Reload your shell or run: . "%s"\n' "$PATH_UPDATED_PROFILE"
 	else
-		printf '  Add to PATH: export PATH="%s:$PATH"\n' "$PIPI_BIN_DIR"
+		printf '  Add to PATH: export PATH="%s:$PATH"\n' "$AER_BIN_DIR"
 	fi
 fi

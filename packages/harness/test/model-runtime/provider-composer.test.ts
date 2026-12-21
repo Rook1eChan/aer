@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createProvider, envApiKeyAuth, openAICompletionsApi } from "@pipi/llm";
+import { createProvider, envApiKeyAuth, openAICompletionsApi } from "@aer/llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModelJson } from "../../src/model-runtime/models-json.ts";
 import { composeModelProvider } from "../../src/model-runtime/provider-composer.ts";
@@ -9,7 +9,7 @@ import { model } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-provider-composer-"): Promise<string> {
+async function tempDir(prefix = "aer-provider-composer-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

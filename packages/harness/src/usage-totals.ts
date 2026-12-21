@@ -1,4 +1,4 @@
-import type { Usage } from "@pipi/llm";
+import type { Usage } from "@aer/llm";
 import type { SessionEntry } from "./session/types.ts";
 
 /** 累计 token 与费用。 */

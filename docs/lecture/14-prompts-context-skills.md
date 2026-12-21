@@ -146,8 +146,8 @@ export interface SkillFrontmatter {
 加载位置：
 
 ```text
-~/.pipi/agent/skills/              全局
-<projectDir>/.pipi/skills/         项目
+~/.aer/agent/skills/              全局
+<projectDir>/.aer/skills/         项目
 ~/.agents/skills/                  共享
 项目目录到 git 根之间各层的 .agents/skills
 外加显式传入的路径
@@ -173,7 +173,7 @@ export interface SkillFrontmatter {
   <skill>
     <name>pdf-processing</name>
     <description>处理 PDF：抽取文本、合并、拆分</description>
-    <location>/home/u/.pipi/agent/skills/pdf-processing/SKILL.md</location>
+    <location>/home/u/.aer/agent/skills/pdf-processing/SKILL.md</location>
   </skill>
 </available_skills>
 ```
@@ -211,7 +211,7 @@ argument-hint: <文件或目录>
 | `${1:-默认值}` | 参数缺省时用默认值 |
 | `${@:2:3}` | 从第 2 个开始取 3 个 |
 
-模板来源与技能类似：全局 `agentDir/prompts/`、项目 `<projectDir>/.pipi/prompts/`、显式路径。目录只取当前层的 `.md`，不递归。
+模板来源与技能类似：全局 `agentDir/prompts/`、项目 `<projectDir>/.aer/prompts/`、显式路径。目录只取当前层的 `.md`，不递归。
 
 ### 2.7 资源解析器与加载器
 
@@ -294,7 +294,7 @@ Agent.state.systemPrompt
 | 2026-11-26 | 设计 | 用户指出实现与源码差别过大；梳理原项目的 settings → resolver → loader 三层结构 | B 重写为 resolver + loader 两层，配置层后置 |
 | 2026-11-26 | 确认 | resolver 只管解析，loader 只管装载；`extendResources` 不改名；项目规则独立文件；本课不写文档路径段 | 见 D-076 至 D-080 |
 | 2026-11-26 | 修正 | 除已决策项外，第一部分逻辑与原项目对齐：精确 `+/-` 匹配、缺失 settings 条目静默跳过、读取失败输出 warning、Windows 路径规范化 | 测试同步调整 |
-| 2026-11-26 | 命名 | 项目自身品牌统一为 `pipi`：清单 `pipi.extensions`、环境变量 `PIPI_*`、技能发现模式 `pipi` | 见 D-081 |
+| 2026-11-26 | 命名 | 项目自身品牌统一为 `aer`：清单 `aer.extensions`、环境变量 `AER_*`、技能发现模式 `aer` | 见 D-081 |
 
 ---
 
@@ -332,7 +332,7 @@ AgentSession / buildSystemPrompt
 1. `ResourceLoader` 构造函数只保存配置，`reload()` 才装载；`sdk.ts` 创建 session 时 `await reload()`。
 2. `resolve()` 先处理 project settings，再处理 user settings，随后扫描默认目录；同一路径先到先得。
 3. 结果按 `project-local(0) > project-auto(1) > user-local(2) > user-auto(3) > package(4)` 排序，再按真实路径去重，所以项目级资源在重名时胜出。
-4. 目录展开规则：技能用 `collectSkillEntries`（`SKILL.md`、根 `.md`、`.agents` 子目录 `.md`），模板只取当前层 `.md`，扩展读取 `pipi.extensions` 或 `index.ts`。
+4. 目录展开规则：技能用 `collectSkillEntries`（`SKILL.md`、根 `.md`、`.agents` 子目录 `.md`），模板只取当前层 `.md`，扩展读取 `aer.extensions` 或 `index.ts`。
 5. `reload()` 用 `includeDefaults: false` 装载技能与模板，默认目录只在 resolver 阶段出现。
 6. `extendResources()` 接收带 `metadata` 的路径，只重载技能或模板，不重新解析 settings。
 7. 项目规则在 loader 内部查找；`SYSTEM.md` 与 `APPEND_SYSTEM.md` 也由 loader 解析来源，项目级需要 trust。
@@ -350,7 +350,7 @@ AgentSession / buildSystemPrompt
 | 命令模板 | 返回数组，缺失路径静默跳过，按名去重放在 loader | 去重与冲突诊断集中在 loader |
 | 项目规则 | 独立 `context-files.ts`，路径统一走 `utils/paths.ts` | 用户确认独立文件；`~` 与 Unicode 空格可正确解析 |
 | 系统提示 | 去掉 pi 文档路径段（D-079） | 文档体系未建好，先不指向不存在的路径 |
-| 扩展 | `loadExtensions` 接缝返回空结果；清单字段用 `pipi.extensions` | 课程 20 接入装载器，不改 loader 接口（D-081） |
+| 扩展 | `loadExtensions` 接缝返回空结果；清单字段用 `aer.extensions` | 课程 20 接入装载器，不改 loader 接口（D-081） |
 
 本课不实现：`SettingsManager`、project trust 的真实判断、npm/git 包安装、扩展执行、`AgentSession` 接入。课程 16 接入前 `projectTrusted` 默认 `true`，避免项目资源被静默禁用。
 
@@ -373,6 +373,6 @@ AgentSession / buildSystemPrompt
 | 加载入口 | `reload()` 全量，`extendResources()` 增量（D-078） |
 | 文档路径段 | 本课不实现，文档体系建好后补（D-079） |
 | 项目规则文件 | 独立 `resources/context-files.ts`（D-080） |
-| 配置目录 | `~/.pipi/agent` 与 `<projectDir>/.pipi`（D-073） |
+| 配置目录 | `~/.aer/agent` 与 `<projectDir>/.aer`（D-073） |
 | 选项命名 | 所有模块统一用 `projectDir`（D-075） |
 | 扩展装载 | 不在本课，留到课程 20 |

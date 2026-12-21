@@ -106,8 +106,8 @@ error    必须退出，例如缺少参数值、未知短选项
 settings 有两层：
 
 ```text
-agent 级  ~/.pipi/agent/settings.json
-项目  <projectDir>/.pipi/settings.json
+agent 级  ~/.aer/agent/settings.json
+项目  <projectDir>/.aer/settings.json
 ```
 
 合并规则是深合并：
@@ -162,12 +162,12 @@ keepRecentTokens  默认 20000
 项目目录里的这些东西会改变 agent 的行为：
 
 ```text
-.pipi/settings.json
-.pipi/extensions/        扩展代码，会被执行
-.pipi/skills/            技能说明，会进入提示
-.pipi/prompts/           命令模板
-.pipi/SYSTEM.md          系统提示覆盖
-.pipi/APPEND_SYSTEM.md   追加系统提示
+.aer/settings.json
+.aer/extensions/        扩展代码，会被执行
+.aer/skills/            技能说明，会进入提示
+.aer/prompts/           命令模板
+.aer/SYSTEM.md          系统提示覆盖
+.aer/APPEND_SYSTEM.md   追加系统提示
 .agents/skills/          项目或祖先目录共享技能
 ```
 
@@ -201,7 +201,7 @@ keepRecentTokens  默认 20000
 未信任不是“禁用 agent”，而是收紧项目层：
 
 - 不读项目 `settings.json`
-- 不扫描项目 `.pipi/extensions`、`.pipi/skills`、`.pipi/prompts`
+- 不扫描项目 `.aer/extensions`、`.aer/skills`、`.aer/prompts`
 - 不加载项目 `SYSTEM.md` / `APPEND_SYSTEM.md`
 - 不扫描项目与祖先的 `.agents/skills`
 - 仍然加载 agent 资源与命令行显式传入的资源
@@ -214,7 +214,7 @@ keepRecentTokens  默认 20000
 trust store 是一个 JSON 文件，默认在 agent 目录：
 
 ```text
-~/.pipi/agent/trust.json
+~/.aer/agent/trust.json
 ```
 
 结构是“绝对路径 → 结论”：
@@ -267,17 +267,17 @@ additionalPromptTemplatePaths
 agent 目录允许通过环境变量覆盖，便于测试与多实例：
 
 ```text
-PIPI_CODING_AGENT_DIR
-PIPI_CODING_AGENT_SESSION_DIR
+AER_CODING_AGENT_DIR
+AER_CODING_AGENT_SESSION_DIR
 ```
 
 没有覆盖时使用：
 
 ```text
-~/.pipi/agent
+~/.aer/agent
 ```
 
-配置路径集中在 `config.ts`，避免各模块自己拼 `~/.pipi`。
+配置路径集中在 `config.ts`，避免各模块自己拼 `~/.aer`。
 
 ### 2.10 设计取舍
 
@@ -322,7 +322,7 @@ PIPI_CODING_AGENT_SESSION_DIR
 
 | 文件 | 职责 |
 | --- | --- |
-| `config.ts` | agent 目录、settings、auth、sessions 等路径；`PIPI_CODING_AGENT_DIR` 等环境覆盖 |
+| `config.ts` | agent 目录、settings、auth、sessions 等路径；`AER_CODING_AGENT_DIR` 等环境覆盖 |
 | `cli/args.ts` | 参数解析、诊断、帮助文本、未知 flag |
 | `core/settings-manager.ts` | 两层 settings 的存储、深合并、字段级写回、getter/setter、错误收集 |
 | `core/trust-manager.ts` | `trust.json` 读写、最近祖先查询、需信任资源检测 |
@@ -338,7 +338,7 @@ PIPI_CODING_AGENT_SESSION_DIR
 4. 写盘串行：`writeQueue` 排队，文件锁处理跨进程并发。
 5. 解析错误记录为 `SettingsError`，启动继续；`drainErrors` 供诊断展示。
 6. trust store 是路径到布尔值的映射，按最近祖先生效；`null` 删除记录。
-7. 需信任资源检测：项目 `.pipi` 下的 settings、extensions、skills、prompts、SYSTEM.md、APPEND_SYSTEM.md，以及当前目录或祖先的 `.agents/skills`。
+7. 需信任资源检测：项目 `.aer` 下的 settings、extensions、skills、prompts、SYSTEM.md、APPEND_SYSTEM.md，以及当前目录或祖先的 `.agents/skills`。
 8. 信任顺序：CLI 覆盖 → 扩展钩子 → trust store → `defaultProjectTrust` → 询问或以拒绝收尾。
 9. 启动阶段创建多个 SettingsManager：bootstrap（不信任）、startup（默认信任策略）、runtime（最终 projectDir + trust）。
 

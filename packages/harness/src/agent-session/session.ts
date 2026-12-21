@@ -7,7 +7,7 @@ import type {
 	AgentTool,
 	BeforeToolCallResult,
 	PrepareNextTurnContext,
-} from "@pipi/agent";
+} from "@aer/agent";
 import {
 	type AssistantMessage,
 	clampThinkingLevel,
@@ -20,7 +20,7 @@ import {
 	type ModelThinkingLevel,
 	type RetryCallbacks,
 	type Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import type { SlashCommandInfo } from "../commands/slash-commands.ts";
 import { collectEntriesForBranchSummary, generateBranchSummary } from "../compaction/branch-summarization.ts";
 import { compact, prepareCompaction } from "../compaction/compaction.ts";

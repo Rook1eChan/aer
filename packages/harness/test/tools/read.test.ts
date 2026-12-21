@@ -8,7 +8,7 @@ import { loadPhoton } from "../../src/utils/images/photon.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-read-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-read-"));
 	dirs.push(dir);
 	return dir;
 }

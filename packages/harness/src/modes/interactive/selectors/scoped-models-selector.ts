@@ -1,5 +1,5 @@
-import type { Model } from "@pipi/llm";
-import { Container, type Focusable, fuzzyFilter, getKeybindings, Input, Spacer, Text } from "@pipi/tui";
+import type { Model } from "@aer/llm";
+import { Container, type Focusable, fuzzyFilter, getKeybindings, Input, Spacer, Text } from "@aer/tui";
 import { theme } from "../theme/theme.ts";
 import { appKeyText, getModelSearchText, matchesAppKey, SelectorBorder } from "./index.ts";
 

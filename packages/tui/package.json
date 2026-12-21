@@ -1,5 +1,5 @@
 {
-	"name": "@pipi/tui",
+	"name": "@aer/tui",
 	"version": "0.0.0",
 	"license": "MIT",
 	"engines": {
@@ -30,10 +30,10 @@
 		"get-east-asian-width": "1.6.0",
 		"marked": "18.0.5"
 	},
-	"description": "Terminal UI core and components for pipi",
+	"description": "Terminal UI core and components for aer",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/Rook1eChan/pipi.git",
+		"url": "git+https://github.com/Rook1eChan/aer.git",
 		"directory": "packages/tui"
 	},
 	"files": [

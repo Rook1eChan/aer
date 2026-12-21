@@ -6,7 +6,7 @@ import {
 	type Model,
 	type ToolResultMessage,
 	type Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { Type } from "typebox";
 import { describe, expect, it, vi } from "vitest";
 import {

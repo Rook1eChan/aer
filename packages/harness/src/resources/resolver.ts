@@ -37,7 +37,7 @@ const FILE_PATTERNS: Record<ResourceType, RegExp> = {
 	prompts: /\.md$/,
 };
 
-type SkillDiscoveryMode = "pipi" | "agents";
+type SkillDiscoveryMode = "aer" | "agents";
 
 type ResourceAccumulator = Record<ResourceType, Map<string, { metadata: PathMetadata; enabled: boolean }>>;
 
@@ -276,7 +276,7 @@ function collectSkillEntries(
 			isFile &&
 			entry.name.endsWith(".md") &&
 			!ig.ignores(relPath) &&
-			((mode === "pipi" && dir === root) || (mode === "agents" && dir !== root));
+			((mode === "aer" && dir === root) || (mode === "agents" && dir !== root));
 		if (shouldIncludeMarkdownFile) {
 			entries.push(fullPath);
 			continue;
@@ -326,8 +326,8 @@ function readManifestExtensions(dir: string): string[] | null {
 	if (!existsSync(packageJsonPath)) return null;
 
 	try {
-		const pkg = JSON.parse(readFileSync(packageJsonPath, "utf-8")) as { pipi?: { extensions?: unknown } };
-		const entries = pkg.pipi?.extensions;
+		const pkg = JSON.parse(readFileSync(packageJsonPath, "utf-8")) as { aer?: { extensions?: unknown } };
+		const entries = pkg.aer?.extensions;
 		if (!Array.isArray(entries) || !entries.every((entry) => typeof entry === "string")) return null;
 
 		const resolved = entries.map((entry: string) => resolve(dir, entry)).filter((entry) => existsSync(entry));
@@ -393,7 +393,7 @@ function collectAutoExtensionEntries(dir: string): string[] {
 }
 
 function collectResourceFiles(dir: string, resourceType: ResourceType): string[] {
-	if (resourceType === "skills") return collectSkillEntries(dir, "pipi");
+	if (resourceType === "skills") return collectSkillEntries(dir, "aer");
 	if (resourceType === "extensions") return collectAutoExtensionEntries(dir);
 	return collectFiles(dir, FILE_PATTERNS[resourceType]);
 }
@@ -476,7 +476,7 @@ export class ResourceResolver {
 	 *
 	 * 顺序：
 	 * 1. settings 条目：先项目级，再全局（agent）级；项目未信任时跳过项目条目。
-	 * 2. 默认目录：全局 agent 目录、项目 `.pipi`、`.agents/skills` 与祖先目录。
+	 * 2. 默认目录：全局 agent 目录、项目 `.aer`、`.agents/skills` 与祖先目录。
 	 * 3. 每类资源按优先级排序，并按真实路径去重。
 	 *
 	 * 只产出路径、enabled 与来源元数据，不读取文件内容。
@@ -612,7 +612,7 @@ export class ResourceResolver {
 			);
 			add(
 				"skills",
-				collectSkillEntries(projectDirs.skills, "pipi"),
+				collectSkillEntries(projectDirs.skills, "aer"),
 				projectMetadata,
 				this.settings.skills.project,
 				projectBaseDir,
@@ -649,7 +649,7 @@ export class ResourceResolver {
 		);
 		add(
 			"skills",
-			collectSkillEntries(agentDirs.skills, "pipi"),
+			collectSkillEntries(agentDirs.skills, "aer"),
 			agentMetadata,
 			this.settings.skills.agent,
 			agentBaseDir,

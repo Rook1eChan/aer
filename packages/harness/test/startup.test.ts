@@ -7,7 +7,7 @@ import { resolveStartup } from "../src/startup.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-startup-"): Promise<string> {
+async function tempDir(prefix = "aer-startup-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;
@@ -31,8 +31,8 @@ describe("resolveStartup", () => {
 	it("does not load project settings without trust", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "settings.json"), JSON.stringify({ defaultModel: "project" }));
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "settings.json"), JSON.stringify({ defaultModel: "project" }));
 
 		const result = await resolveStartup({ projectDir, agentDir });
 
@@ -43,8 +43,8 @@ describe("resolveStartup", () => {
 	it("loads project settings when the trust store says yes", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "settings.json"), JSON.stringify({ defaultModel: "project" }));
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "settings.json"), JSON.stringify({ defaultModel: "project" }));
 
 		new ProjectTrustStore(agentDir).set(projectDir, true);
 		const result = await resolveStartup({ projectDir, agentDir });

@@ -10,7 +10,7 @@ const dirs: string[] = [];
 const tempFiles: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-shell-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-shell-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -42,7 +42,7 @@ describe("bash tool", () => {
 			getContext: () => ({ model: { provider: "faux", id: "m1" }, sessionId: "s1" }),
 		});
 
-		const result = await tool.execute("call-1", { command: "echo $PIPI_PROVIDER-$PIPI_MODEL-$PIPI_SESSION_ID" });
+		const result = await tool.execute("call-1", { command: "echo $AER_PROVIDER-$AER_MODEL-$AER_SESSION_ID" });
 
 		expect((result.content[0] as { text: string }).text).toBe("faux-m1-s1\n");
 	});

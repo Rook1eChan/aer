@@ -8,7 +8,7 @@ import { ResourceLoader } from "../../src/resources/loader.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-loader-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-loader-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -58,13 +58,13 @@ describe("ResourceLoader", () => {
 			join(agentDir, "skills", "shared", "SKILL.md"),
 			"---\nname: shared\ndescription: from user\n---\n",
 		);
-		await writeSkill(join(projectDir, ".pipi", "skills", "shared"), "shared");
+		await writeSkill(join(projectDir, ".aer", "skills", "shared"), "shared");
 		await writeFile(
-			join(projectDir, ".pipi", "skills", "shared", "SKILL.md"),
+			join(projectDir, ".aer", "skills", "shared", "SKILL.md"),
 			"---\nname: shared\ndescription: from project\n---\n",
 		);
 		await writePrompt(join(agentDir, "prompts"), "review", "user prompt");
-		await writePrompt(join(projectDir, ".pipi", "prompts"), "review", "project prompt");
+		await writePrompt(join(projectDir, ".aer", "prompts"), "review", "project prompt");
 
 		const loader = new ResourceLoader({ projectDir, agentDir });
 		await loader.reload();
@@ -149,8 +149,8 @@ describe("ResourceLoader", () => {
 	it("discovers SYSTEM.md and APPEND_SYSTEM.md", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "SYSTEM.md"), "project system");
+		await mkdir(join(projectDir, ".aer"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "SYSTEM.md"), "project system");
 		await writeFile(join(agentDir, "SYSTEM.md"), "agent system");
 		await writeFile(join(agentDir, "APPEND_SYSTEM.md"), "agent append");
 
@@ -164,8 +164,8 @@ describe("ResourceLoader", () => {
 	it("skips project SYSTEM.md when the project is not trusted", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "SYSTEM.md"), "project system");
+		await mkdir(join(projectDir, ".aer"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "SYSTEM.md"), "project system");
 		await writeFile(join(agentDir, "SYSTEM.md"), "agent system");
 
 		const loader = new ResourceLoader({ projectDir, agentDir, projectTrusted: false });
@@ -241,8 +241,8 @@ describe("ResourceLoader", () => {
 	it("passes extension paths to the loader seam", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		const projectExtension = join(projectDir, ".pipi", "extensions", "demo", "index.ts");
-		await mkdir(join(projectDir, ".pipi", "extensions", "demo"), { recursive: true });
+		const projectExtension = join(projectDir, ".aer", "extensions", "demo", "index.ts");
+		await mkdir(join(projectDir, ".aer", "extensions", "demo"), { recursive: true });
 		await writeFile(projectExtension, "export default {}");
 		const extraExtension = join(projectDir, "extra.ts");
 		await writeFile(extraExtension, "export default {}");

@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
 /** 内置包的发布顺序：先发无内部依赖的包，再发依赖它们的包。 */
-const PUBLISH_ORDER = ["@pipi/llm", "@pipi/tui", "@pipi/agent", "@pipi/harness"];
+const PUBLISH_ORDER = ["@aer/llm", "@aer/tui", "@aer/agent", "@aer/harness"];
 
 const packages = getPublicWorkspacePackages().sort((left, right) => {
 	const leftIndex = PUBLISH_ORDER.indexOf(left.name);
@@ -100,7 +100,7 @@ if (versions.length !== 1) {
 	throw new Error(`Publish packages are not lockstep versioned: ${versions.join(", ")}`);
 }
 
-console.log(`Publishing pipi packages at ${versions[0]}${dryRun ? " (dry run)" : ""}\n`);
+console.log(`Publishing aer packages at ${versions[0]}${dryRun ? " (dry run)" : ""}\n`);
 
 const packageStates = packages.map((pkg) => ({
 	...pkg,

@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { InMemoryCredentialStore, InMemoryModelsStore, type Model } from "@pipi/llm";
+import { InMemoryCredentialStore, InMemoryModelsStore, type Model } from "@aer/llm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RuntimeCredentialStore } from "../../src/model-runtime/credentials.ts";
 import { ModelJson } from "../../src/model-runtime/models-json.ts";
@@ -11,7 +11,7 @@ import { model } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-model-runtime-"): Promise<string> {
+async function tempDir(prefix = "aer-model-runtime-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

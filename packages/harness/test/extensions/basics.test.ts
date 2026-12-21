@@ -42,12 +42,12 @@ describe("event bus", () => {
 });
 
 describe("pi manifest", () => {
-	it("reads pipi resource fields and ignores invalid ones", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-manifest-"));
+	it("reads aer resource fields and ignores invalid ones", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "aer-manifest-"));
 		const path = join(dir, "package.json");
 		await writeFile(
 			path,
-			JSON.stringify({ pipi: { extensions: ["extension.ts"], skills: "nope", prompts: ["p.md"] } }),
+			JSON.stringify({ aer: { extensions: ["extension.ts"], skills: "nope", prompts: ["p.md"] } }),
 		);
 
 		expect(readPiManifest(path)).toEqual({ extensions: ["extension.ts"], prompts: ["p.md"] });
@@ -55,7 +55,7 @@ describe("pi manifest", () => {
 	});
 
 	it("returns null for missing or malformed manifests", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-manifest-"));
+		const dir = await mkdtemp(join(tmpdir(), "aer-manifest-"));
 		const path = join(dir, "package.json");
 		await writeFile(path, "{}");
 		expect(readPiManifest(path)).toBeNull();

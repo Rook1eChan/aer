@@ -1,4 +1,4 @@
-import type { AgentMessage, StreamFn } from "@pipi/agent";
+import type { AgentMessage, StreamFn } from "@aer/agent";
 import type {
 	Model,
 	ProviderHeaders,
@@ -7,7 +7,7 @@ import type {
 	SimpleStreamOptions,
 	ThinkingLevel,
 	Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { entryToContextMessages } from "../session/context.ts";
 import { convertToLlm } from "../session/messages.ts";
 import type { SessionEntry } from "../session/types.ts";

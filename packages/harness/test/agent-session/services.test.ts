@@ -9,7 +9,7 @@ import { model } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-session-services-"): Promise<string> {
+async function tempDir(prefix = "aer-session-services-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

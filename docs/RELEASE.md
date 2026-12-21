@@ -1,6 +1,6 @@
 # 构建与发布
 
-本文件说明 pipi 的本地构建、发布前检查、GitHub Release 发布与评测方式。
+本文件说明 aer 的本地构建、发布前检查、GitHub Release 发布与评测方式。
 
 ## 0. 发布方式
 
@@ -11,7 +11,7 @@
 直接告诉 agent 目标版本，例如“发布一个 patch”或“发布 minor 版本”。agent 会按 `AGENTS.md` 的 Releasing 流程执行：
 
 1. 自动审计上次 tag 以来的提交，补齐各包 `CHANGELOG.md` 的 `[Unreleased]`，具体命令见 `AGENTS.md` 的 Releasing 流程。
-2. 运行 `npm run release:local -- --out /tmp/pipi-local-release --force`，并从仓库外验证安装产物。
+2. 运行 `npm run release:local -- --out /tmp/aer-local-release --force`，并从仓库外验证安装产物。
 3. 执行 `node scripts/release.mjs <patch|minor|x.y.z> --push`。
 4. 检查 tag 触发的 release workflow，报告 npm 包、运行结果和 GitHub Release 地址。
 
@@ -27,7 +27,7 @@ git tag --sort=-version:refname | head -1
 git log <tag>..HEAD --oneline
 
 # 在仓库外验证发布形态
-npm run release:local -- --out /tmp/pipi-local-release --force
+npm run release:local -- --out /tmp/aer-local-release --force
 ```
 
 然后手动升版本并推送：
@@ -53,9 +53,9 @@ git push origin vX.Y.Z
 
 npm trusted publishing 只能给已经存在的包配置。第一次发布前需要：
 
-1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@pipi/llm`、`@pipi/tui`、`@pipi/agent`、`@pipi/harness`。
+1. 在本地执行 `node scripts/publish.mjs`，用 npm 登录账号发布四个公开包：`@aer/llm`、`@aer/tui`、`@aer/agent`、`@aer/harness`。
 2. 在 npm 上给这些包配置 trusted publisher：
-   - Repository：`Rook1eChan/pipi`
+   - Repository：`Rook1eChan/aer`
    - Workflow：`release.yml`
    - Environment：`npm-publish`
 3. 之后 tag 触发的 `publish-npm` job 使用 OIDC 发布，不再需要本地 npm 登录或长期 token。
@@ -182,7 +182,7 @@ npm run pack:release
 
 `scripts/pack-release.mjs` 会打包公开 workspace 包，在仓库外的临时目录安装生产依赖并做仓库外安装与启动 smoke，然后在 `.artifacts/release/` 生成：
 
-- `pipi-<version>.tar.gz`：仅面向 Linux 的 Node 归档，内含 `bin/pipi` 启动脚本和生产 `node_modules`。
+- `aer-<version>.tar.gz`：仅面向 Linux 的 Node 归档，内含 `bin/aer` 启动脚本和生产 `node_modules`。
 - `SHA256SUMS`。
 - `install.sh`：仓库根目录的一键安装脚本副本。
 
@@ -199,17 +199,17 @@ node scripts/pack-release.mjs .artifacts/release
 `install.sh` 仅支持 Linux，用户执行：
 
 ```bash
-curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh
 ```
 
 脚本会：
 
-1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `PIPI_VERSION=0.1.0`）。
-2. 检测已有 pipi：同版本跳过，自有旧版本升级，未识别的已有 `pipi` 命令默认报错（`--force` 可覆盖重装）。
-3. 检查 Node.js `>= 22.19.0`；不满足时从 nodejs.org 下载并校验独立 Node.js 到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi-node`。
-4. 下载 `pipi-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
-5. 解压到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi/releases/<version>`，更新 `current` 链接并运行 `--version` smoke。
-6. 创建启动器（默认 `~/.local/bin/pipi`），必要时把该目录写入 shell profile 的 PATH 配置。
+1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `AER_VERSION=0.1.0`）。
+2. 检测已有 aer：同版本跳过，自有旧版本升级，未识别的已有 `aer` 命令默认报错（`--force` 可覆盖重装）。
+3. 检查 Node.js `>= 22.19.0`；不满足时从 nodejs.org 下载并校验独立 Node.js 到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer-node`。
+4. 下载 `aer-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
+5. 解压到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer/releases/<version>`，更新 `current` 链接并运行 `--version` smoke。
+6. 创建启动器（默认 `~/.local/bin/aer`），必要时把该目录写入 shell profile 的 PATH 配置。
 7. 显示 logo 与编号进度。
 
 ## 5. GitHub 发布 workflow
@@ -236,7 +236,7 @@ curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.s
 评测使用 `vitest-evals`，通过 `createPiCodingAgentHarness` 驱动真实 `AgentSession`。
 
 ```bash
-PIPI_PROVIDER=deepseek PIPI_MODEL=deepseek-v4-flash npm run eval
+AER_PROVIDER=deepseek AER_MODEL=deepseek-v4-flash npm run eval
 ```
 
 也可以显式传参：
@@ -245,7 +245,7 @@ PIPI_PROVIDER=deepseek PIPI_MODEL=deepseek-v4-flash npm run eval
 npm run eval -- --provider deepseek --model deepseek-v4-flash
 ```
 
-默认模型选择依赖 `PIPI_PROVIDER` 与 `PIPI_MODEL` 同时设置；对应的 API key 通过 provider 的常规认证方式提供。
+默认模型选择依赖 `AER_PROVIDER` 与 `AER_MODEL` 同时设置；对应的 API key 通过 provider 的常规认证方式提供。
 
 每次运行创建新的 artifact 目录：
 
@@ -255,7 +255,7 @@ packages/eval/.eval/<时间戳>_<uuid>/
 └── sessions/<runId>.jsonl
 ```
 
-`results.json` 是 Vitest JSON 报告，`sessions/` 保存成功运行的会话 JSONL。可通过 `PIPI_EVAL_ARTIFACT_DIR` 指定固定目录。
+`results.json` 是 Vitest JSON 报告，`sessions/` 保存成功运行的会话 JSONL。可通过 `AER_EVAL_ARTIFACT_DIR` 指定固定目录。
 
 当前评测集：
 

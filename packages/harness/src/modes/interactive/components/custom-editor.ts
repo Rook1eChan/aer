@@ -1,4 +1,4 @@
-import { Editor, type EditorOptions, type EditorTheme, type TUI, visibleWidth } from "@pipi/tui";
+import { Editor, type EditorOptions, type EditorTheme, type TUI, visibleWidth } from "@aer/tui";
 import type { AppKeybinding, KeybindingsManager } from "../keybindings.ts";
 import type { StatusIndicator } from "./status-indicator.ts";
 

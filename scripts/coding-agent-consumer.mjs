@@ -21,8 +21,8 @@ import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
-const harnessName = "@pipi/harness";
-const developmentPackages = new Set(["@pipi/eval"]);
+const harnessName = "@aer/harness";
+const developmentPackages = new Set(["@aer/eval"]);
 
 function run(command, args, options = {}) {
 	console.log(`$ ${[command, ...args].join(" ")}`);
@@ -111,8 +111,8 @@ export function smokeTestHarnessConsumer(directory, runtime = process.execPath) 
 		LOCALAPPDATA: home,
 		XDG_CONFIG_HOME: home,
 		XDG_CACHE_HOME: home,
-		PIPI_CODING_AGENT_DIR: join(home, ".pipi", "agent"),
-		PIPI_OFFLINE: "1",
+		AER_CODING_AGENT_DIR: join(home, ".aer", "agent"),
+		AER_OFFLINE: "1",
 	};
 	for (const name of ["SystemRoot", "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT"]) {
 		if (process.env[name]) env[name] = process.env[name];
@@ -126,13 +126,13 @@ assert.equal(typeof createAgentSession, "function");
 assert.equal(typeof SessionManager, "function");
 assert.equal(typeof ModelRuntime, "function");
 assert.ok(import.meta.resolve("${harnessName}/rpc-entry"));
-for (const name of ["@pipi/eval"]) {
+for (const name of ["@aer/eval"]) {
   assert.throws(() => import.meta.resolve(name), /Cannot find|cannot find/, name + " must not be installed");
 }
 `,
 		);
 		run(runtime, [entry], { cwd: directory, env, timeout: 30_000 });
-		const cli = join(packageDir, manifest.bin.pipi);
+		const cli = join(packageDir, manifest.bin.aer);
 		const output = run(runtime, [cli, "--version"], { cwd: directory, env, timeout: 30_000 });
 		if (output.trim() !== manifest.version) throw new Error(`Unexpected version from ${cli}: ${output}`);
 	} finally {
@@ -144,7 +144,7 @@ for (const name of ["@pipi/eval"]) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	if (process.argv.length !== 2) throw new Error("Usage: node scripts/coding-agent-consumer.mjs");
-	const root = mkdtempSync(join(tmpdir(), "pipi-package-consumer-"));
+	const root = mkdtempSync(join(tmpdir(), "aer-package-consumer-"));
 	try {
 		const tarballs = packReleasePackages(getPublicWorkspacePackages(), join(root, "tarballs"));
 		const directory = join(root, "consumer");

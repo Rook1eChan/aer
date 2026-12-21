@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { commandExists } from "./shell.ts";
 
 /** rg / fd 的安装目录。 */
-export const BIN_DIR = join(homedir(), ".pipi", "bin");
+export const BIN_DIR = join(homedir(), ".aer", "bin");
 
 interface ToolConfig {
 	name: string;
@@ -44,7 +44,7 @@ export function getToolPath(tool: "rg" | "fd"): string | null {
 
 async function latestRelease(repo: string): Promise<string> {
 	const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-		headers: { "User-Agent": "pipi-harness" },
+		headers: { "User-Agent": "aer-harness" },
 	});
 	if (!response.ok) throw new Error(`GitHub API ${response.status}`);
 	const data = (await response.json()) as { tag_name?: string };
@@ -64,7 +64,7 @@ async function downloadBinary(tool: "rg" | "fd"): Promise<string> {
 	const archive = `${archiveBase}.${isWindows ? "zip" : "tar.gz"}`;
 	const url = `https://github.com/${config.repo}/releases/download/${tag}/${archive}`;
 
-	const response = await fetch(url, { headers: { "User-Agent": "pipi-harness" } });
+	const response = await fetch(url, { headers: { "User-Agent": "aer-harness" } });
 	if (!response.ok) throw new Error(`download failed: ${response.status}`);
 
 	mkdirSync(BIN_DIR, { recursive: true });
@@ -111,7 +111,7 @@ export async function ensureTool(tool: "rg" | "fd"): Promise<string | null> {
 	const existing = getToolPath(tool);
 	if (existing) return existing;
 
-	const offline = process.env.PIPI_OFFLINE;
+	const offline = process.env.AER_OFFLINE;
 	if (offline === "1" || offline?.toLowerCase() === "true") return null;
 
 	try {

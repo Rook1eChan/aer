@@ -13,7 +13,7 @@ import { assistantMessage, model, streamFrom } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-session-factory-"): Promise<string> {
+async function tempDir(prefix = "aer-session-factory-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

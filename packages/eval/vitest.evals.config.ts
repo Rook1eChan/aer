@@ -12,7 +12,7 @@ export default mergeConfig(
 			hookTimeout: 30_000,
 			reporters: ["vitest-evals/reporter", "json"],
 			outputFile: {
-				json: process.env.PIPI_EVAL_JSON_OUTPUT ?? ".eval/results.json",
+				json: process.env.AER_EVAL_JSON_OUTPUT ?? ".eval/results.json",
 			},
 		},
 	}),

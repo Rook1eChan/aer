@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Agent } from "@pipi/agent";
+import { Agent } from "@aer/agent";
 import { afterEach, describe, expect, it } from "vitest";
 import type { AgentSessionEvent } from "../../src/agent-session/events.ts";
 import { AgentSession } from "../../src/agent-session/session.ts";
@@ -14,7 +14,7 @@ import { assistantMessage, model, streamFrom, usage } from "../compaction/fixtur
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-agent-session-"): Promise<string> {
+async function tempDir(prefix = "aer-agent-session-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

@@ -1,7 +1,7 @@
 import { constants } from "node:fs";
 import { access as fsAccess, readFile as fsReadFile } from "node:fs/promises";
-import type { AgentTool, AgentToolResult } from "@pipi/agent";
-import type { ImageContent, TextContent } from "@pipi/llm";
+import type { AgentTool, AgentToolResult } from "@aer/agent";
+import type { ImageContent, TextContent } from "@aer/llm";
 import { Type } from "typebox";
 import { detectSupportedImageMimeTypeFromFile } from "../utils/images/mime.ts";
 import { processImage } from "../utils/images/process.ts";

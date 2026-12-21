@@ -1,4 +1,4 @@
-import type { AgentTool } from "@pipi/agent";
+import type { AgentTool } from "@aer/agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import { spawnCommand, waitForChildProcess } from "./support/child-process.ts";
@@ -75,13 +75,13 @@ function buildEnv(options: ShellToolOptions): NodeJS.ProcessEnv {
 	const context = options.getContext?.();
 	if (!context) return env;
 
-	if (context.sessionId) env.PIPI_SESSION_ID = context.sessionId;
-	if (context.sessionFile) env.PIPI_SESSION_FILE = context.sessionFile;
+	if (context.sessionId) env.AER_SESSION_ID = context.sessionId;
+	if (context.sessionFile) env.AER_SESSION_FILE = context.sessionFile;
 	if (context.model) {
-		env.PIPI_PROVIDER = context.model.provider;
-		env.PIPI_MODEL = context.model.id;
+		env.AER_PROVIDER = context.model.provider;
+		env.AER_MODEL = context.model.id;
 	}
-	if (context.thinkingLevel) env.PIPI_REASONING_LEVEL = context.thinkingLevel;
+	if (context.thinkingLevel) env.AER_REASONING_LEVEL = context.thinkingLevel;
 	return env;
 }
 
@@ -236,7 +236,7 @@ export const bashConfig: ShellToolConfig = {
 	shellName: "bash",
 	promptSnippet: "Execute bash commands (ls, grep, find, etc.)",
 	promptGuidelines: ["You can inspect PI_* environment variables for current model and session details."],
-	tempFilePrefix: "pipi-bash",
+	tempFilePrefix: "aer-bash",
 	resolveShellConfig: (shellPath) => getShellConfig(shellPath),
 };
 

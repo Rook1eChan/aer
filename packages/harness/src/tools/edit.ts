@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
 import { access as fsAccess, readFile as fsReadFile, writeFile as fsWriteFile } from "node:fs/promises";
-import type { AgentTool } from "@pipi/agent";
+import type { AgentTool } from "@aer/agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import {

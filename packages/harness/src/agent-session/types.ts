@@ -1,4 +1,4 @@
-import type { Agent, AgentMessage, AgentTool } from "@pipi/agent";
+import type { Agent, AgentMessage, AgentTool } from "@aer/agent";
 import type {
 	AssistantMessageEventStream,
 	AuthResult,
@@ -9,7 +9,7 @@ import type {
 	SimpleStreamOptions,
 	TextContent,
 	Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import type { BuildSystemPromptOptions } from "../prompt/system-prompt.ts";
 import type { ResourceLoader, ResourceLoaderOptions } from "../resources/loader.ts";
 import type { SessionManager } from "../session/manager.ts";

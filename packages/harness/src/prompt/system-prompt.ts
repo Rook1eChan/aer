@@ -62,7 +62,7 @@ function buildDefaultPrompt(options: BuildSystemPromptOptions, tools: string[]):
 	add("Be concise in your responses");
 	add("Show file paths clearly when working with files");
 
-	return `You are an expert coding assistant operating inside pipi, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.
+	return `You are an expert coding assistant operating inside aer, a coding agent harness. You help users by reading files, executing commands, editing code, and writing new files.
 
 Available tools:
 ${toolsList}

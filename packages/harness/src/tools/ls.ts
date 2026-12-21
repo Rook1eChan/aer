@@ -1,6 +1,6 @@
 import { readdir as fsReaddir, stat as fsStat } from "node:fs/promises";
 import { join } from "node:path";
-import type { AgentTool } from "@pipi/agent";
+import type { AgentTool } from "@aer/agent";
 import { Type } from "typebox";
 import { type ToolDefinition, wrapToolDefinition } from "./definition.ts";
 import { pathExists, resolveToProjectDir } from "./support/path-utils.ts";

@@ -12,7 +12,7 @@ import {
 	stripTerminalSequences,
 	Text,
 	type TUI,
-} from "@pipi/tui";
+} from "@aer/tui";
 import {
 	DEFAULT_MAX_BYTES,
 	DEFAULT_MAX_LINES,

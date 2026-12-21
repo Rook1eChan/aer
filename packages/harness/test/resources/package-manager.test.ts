@@ -7,7 +7,7 @@ import { SettingsManager } from "../../src/settings/manager.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-package-"): Promise<string> {
+async function tempDir(prefix = "aer-package-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;
@@ -18,7 +18,7 @@ afterEach(async () => {
 });
 
 async function createPackage(root: string, manifest: unknown): Promise<void> {
-	await writeFile(join(root, "package.json"), JSON.stringify({ name: "test-package", pipi: manifest }));
+	await writeFile(join(root, "package.json"), JSON.stringify({ name: "test-package", aer: manifest }));
 	await mkdir(join(root, "skills", "demo"), { recursive: true });
 	await writeFile(join(root, "skills", "demo", "SKILL.md"), "# Demo\n");
 	await writeFile(join(root, "prompt.md"), "# Prompt\n");
@@ -26,7 +26,7 @@ async function createPackage(root: string, manifest: unknown): Promise<void> {
 }
 
 describe("package manager", () => {
-	it("collects resources declared in the pipi manifest", async () => {
+	it("collects resources declared in the aer manifest", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
 		const packageDir = await tempDir();

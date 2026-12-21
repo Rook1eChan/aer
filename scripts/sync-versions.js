@@ -71,7 +71,7 @@ if (totalUpdates === 0) {
 	console.log(`\nUpdated ${totalUpdates} dependency version(s).`);
 }
 
-const harnessPackage = workspacePackages.find((pkg) => pkg.data.name === "@pipi/harness");
+const harnessPackage = workspacePackages.find((pkg) => pkg.data.name === "@aer/harness");
 if (harnessPackage) {
 	const configPath = join(dirname(harnessPackage.path), "src", "config.ts");
 	const currentConfig = readFileSync(configPath, "utf8");

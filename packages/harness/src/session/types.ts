@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@pipi/agent";
-import type { ImageContent, TextContent, Usage } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { ImageContent, TextContent, Usage } from "@aer/llm";
 
 /** 会话文件第一行的头部。 */
 export interface SessionHeader {

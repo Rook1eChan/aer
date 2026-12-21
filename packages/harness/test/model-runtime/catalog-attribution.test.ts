@@ -1,4 +1,4 @@
-import { createProvider, type Model, type ModelsStoreEntry, openAICompletionsApi } from "@pipi/llm";
+import { createProvider, type Model, type ModelsStoreEntry, openAICompletionsApi } from "@aer/llm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeProviderAttributionHeaders } from "../../src/model-runtime/attribution.ts";
 import { withRemoteCatalog } from "../../src/model-runtime/remote-catalog.ts";

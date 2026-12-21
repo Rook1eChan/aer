@@ -174,7 +174,7 @@ function withTrustFileLock<T>(path: string, fn: () => T): T {
 
 /**
  * 判断目录里是否有需要信任才能加载的项目资源：
- * 项目 `.pipi` 下的 settings、extensions、skills、prompts、SYSTEM.md、APPEND_SYSTEM.md，
+ * 项目 `.aer` 下的 settings、extensions、skills、prompts、SYSTEM.md、APPEND_SYSTEM.md，
  * 以及当前目录到根目录之间（排除用户级 `~/.agents/skills`）的 `.agents/skills`。
  */
 export function hasTrustRequiringProjectResources(projectDir: string): boolean {

@@ -9,7 +9,7 @@
 
 ## 1. 构建目标
 
-建立 `pipi/` 的工程骨架：
+建立 `aer/` 的工程骨架：
 
 - 五个包能互相引用，依赖方向正确
 - `npm run build` 能从源码生成 `dist`
@@ -33,14 +33,14 @@
 | package | 一个带 `package.json` 的代码目录，可以被安装、被引用 | `packages/llm` |
 | dependency | A 的代码用到 B，A 就依赖 B | `agent` 依赖 `llm` |
 | module | 一个文件，用 `import` / `export` 提供能力 | `types.ts` |
-| monorepo | 一个 Git 仓库里放多个包 | `pipi/` 里放五个包 |
+| monorepo | 一个 Git 仓库里放多个包 | `aer/` 里放五个包 |
 | workspace | npm 管理 monorepo 多包的机制 | 根 `package.json` 的 `workspaces` |
 | TypeScript | 带类型标注的 JavaScript | `function add(a: number)` |
 | 编译 / build | 把 TypeScript 变成 Node 能直接运行的 JavaScript | `src/*.ts` → `dist/*.js` |
 | `dist` | build 的输出目录 | `dist/index.js` |
 | ESM | JavaScript 的模块标准，用 `import` / `export` | `import { x } from "./x.ts"` |
 | NodeNext | TypeScript 配置，让 import 按 Node 的 ESM 规则解析 | `module: "NodeNext"` |
-| 别名（alias） | 给 import 路径起一个短名字 | 测试里把 `@pipi/llm` 指向 `src` |
+| 别名（alias） | 给 import 路径起一个短名字 | 测试里把 `@aer/llm` 指向 `src` |
 | 测试 | 自动运行代码并检查结果 | `expect(add(1,2)).toBe(3)` |
 | CI | 每次提交后自动跑 build 和测试的服务器 | GitHub Actions |
 
@@ -141,7 +141,7 @@ enum Color { Red, Blue }
 
 ### 2.6 源码测试与产物测试
 
-测试需要知道 `import "@pipi/llm"` 指向哪里：
+测试需要知道 `import "@aer/llm"` 指向哪里：
 
 | 指向 | 结果 |
 |---|---|
@@ -195,7 +195,7 @@ llm → tui → agent → harness → eval
 
 Agent 程序会读写：
 
-- 用户目录下的配置文件（`~/.pipi/agent/settings.json`）
+- 用户目录下的配置文件（`~/.aer/agent/settings.json`）
 - 环境变量中的 API key
 - 本机的 git 配置
 
@@ -310,7 +310,7 @@ Pi 额外做了两件事：
 第一阶段创建：
 
 ```text
-pipi/
+aer/
 ├── package.json
 ├── tsconfig.base.json
 ├── tsconfig.json
@@ -335,13 +335,13 @@ pipi/
 
 ```json
 {
-  "name": "pipi-monorepo",
+  "name": "aer-monorepo",
   "private": true,
   "type": "module",
   "workspaces": ["packages/*"],
   "engines": { "node": ">=22.19.0" },
   "scripts": {
-    "build": "npm run build -w @pipi/llm && npm run build -w @pipi/tui && npm run build -w @pipi/agent && npm run build -w @pipi/harness && npm run build -w @pipi/eval",
+    "build": "npm run build -w @aer/llm && npm run build -w @aer/tui && npm run build -w @aer/agent && npm run build -w @aer/harness && npm run build -w @aer/eval",
     "test": "npm run test --workspaces --if-present",
     "check": "biome check --error-on-warnings . && tsc --noEmit"
   },
@@ -392,16 +392,16 @@ pipi/
   "compilerOptions": {
     "noEmit": true,
     "paths": {
-      "@pipi/llm": ["./packages/llm/src/index.ts"],
-      "@pipi/llm/*": ["./packages/llm/src/*"],
-      "@pipi/agent": ["./packages/agent/src/index.ts"],
-      "@pipi/agent/*": ["./packages/agent/src/*"],
-      "@pipi/tui": ["./packages/tui/src/index.ts"],
-      "@pipi/tui/*": ["./packages/tui/src/*"],
-      "@pipi/harness": ["./packages/harness/src/index.ts"],
-      "@pipi/harness/*": ["./packages/harness/src/*"],
-      "@pipi/eval": ["./packages/eval/src/index.ts"],
-      "@pipi/eval/*": ["./packages/eval/src/*"]
+      "@aer/llm": ["./packages/llm/src/index.ts"],
+      "@aer/llm/*": ["./packages/llm/src/*"],
+      "@aer/agent": ["./packages/agent/src/index.ts"],
+      "@aer/agent/*": ["./packages/agent/src/*"],
+      "@aer/tui": ["./packages/tui/src/index.ts"],
+      "@aer/tui/*": ["./packages/tui/src/*"],
+      "@aer/harness": ["./packages/harness/src/index.ts"],
+      "@aer/harness/*": ["./packages/harness/src/*"],
+      "@aer/eval": ["./packages/eval/src/index.ts"],
+      "@aer/eval/*": ["./packages/eval/src/*"]
     }
   },
   "include": ["vitest.base.ts", "packages/*/src/**/*", "packages/*/test/**/*"]
@@ -419,11 +419,11 @@ const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 export default defineConfig({
   resolve: {
     alias: [
-      { find: /^@pipi\/llm$/, replacement: src("./packages/llm/src/index.ts") },
-      { find: /^@pipi\/agent$/, replacement: src("./packages/agent/src/index.ts") },
-      { find: /^@pipi\/tui$/, replacement: src("./packages/tui/src/index.ts") },
-      { find: /^@pipi\/harness$/, replacement: src("./packages/harness/src/index.ts") },
-      { find: /^@pipi\/eval$/, replacement: src("./packages/eval/src/index.ts") },
+      { find: /^@aer\/llm$/, replacement: src("./packages/llm/src/index.ts") },
+      { find: /^@aer\/agent$/, replacement: src("./packages/agent/src/index.ts") },
+      { find: /^@aer\/tui$/, replacement: src("./packages/tui/src/index.ts") },
+      { find: /^@aer\/harness$/, replacement: src("./packages/harness/src/index.ts") },
+      { find: /^@aer\/eval$/, replacement: src("./packages/eval/src/index.ts") },
     ],
   },
   test: {
@@ -439,7 +439,7 @@ export default defineConfig({
 
 ```json
 {
-  "name": "@pipi/llm",
+  "name": "@aer/llm",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -456,7 +456,7 @@ export default defineConfig({
 }
 ```
 
-空包阶段不引入 `typebox`，课程 02 需要类型 schema 时再加入。后续新增子路径导出（例如 `@pipi/llm/providers/*`）时，`exports` 与 `tsconfig` 的 `paths` 要同步更新。
+空包阶段不引入 `typebox`，课程 02 需要类型 schema 时再加入。后续新增子路径导出（例如 `@aer/llm/providers/*`）时，`exports` 与 `tsconfig` 的 `paths` 要同步更新。
 
 ### 4.8 测试隔离策略
 
@@ -480,10 +480,10 @@ HOME="$root/home" XDG_CONFIG_HOME="$root/config" npm test
 | 验证 | 命令 | 期望 |
 | --- | --- | --- |
 | 类型检查 | `npx tsc --noEmit` | 无错误 |
-| 单包构建 | `npm run build -w @pipi/llm` | 生成 `dist/index.js` 与 `.d.ts` |
+| 单包构建 | `npm run build -w @aer/llm` | 生成 `dist/index.js` 与 `.d.ts` |
 | 全量构建 | `npm run build` | 五个包按依赖顺序构建 |
 | 测试 | `npm test` | smoke 测试通过 |
-| 包解析 | `node -e "import('@pipi/llm')"` | 不因 `exports` 报错 |
+| 包解析 | `node -e "import('@aer/llm')"` | 不因 `exports` 报错 |
 
 > 本课相关决策见 `BUILD_PLAN.md` 决策表。
 

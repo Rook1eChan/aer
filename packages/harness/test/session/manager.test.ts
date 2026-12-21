@@ -2,14 +2,14 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AssistantMessage, Message } from "@pipi/llm";
+import type { AssistantMessage, Message } from "@aer/llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { assertValidSessionId, loadEntriesFromFile, SessionManager } from "../../src/session/manager.ts";
 
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-session-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-session-"));
 	dirs.push(dir);
 	return dir;
 }

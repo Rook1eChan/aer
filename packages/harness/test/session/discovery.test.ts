@@ -1,7 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AssistantMessage, Message } from "@pipi/llm";
+import type { AssistantMessage, Message } from "@aer/llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { findMostRecentSession, listSessions, openMostRecentSession } from "../../src/session/discovery.ts";
 import { exportSessionToJsonl } from "../../src/session/export.ts";
@@ -10,7 +10,7 @@ import { SessionManager } from "../../src/session/manager.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-discovery-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-discovery-"));
 	dirs.push(dir);
 	return dir;
 }

@@ -1,5 +1,5 @@
 /**
- * @pipi/llm 的公共数据契约。
+ * @aer/llm 的公共数据契约。
  *
  * 本文件只定义数据形状，不发起网络请求、不解析流、不执行工具、不持久化会话。
  * 这些行为由其他模块负责。
@@ -373,7 +373,7 @@ export interface StreamOptions {
 	temperature?: number;
 	/**
 	 * 任意采样参数，原样合并进请求体，位置在具名字段之后，因此同名键会覆盖它们。
-	 * 用于让自定义 OpenAI 兼容服务（llama.cpp、vLLM、SGLang 等）收到 pipi 未建模的参数，
+	 * 用于让自定义 OpenAI 兼容服务（llama.cpp、vLLM、SGLang 等）收到 aer 未建模的参数，
 	 * 例如 `top_p`、`top_k`、`min_p`、`repetition_penalty`。
 	 * 按 key 覆盖 `Model.samplingParams`。仅 OpenAI 兼容 adapter 会应用；其它 API 忽略该选项。
 	 */

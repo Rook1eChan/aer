@@ -13,7 +13,7 @@ import {
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-prompts-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-prompts-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -53,8 +53,8 @@ describe("loadPromptTemplates", () => {
 			join(agentDir, "prompts", "review.md"),
 			"---\ndescription: 审查\nargument-hint: <file>\n---\n审查 $1",
 		);
-		await mkdir(join(projectDir, ".pipi", "prompts"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "prompts", "note.md"), "随手记一条\n第二行");
+		await mkdir(join(projectDir, ".aer", "prompts"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "prompts", "note.md"), "随手记一条\n第二行");
 
 		const prompts = loadPromptTemplates({ projectDir, agentDir, promptPaths: [], includeDefaults: true });
 		const review = prompts.find((template) => template.name === "review");

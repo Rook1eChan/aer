@@ -1,7 +1,7 @@
 # 04 Provider registry 与 model catalog
 
 > 课程状态：验收通过
-> 覆盖模块：`@pipi/llm` 的 Provider、Models 集合、model catalog、认证委托与动态刷新
+> 覆盖模块：`@aer/llm` 的 Provider、Models 集合、model catalog、认证委托与动态刷新
 > 课程文件：04-provider-registry.md
 > 本课产出：运行时可以登记多个 provider，按 provider + model id 查找模型，解析认证，并把请求分发给对应实现。
 
@@ -167,8 +167,8 @@ interface Models {
 调用方先创建 `Models`，再把 provider 注册进去：
 
 ```ts
-import { createModels } from "@pipi/llm";
-import { deepseekProvider } from "@pipi/llm/providers/deepseek";
+import { createModels } from "@aer/llm";
+import { deepseekProvider } from "@aer/llm/providers/deepseek";
 
 const models = createModels();
 models.setProvider(deepseekProvider());
@@ -270,7 +270,7 @@ applyAuth(model, options)
 3. 完全没有存储 credential 时，才回退环境变量
 4. 都没有 → 返回 `undefined`
 
-原项目支持 API key 和 OAuth。pipi 当前只保留 API key，OAuth 类型、登录和刷新不进入实现，见 `BUILD_PLAN.md` 决策表。
+原项目支持 API key 和 OAuth。aer 当前只保留 API key，OAuth 类型、登录和刷新不进入实现，见 `BUILD_PLAN.md` 决策表。
 
 解析结果是：
 

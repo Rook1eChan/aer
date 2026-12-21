@@ -38,7 +38,7 @@ export interface AgentsFilesSnapshot {
 export interface ResourceLoaderOptions {
 	/** 项目目录，用于加载项目级规则、技能与模板。 */
 	projectDir: string;
-	/** 用户配置目录；省略时用 `~/.pipi/agent`。 */
+	/** 用户配置目录；省略时用 `~/.aer/agent`。 */
 	agentDir?: string;
 	/** 资源设置快照；省略时按目录生成默认值。 */
 	settings?: ResourceSettings;

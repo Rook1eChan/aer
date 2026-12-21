@@ -13,7 +13,7 @@ import {
 	type ProviderStreams,
 	type RefreshModelsContext,
 	type SimpleStreamOptions,
-} from "@pipi/llm";
+} from "@aer/llm";
 import {
 	clearConfigValueCache,
 	getConfigValueEnvVarNames,

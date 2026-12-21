@@ -8,7 +8,7 @@ import { type CreateResourceSettingsOptions, createResourceSettings } from "../.
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-resolver-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-resolver-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -38,9 +38,9 @@ describe("ResourceResolver", () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
 		const userSkill = await writeSkill(join(agentDir, "skills", "user-skill"), "user-skill");
-		const projectSkill = await writeSkill(join(projectDir, ".pipi", "skills", "project-skill"), "project-skill");
-		await mkdir(join(projectDir, ".pipi", "prompts"), { recursive: true });
-		const prompt = join(projectDir, ".pipi", "prompts", "review.md");
+		const projectSkill = await writeSkill(join(projectDir, ".aer", "skills", "project-skill"), "project-skill");
+		await mkdir(join(projectDir, ".aer", "prompts"), { recursive: true });
+		const prompt = join(projectDir, ".aer", "prompts", "review.md");
 		await writeFile(prompt, "body");
 
 		const resolved = await resolve(agentDir, projectDir);
@@ -56,7 +56,7 @@ describe("ResourceResolver", () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
 		const userSkill = await writeSkill(join(agentDir, "custom", "u"), "u");
-		const projectSkill = await writeSkill(join(projectDir, ".pipi", "extra", "p"), "p");
+		const projectSkill = await writeSkill(join(projectDir, ".aer", "extra", "p"), "p");
 
 		const resolved = await resolve(agentDir, projectDir, {
 			skills: { agent: ["custom"], project: ["extra"] },
@@ -111,7 +111,7 @@ describe("ResourceResolver", () => {
 	it("puts project resources before user resources and dedupes by real path", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		const projectSkill = join(projectDir, ".pipi", "skills", "shared");
+		const projectSkill = join(projectDir, ".aer", "skills", "shared");
 		await writeSkill(projectSkill, "shared");
 		const userSkill = await writeSkill(join(agentDir, "skills", "shared"), "shared");
 
@@ -140,7 +140,7 @@ describe("ResourceResolver", () => {
 	it("skips project resources when the project is not trusted", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await writeSkill(join(projectDir, ".pipi", "skills", "project-skill"), "project-skill");
+		await writeSkill(join(projectDir, ".aer", "skills", "project-skill"), "project-skill");
 		await writeSkill(join(agentDir, "skills", "user-skill"), "user-skill");
 
 		const resolved = await resolve(agentDir, projectDir, { projectTrusted: false });
@@ -151,23 +151,23 @@ describe("ResourceResolver", () => {
 	it("discovers only top-level prompt files", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "prompts", "nested"), { recursive: true });
-		await writeFile(join(projectDir, ".pipi", "prompts", "top.md"), "top");
-		await writeFile(join(projectDir, ".pipi", "prompts", "nested", "deep.md"), "deep");
+		await mkdir(join(projectDir, ".aer", "prompts", "nested"), { recursive: true });
+		await writeFile(join(projectDir, ".aer", "prompts", "top.md"), "top");
+		await writeFile(join(projectDir, ".aer", "prompts", "nested", "deep.md"), "deep");
 
 		const resolved = await resolve(agentDir, projectDir);
 
-		expect(resolved.prompts.map((entry) => entry.path)).toEqual([join(projectDir, ".pipi", "prompts", "top.md")]);
+		expect(resolved.prompts.map((entry) => entry.path)).toEqual([join(projectDir, ".aer", "prompts", "top.md")]);
 	});
 
-	it("reads pipi.extensions from package.json", async () => {
+	it("reads aer.extensions from package.json", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		const extensionDir = join(projectDir, ".pipi", "extensions", "manifest");
+		const extensionDir = join(projectDir, ".aer", "extensions", "manifest");
 		const entry = join(extensionDir, "entry.ts");
 		await mkdir(extensionDir, { recursive: true });
 		await writeFile(entry, "export default {}");
-		await writeFile(join(extensionDir, "package.json"), JSON.stringify({ pipi: { extensions: ["entry.ts"] } }));
+		await writeFile(join(extensionDir, "package.json"), JSON.stringify({ aer: { extensions: ["entry.ts"] } }));
 
 		const resolved = await resolve(agentDir, projectDir);
 
@@ -177,8 +177,8 @@ describe("ResourceResolver", () => {
 	it("resolves extension entry points", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		const extensionIndex = join(projectDir, ".pipi", "extensions", "demo", "index.ts");
-		await mkdir(join(projectDir, ".pipi", "extensions", "demo"), { recursive: true });
+		const extensionIndex = join(projectDir, ".aer", "extensions", "demo", "index.ts");
+		await mkdir(join(projectDir, ".aer", "extensions", "demo"), { recursive: true });
 		await writeFile(extensionIndex, "export default {}");
 
 		const resolved = await resolve(agentDir, projectDir);

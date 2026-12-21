@@ -8,7 +8,7 @@
  * - Interact with the user via UI primitives
  */
 
-import type { AgentMessage, AgentToolResult, AgentToolUpdateCallback, ToolExecutionMode } from "@pipi/agent";
+import type { AgentMessage, AgentToolResult, AgentToolUpdateCallback, ToolExecutionMode } from "@aer/agent";
 import type {
 	Api,
 	AssistantMessageEvent,
@@ -25,7 +25,7 @@ import type {
 	TextContent,
 	ToolResultMessage,
 	Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import type {
 	AutocompleteItem,
 	AutocompleteProvider,
@@ -37,7 +37,7 @@ import type {
 	OverlayOptions,
 	Theme,
 	TUI,
-} from "@pipi/tui";
+} from "@aer/tui";
 import type { Static, TSchema } from "typebox";
 import type { SlashCommandInfo } from "../commands/slash-commands.ts";
 import type { CompactionPreparation, CompactionResult } from "../compaction/index.ts";
@@ -57,7 +57,7 @@ import type { WriteToolInput } from "../tools/write.ts";
 import type { ExecOptions, ExecResult } from "../utils/exec.ts";
 import type { EventBus } from "./event-bus.ts";
 
-export type { Provider } from "@pipi/llm";
+export type { Provider } from "@aer/llm";
 export type { SlashCommandInfo, SlashCommandSource } from "../commands/slash-commands.ts";
 export type { BuildSystemPromptOptions } from "../prompt/system-prompt.ts";
 export type { ExecOptions, ExecResult } from "../utils/exec.ts";

@@ -1,4 +1,4 @@
-import type { AgentMessage, StreamFn } from "@pipi/agent";
+import type { AgentMessage, StreamFn } from "@aer/agent";
 import { describe, expect, it } from "vitest";
 import { compact, findCutPoint, generateSummaryWithUsage, prepareCompaction } from "../../src/compaction/compaction.ts";
 import { type CompactionPreparation, DEFAULT_COMPACTION_SETTINGS } from "../../src/compaction/types.ts";

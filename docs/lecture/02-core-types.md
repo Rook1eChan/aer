@@ -1,9 +1,9 @@
 # 02 LLM 数据契约：一次请求与一次工具回合
 
 > 课程状态：验收通过
-> 覆盖模块：`@pipi/llm` 的公共类型与数据契约
+> 覆盖模块：`@aer/llm` 的公共类型与数据契约
 > 课程文件：02-core-types.md
-> 本课产出：定义 `@pipi/llm` 的公共数据契约，支撑一次请求、一次工具回合与跨 provider 回放。
+> 本课产出：定义 `@aer/llm` 的公共数据契约，支撑一次请求、一次工具回合与跨 provider 回放。
 
 ---
 
@@ -25,7 +25,7 @@
 
 ### 2.1 一次请求的生命周期
 
-这一课讲 `packages/llm/src/types.ts`，也就是 `@pipi/llm` 的公共数据契约。它要回答的不是“有哪些类型”，而是：
+这一课讲 `packages/llm/src/types.ts`，也就是 `@aer/llm` 的公共数据契约。它要回答的不是“有哪些类型”，而是：
 
 > 一次模型调用从构造输入到拿回结果，需要哪些数据？这些数据为什么必须长这样？
 
@@ -473,7 +473,7 @@ totalTokens = input + output + cacheRead + cacheWrite
 
 所以错误是消息的一种状态，不是控制流异常。
 
-原项目还有一个 `deferred` 结束原因，表示 provider 先返回异步句柄、稍后再取结果。pipi 不实现该能力，见 `BUILD_PLAN.md` 决策表。
+原项目还有一个 `deferred` 结束原因，表示 provider 先返回异步句柄、稍后再取结果。aer 不实现该能力，见 `BUILD_PLAN.md` 决策表。
 
 
 **不变量**
@@ -522,8 +522,8 @@ totalTokens = input + output + cacheRead + cacheWrite
 
 | 概念 | 定义位置 | 能包含什么 | 谁使用 |
 |---|---|---|---|
-| `Message` | `@pipi/llm` | `user` / `assistant` / `toolResult` | adapter、模型 API |
-| `AgentMessage` | `@pipi/agent` | `Message` + 应用自定义消息 | Agent 循环、session、UI |
+| `Message` | `@aer/llm` | `user` / `assistant` / `toolResult` | adapter、模型 API |
+| `AgentMessage` | `@aer/agent` | `Message` + 应用自定义消息 | Agent 循环、session、UI |
 
 为什么需要 `AgentMessage`：
 
@@ -543,13 +543,13 @@ AgentMessage[] ──transformContext()──► AgentMessage[] ──convertToL
 - 不能抛异常；抛异常会中断循环且没有正常 event 序列
 - 纯 UI 消息、compaction 摘要、分支摘要通常被过滤掉
 
-本课只定边界：session 层的类型不放进 `@pipi/llm`，循环层的转换在课程 09 实现。
+本课只定边界：session 层的类型不放进 `@aer/llm`，循环层的转换在课程 09 实现。
 
 ---
 
 ### 2.11 类型层的边界与不变量
 
-`@pipi/llm` 的类型层**不负责**：
+`@aer/llm` 的类型层**不负责**：
 
 - 发 HTTP 请求（课程 05、06）
 - 解析 SSE 流（课程 03、05）

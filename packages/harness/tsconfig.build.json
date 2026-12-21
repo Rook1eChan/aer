@@ -4,22 +4,22 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
-      "@pipi/llm": [
+      "@aer/llm": [
         "../llm/dist/index.d.ts"
       ],
-      "@pipi/llm/*": [
+      "@aer/llm/*": [
         "../llm/dist/*.d.ts"
       ],
-      "@pipi/agent": [
+      "@aer/agent": [
         "../agent/dist/index.d.ts"
       ],
-      "@pipi/agent/*": [
+      "@aer/agent/*": [
         "../agent/dist/*.d.ts"
       ],
-      "@pipi/tui": [
+      "@aer/tui": [
         "../tui/dist/index.d.ts"
       ],
-      "@pipi/tui/*": [
+      "@aer/tui/*": [
         "../tui/dist/*.d.ts"
       ]
     }

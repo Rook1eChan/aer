@@ -10,7 +10,7 @@
 agent/
 ├── AGENTS.md
 ├── my-pi/                       # 原始 Pi 源码，只读参考
-└── pipi/                        # 从零复现的独立项目
+└── aer/                        # 从零复现的独立项目
     ├── AGENTS.md                # 项目级协作规则
     ├── docs/
     │   ├── SOURCE_COVERAGE.md   # 原项目源码覆盖清单
@@ -35,7 +35,7 @@ agent/
 ### 2.1 原项目与新项目
 
 - `my-pi/` 是只读参考源码，严禁修改其中的文件。
-- `pipi/` 是独立的新项目，代码从零编写。
+- `aer/` 是独立的新项目，代码从零编写。
 - 可以阅读、分析和借鉴原项目的设计与实现，但不得直接复制整个原项目后删改，也不得将原项目整体作为新项目的实现。
 
 ### 2.2 AGENTS.md
@@ -54,7 +54,7 @@ AGENTS.md 记录了全局的指令要约束。该文件修改时必须征求用�
 - 用户提出的问题优先在对应课程 Markdown 中讨论和记录。
 - 不要提前生成所有课程的详细实现方案，也不要提前编写后续课程的代码。
 - 代码复现的过程中，要听从用户的意见，新项目的复现方案包括原样实现、简化实现、后置、重新设计、完全舍弃。
-- 项目的实现决策统一记录在 `pipi/BUILD_PLAN.md` 的“决策表”中；课程文档、`LEARNING_PLAN.md`、`SOURCE_COVERAGE.md` 只引用，不重复记录。
+- 项目的实现决策统一记录在 `aer/BUILD_PLAN.md` 的“决策表”中；课程文档、`LEARNING_PLAN.md`、`SOURCE_COVERAGE.md` 只引用，不重复记录。
 - 代码注释不要引用课程编号或课程名；代码与课程文档保持独立。
 
 
@@ -65,7 +65,7 @@ AGENTS.md 记录了全局的指令要约束。该文件修改时必须征求用�
 | 文档 | 职责 | 模板 | 何时更新 |
 | --- | --- | --- | --- |
 | 根 `AGENTS.md` | 长期协作规则、流程门禁、项目约束 | 本文 | 用户同意时 |
-| `pipi/AGENTS.md` | 代码质量、提交、Changelog 等开发规则 | 无 | 开发规则变化时 |
+| `aer/AGENTS.md` | 代码质量、提交、Changelog 等开发规则 | 无 | 开发规则变化时 |
 | `SOURCE_COVERAGE.md` | 原项目内容的分析、课程覆盖、复现状态 | 3.2 | 任一状态变化时 |
 | `LEARNING_PLAN.md` | 课程顺序、依赖、学习进度 | 3.3 | 课程状态或顺序变化时 |
 | `NN-*.md` | 单门课程的 A、讨论、B | 3.4 | 学习、讨论、方案变化时 |
@@ -304,7 +304,7 @@ B 阶段规则：
 
 ### 4.1 首次准备：源码分析与课程规划
 
-1. 检查工作目录、`my-pi/`、`pipi/` 的实际路径与 Git 状态。
+1. 检查工作目录、`my-pi/`、`aer/` 的实际路径与 Git 状态。
 2. 系统性分析 `my-pi/`：
    - 整体架构与运行流程
    - 核心能力、模块划分与依赖
@@ -335,7 +335,7 @@ B 阶段规则：
 
 ### 4.3 首次执行检查清单
 
-- [ ] `my-pi/` 与 `pipi/` 路径、Git 状态已确认
+- [ ] `my-pi/` 与 `aer/` 路径、Git 状态已确认
 - [ ] 源码覆盖清单覆盖全部重要源码、测试、配置与工程设施
 - [ ] 课程编号连续，文件名与编号一致
 - [ ] 前置依赖无循环，课程顺序符合构建逻辑
@@ -347,7 +347,7 @@ B 阶段规则：
 
 ## 5. Git、提交与变更记录
 
-`pipi/` 是独立的 Git 项目，并最终对应一个独立的 GitHub Public 仓库。不得把 `my-pi/` 当作新项目仓库进行修改。
+`aer/` 是独立的 Git 项目，并最终对应一个独立的 GitHub Public 仓库。不得把 `my-pi/` 当作新项目仓库进行修改。
 
 ### 5.1 仓库与推送
 
@@ -372,17 +372,17 @@ B 阶段规则：
 
 ### 5.3 变更记录（Changelog）
 
-- `pipi/` 采用每包一份 `packages/<pkg>/CHANGELOG.md`，不使用根目录 changelog。
+- `aer/` 采用每包一份 `packages/<pkg>/CHANGELOG.md`，不使用根目录 changelog。
 - 每份只在 `## [Unreleased]` 下追加，分节为 `Breaking Changes`、`Added`、`Changed`、`Fixed`、`Removed`。
 - 改动某个包的代码或行为时，同一次提交必须更新该包 `[Unreleased]`。
 - 纯课程文档、计划、仓库配置的提交不写 changelog，由 Agent 在提交说明或回复中总结。
 - 已发布版本的段落不可修改。
 - 不引入 changelog 脚本或 pre-push hook；changelog 仍由 Agent 在提交时维护和总结。允许使用 GitHub Actions 执行类型检查与测试，CI 只作为质量门禁，不检查 changelog。
-- 详细开发规则以 `pipi/AGENTS.md` 为准。
+- 详细开发规则以 `aer/AGENTS.md` 为准。
 
 ## 6. 检查与测试
 
-在 `pipi/` 下，检查分两层：
+在 `aer/` 下，检查分两层：
 
 - 日常迭代：只检查本次改动涉及的包，追求快；
 - 全量检查：由 GitHub Actions 在 push 与 pull request 上执行，覆盖所有包。
@@ -405,7 +405,7 @@ npx vitest --run --config packages/<pkg>/vitest.config.ts packages/<pkg>/test/<�
 npx tsc --noEmit --incremental --tsBuildInfoFile .tsbuildinfo/check.tsbuildinfo
 ```
 
-改动共享包（`llm`、`agent`、`tui`、`harness`）时，除了当前包，还要检查直接依赖它的包。例如改 `@pipi/llm` 的类型后，至少再查 `agent`、`harness`。跨包接口的最终确认交给 CI。
+改动共享包（`llm`、`agent`、`tui`、`harness`）时，除了当前包，还要检查直接依赖它的包。例如改 `@aer/llm` 的类型后，至少再查 `agent`、`harness`。跨包接口的最终确认交给 CI。
 
 需要连续改多个文件时，可以用常驻检查：
 

@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@pipi/agent";
-import type { ImageContent, Message, TextContent } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { ImageContent, Message, TextContent } from "@aer/llm";
 
 export const COMPACTION_SUMMARY_PREFIX = `The conversation history before this point was compacted into the following summary:
 
@@ -42,7 +42,7 @@ export interface CompactionSummaryMessage {
 	timestamp: number;
 }
 
-declare module "@pipi/agent" {
+declare module "@aer/agent" {
 	interface CustomAgentMessages {
 		custom: CustomMessage;
 		branchSummary: BranchSummaryMessage;

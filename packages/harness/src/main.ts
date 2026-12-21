@@ -1,4 +1,4 @@
-import type { Model, ModelThinkingLevel } from "@pipi/llm";
+import type { Model, ModelThinkingLevel } from "@aer/llm";
 import { createAgentSession } from "./agent-session/factory.ts";
 import { type CreateAgentSessionRuntimeOptions, createAgentSessionRuntime } from "./agent-session/runtime.ts";
 import type { Args } from "./cli/args.ts";

@@ -2,8 +2,8 @@
  * Extension runner - executes extensions and manages their lifecycle.
  */
 
-import type { AgentMessage } from "@pipi/agent";
-import type { ImageContent, Model, Provider, ProviderHeaders } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { ImageContent, Model, Provider, ProviderHeaders } from "@aer/llm";
 import type { BuildSystemPromptOptions } from "../prompt/system-prompt.ts";
 import type { ResourceDiagnostic } from "../resources/diagnostics.ts";
 import type { SessionManager } from "../session/manager.ts";

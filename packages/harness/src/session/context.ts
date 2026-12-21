@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@pipi/agent";
-import type { ModelThinkingLevel } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { ModelThinkingLevel } from "@aer/llm";
 import { createBranchSummaryMessage, createCompactionSummaryMessage, createCustomMessage } from "./messages.ts";
 import type { CompactionEntry, SessionEntry } from "./types.ts";
 

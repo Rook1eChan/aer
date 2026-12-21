@@ -4,10 +4,10 @@
     "outDir": "./dist",
     "rootDir": "./src",
     "paths": {
-      "@pipi/harness": [
+      "@aer/harness": [
         "../harness/dist/index.d.ts"
       ],
-      "@pipi/harness/*": [
+      "@aer/harness/*": [
         "../harness/dist/*.d.ts"
       ]
     }

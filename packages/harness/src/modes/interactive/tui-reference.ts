@@ -1,4 +1,4 @@
-import type { TUI } from "@pipi/tui";
+import type { TUI } from "@aer/tui";
 
 /**
  * 稳定 TUI 引用：组件持有代理，切换 main/alt screen renderer 后仍调用当前实例。

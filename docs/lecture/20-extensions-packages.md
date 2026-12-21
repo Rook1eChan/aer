@@ -66,7 +66,7 @@ export default function (pi: ExtensionAPI) {
 第二层是模块导入。项目用 `jiti` 导入扩展，原因是：
 
 - 扩展可以是 TypeScript，直接 `import()` 需要运行时支持类型擦除；
-- 编译后的 Node 发行版需要把 `@pipi/agent`、`@pipi/llm`、`typebox` 等宿主模块映射给扩展，避免扩展自己再装一份；
+- 编译后的 Node 发行版需要把 `@aer/agent`、`@aer/llm`、`typebox` 等宿主模块映射给扩展，避免扩展自己再装一份；
 - 扩展缓存要按工作目录和 reload 代次失效。
 
 装载流程：
@@ -167,11 +167,11 @@ interface Extension {
 **安装目录。** 原项目把包放进入口目录下的托管位置：
 
 ```text
-~/.pipi/agent/npm/node_modules/<pkg>     用户级 npm
-<project>/.pipi/npm/node_modules/<pkg>   项目级 npm
-~/.pipi/agent/git/<host>/<path>          用户级 git
-<project>/.pipi/git/<host>/<path>        项目级 git
-~/.pipi/agent/tmp/extensions/...         临时包
+~/.aer/agent/npm/node_modules/<pkg>     用户级 npm
+<project>/.aer/npm/node_modules/<pkg>   项目级 npm
+~/.aer/agent/git/<host>/<path>          用户级 git
+<project>/.aer/git/<host>/<path>        项目级 git
+~/.aer/agent/tmp/extensions/...         临时包
 ```
 
 项目级安装前必须确认项目已信任，否则拒绝写入项目目录。
@@ -309,21 +309,21 @@ interface ResolvedPaths {
 
 ### 4.2 新项目实现建议
 
-1. **基础模块直接复现。** `event-bus`、`exec`、`pi-manifest`、`slash-commands` 与平台无关，按原项目实现；`APP_NAME` 换成 pipi 的 `PIPI` 常量。原因：这些是稳定小模块，重写没有收益。
+1. **基础模块直接复现。** `event-bus`、`exec`、`pi-manifest`、`slash-commands` 与平台无关，按原项目实现；`APP_NAME` 换成 aer 的 `AER` 常量。原因：这些是稳定小模块，重写没有收益。
 
-2. **扩展类型裁剪 UI 细节。** 保留全部事件、工具、命令、provider 类型；`KeyId`、`Component`、`TUI`、`EditorTheme` 等 TUI 类型先在 `@pipi/tui` 放类型声明，交互模式课程再实现。原因：课程 21 才实现 TUI，不能在本课引入 TUI 运行时。
+2. **扩展类型裁剪 UI 细节。** 保留全部事件、工具、命令、provider 类型；`KeyId`、`Component`、`TUI`、`EditorTheme` 等 TUI 类型先在 `@aer/tui` 放类型声明，交互模式课程再实现。原因：课程 21 才实现 TUI，不能在本课引入 TUI 运行时。
 
-3. **loader 使用 jiti。** 增加 `jiti@2.7.0`。虚拟模块映射改为 `@pipi/agent`、`@pipi/llm`、`@pipi/harness`、`typebox`、`@pipi/tui`。原因：与 Node 类型擦除相比，jiti 对扩展的 TS 语法、路径别名与缓存控制更稳。
+3. **loader 使用 jiti。** 增加 `jiti@2.7.0`。虚拟模块映射改为 `@aer/agent`、`@aer/llm`、`@aer/harness`、`typebox`、`@aer/tui`。原因：与 Node 类型擦除相比，jiti 对扩展的 TS 语法、路径别名与缓存控制更稳。
 
 4. **runner 去掉 keybinding 冲突逻辑。** `getShortcuts()` 先返回扩展快捷键并只做扩展间去重；内置键位冲突等课程 23 有 KeybindingsManager 后再补。原因：当前没有键位系统，提前模拟会产生无法验证的死代码。
 
 5. **UI context 先 no-op。** `ExtensionUIContext` 保留完整接口，`theme` 暂为 `unknown`；`setUIContext` 默认为 no-op，`hasUI()` 为 false。RPC UI 桥接仍按 D-100 后置。原因：交互模式与 RPC UI 分别在课程 23/20 之后，类型先稳定。
 
-6. **包管理拆成独立类。** `DefaultPackageManager` 复现 source 解析、安装、更新、删除与 `resolvePackages`；`ResourceResolver` 通过 `PackageResourceProvider` 接口调用它，保持资源解析层不依赖 settings manager。原因：pipi 的 resolver 已经承担本地/自动资源，直接合并会破坏现有边界。
+6. **包管理拆成独立类。** `DefaultPackageManager` 复现 source 解析、安装、更新、删除与 `resolvePackages`；`ResourceResolver` 通过 `PackageResourceProvider` 接口调用它，保持资源解析层不依赖 settings manager。原因：aer 的 resolver 已经承担本地/自动资源，直接合并会破坏现有边界。
 
 7. **git 解析与子进程不引入新依赖。** 用原生 `node:child_process` 与显式 URL 解析替代 `cross-spawn`、`hosted-git-info`；npm 版本比较引入 `semver` 与 `@types/semver`。原因：现有锁文件只差 semver；跨平台进程细节由 shell 工具层已有能力兜底。
 
-8. **扩展命令面后置。** 本课实现 `PackageManager` 库与资源接入，不实现 `package-manager-cli.ts` 的 `pipi install/remove/update/list` 命令；这些命令与首次启动 UI、CLI 完整帮助一起留到课程 23/24。原因：D-101 已限定本阶段 CLI 范围，当前没有可验证的交互入口。
+8. **扩展命令面后置。** 本课实现 `PackageManager` 库与资源接入，不实现 `package-manager-cli.ts` 的 `aer install/remove/update/list` 命令；这些命令与首次启动 UI、CLI 完整帮助一起留到课程 23/24。原因：D-101 已限定本阶段 CLI 范围，当前没有可验证的交互入口。
 
 9. **AgentSession 增加扩展接缝。** 扩展宿主实现为独立适配器，向会话提供 `getTools`、`emitContext`、`emitBeforeAgentStart`、`emitInput`、`emitMessageEnd`、工具前后钩子与压缩钩子。会话只依赖接口，不直接依赖 runner。原因：保持会话层可测试，fake host 仍可用于现有测试。
 

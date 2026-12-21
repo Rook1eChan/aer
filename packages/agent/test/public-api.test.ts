@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as pkg from "../src/index.ts";
 
-describe("@pipi/agent public entry", () => {
+describe("@aer/agent public entry", () => {
 	it("exports the runtime classes and loop", () => {
 		expect(typeof pkg.Agent).toBe("function");
 		expect(typeof pkg.PendingMessageQueue).toBe("function");

@@ -11,7 +11,7 @@ import {
 	type Model,
 	type ProviderStreams,
 	type StreamOptions,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { describe, expect, it } from "vitest";
 
 const usage = {

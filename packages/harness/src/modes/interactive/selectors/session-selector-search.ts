@@ -1,4 +1,4 @@
-import { fuzzyMatch } from "@pipi/tui";
+import { fuzzyMatch } from "@aer/tui";
 import type { SessionInfo } from "../../../session/types.ts";
 
 export type SortMode = "threaded" | "recent" | "relevance";

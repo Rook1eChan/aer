@@ -12,7 +12,7 @@ import {
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-skills-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-skills-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -125,7 +125,7 @@ describe("loadSkills", () => {
 	it("lets the first explicit path win name collisions", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		const projectSkill = join(projectDir, ".pipi", "skills", "shared");
+		const projectSkill = join(projectDir, ".aer", "skills", "shared");
 		const userSkill = join(agentDir, "skills", "shared");
 		await writeSkill(projectSkill, "shared", "From project");
 		await writeSkill(userSkill, "shared", "From user");
@@ -147,7 +147,7 @@ describe("loadSkills", () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
 		await writeSkill(join(agentDir, "skills", "user-skill"), "user-skill", "From user");
-		await writeSkill(join(projectDir, ".pipi", "skills", "project-skill"), "project-skill", "From project");
+		await writeSkill(join(projectDir, ".aer", "skills", "project-skill"), "project-skill", "From project");
 
 		const result = loadSkills({ projectDir, agentDir, skillPaths: [], includeDefaults: true });
 

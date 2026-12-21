@@ -76,9 +76,9 @@ The agent must audit changelogs as part of every release before bumping the vers
 
 2. **Local release smoke test**: build an unpublished release and verify it outside the repository:
    ```bash
-   npm run release:local -- --out /tmp/pipi-local-release --force
-   /tmp/pipi-local-release/node/node_modules/.bin/pipi --version
-   /tmp/pipi-local-release/node/node_modules/.bin/pipi --help
+   npm run release:local -- --out /tmp/aer-local-release --force
+   /tmp/aer-local-release/node/node_modules/.bin/aer --version
+   /tmp/aer-local-release/node/node_modules/.bin/aer --help
    ```
    Confirm the isolated CLI reports the current version and starts. If provider credentials are configured, also run one real prompt; treat failures as release blockers unless the user explicitly accepts them.
 

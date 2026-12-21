@@ -1,5 +1,5 @@
-import type { AgentEvent, AgentMessage } from "@pipi/agent";
-import type { ModelThinkingLevel } from "@pipi/llm";
+import type { AgentEvent, AgentMessage } from "@aer/agent";
+import type { ModelThinkingLevel } from "@aer/llm";
 import type { CompactionPreparation, CompactionResult } from "../compaction/types.ts";
 import type { BranchSummaryEntry, CompactionEntry, SessionEntry } from "../session/types.ts";
 

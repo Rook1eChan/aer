@@ -1,6 +1,6 @@
 /** CLI 元命令的纯格式化函数；便于测试且不依赖运行时。 */
 
-import type { Model } from "@pipi/llm";
+import type { Model } from "@aer/llm";
 import { APP_NAME, VERSION } from "../config.ts";
 
 export function formatVersion(): string {

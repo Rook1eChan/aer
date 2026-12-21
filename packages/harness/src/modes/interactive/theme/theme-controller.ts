@@ -1,4 +1,4 @@
-import type { TUI } from "@pipi/tui";
+import type { TUI } from "@aer/tui";
 import type { SettingsManager } from "../../../settings/manager.ts";
 import { initTheme, setTheme } from "./theme.ts";
 

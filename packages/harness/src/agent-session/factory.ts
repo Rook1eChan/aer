@@ -1,5 +1,5 @@
-import { Agent, type AgentTool } from "@pipi/agent";
-import { clampThinkingLevel, type Model, type ModelThinkingLevel } from "@pipi/llm";
+import { Agent, type AgentTool } from "@aer/agent";
+import { clampThinkingLevel, type Model, type ModelThinkingLevel } from "@aer/llm";
 import { mergeProviderAttributionHeaders } from "../model-runtime/attribution.ts";
 import { findInitialModel, restoreModelFromSession } from "../model-runtime/resolver.ts";
 import { ModelRuntime } from "../model-runtime/runtime.ts";

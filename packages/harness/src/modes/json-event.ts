@@ -1,4 +1,4 @@
-import type { Usage } from "@pipi/llm";
+import type { Usage } from "@aer/llm";
 import type { AgentSessionEvent } from "../agent-session/events.ts";
 
 type WithoutPartial<T> = T extends { partial: unknown } ? Omit<T, "partial"> : T;

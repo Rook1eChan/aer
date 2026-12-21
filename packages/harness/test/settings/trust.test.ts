@@ -7,7 +7,7 @@ import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../src/
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-trust-"): Promise<string> {
+async function tempDir(prefix = "aer-trust-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;
@@ -66,11 +66,11 @@ describe("hasTrustRequiringProjectResources", () => {
 	it("detects project config resources", async () => {
 		for (const entry of ["settings.json", "extensions", "skills", "prompts", "SYSTEM.md", "APPEND_SYSTEM.md"]) {
 			const projectDir = await tempDir();
-			await mkdir(join(projectDir, ".pipi"), { recursive: true });
+			await mkdir(join(projectDir, ".aer"), { recursive: true });
 			if (entry.endsWith(".json") || entry.endsWith(".md")) {
-				await writeFile(join(projectDir, ".pipi", entry), "{}");
+				await writeFile(join(projectDir, ".aer", entry), "{}");
 			} else {
-				await mkdir(join(projectDir, ".pipi", entry));
+				await mkdir(join(projectDir, ".aer", entry));
 			}
 			expect(hasTrustRequiringProjectResources(projectDir), entry).toBe(true);
 		}
@@ -111,7 +111,7 @@ describe("resolveProjectTrusted", () => {
 	it("uses the trust store, then default policy", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		trustStore.set(projectDir, false);
@@ -125,7 +125,7 @@ describe("resolveProjectTrusted", () => {
 	it("returns false for ask without UI", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		await expect(resolveProjectTrusted({ projectDir, trustStore, hasUI: false })).resolves.toBe(false);
@@ -134,7 +134,7 @@ describe("resolveProjectTrusted", () => {
 	it("asks the UI and saves the decision", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		const trusted = await resolveProjectTrusted({
@@ -151,7 +151,7 @@ describe("resolveProjectTrusted", () => {
 	it("does not save session-only decisions", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		const trusted = await resolveProjectTrusted({
@@ -170,7 +170,7 @@ describe("resolveProjectTrusted", () => {
 		const agentDir = await tempDir();
 		const parent = await tempDir();
 		const projectDir = join(parent, "app");
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		const trusted = await resolveProjectTrusted({
@@ -188,7 +188,7 @@ describe("resolveProjectTrusted", () => {
 	it("lets the extension hook decide first", async () => {
 		const agentDir = await tempDir();
 		const projectDir = await tempDir();
-		await mkdir(join(projectDir, ".pipi", "skills"), { recursive: true });
+		await mkdir(join(projectDir, ".aer", "skills"), { recursive: true });
 		const trustStore = new ProjectTrustStore(agentDir);
 
 		await expect(

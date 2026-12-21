@@ -283,7 +283,7 @@ export function findMostRecentSession(sessionDir: string, projectDir?: string): 
 ### 2.10 存储位置
 
 ```text
-~/.pipi/agent/sessions/--work-project--/2026-11-25T10-00-00-000Z_<id>.jsonl
+~/.aer/agent/sessions/--work-project--/2026-11-25T10-00-00-000Z_<id>.jsonl
 ```
 
 目录名由 projectDir 转义而来，文件名由时间戳与 id 组成。这样同一个项目的会话聚在一起，不同项目不混。
@@ -291,11 +291,11 @@ export function findMostRecentSession(sessionDir: string, projectDir?: string): 
 ### 2.11 与整体系统的关系
 
 ```text
-@pipi/agent             Agent 只产生事件
+@aer/agent             Agent 只产生事件
       ↑ 订阅 message_end / model_change 等
-@pipi/harness           本课：SessionManager、消息类型、导出
+@aer/harness           本课：SessionManager、消息类型、导出
       ↑ 启动时读取、结束前追加
-@pipi/harness 会话编排   课程 17：AgentSession 把工具、会话、压缩串起来
+@aer/harness 会话编排   课程 17：AgentSession 把工具、会话、压缩串起来
 ```
 
 分工要点：Agent 不知道文件存在。`AgentSession` 订阅事件后调用 `appendMessage` 等方法，恢复时用 `getSessionContext()` 直接构造 `Agent` 的初始状态。
@@ -354,7 +354,7 @@ export function findMostRecentSession(sessionDir: string, projectDir?: string): 
 | 分支与 `createBranchedSession` | 复现 | 回退与分叉的产品基础 |
 | 分支摘要 | 后置到课程 15（D-070） | 摘要生成依赖压缩逻辑 |
 | 会话导出（JSONL） | 复现 | 仅 42 行，输出当前分支 |
-| 会话目录 | `~/.pipi/agent/sessions/--projectDir--` | 结构与原项目一致，前缀换成本项目名称 |
+| 会话目录 | `~/.aer/agent/sessions/--projectDir--` | 结构与原项目一致，前缀换成本项目名称 |
 | 扩展条目（custom / custom_message） | 复现（D-069） | 本课实现，读取时未知类型忽略 |
 | `bashExecution` 消息 | 后置 | 属于交互模式（课程 23） |
 | HTML 导出 / 分享 | 后置 | 展示层需求 |

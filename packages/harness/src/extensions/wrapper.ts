@@ -4,8 +4,8 @@
  * 工具执行时通过 runner 创建 ExtensionContext，保证工具与事件 handler 使用同一套会话视图。
  */
 
-import type { AgentToolResult } from "@pipi/agent";
-import type { Tool } from "@pipi/llm";
+import type { AgentToolResult } from "@aer/agent";
+import type { Tool } from "@aer/llm";
 import type { ToolDefinition } from "../tools/definition.ts";
 import type { ExtensionRunner } from "./runner.ts";
 import type { RegisteredTool } from "./types.ts";

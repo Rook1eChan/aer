@@ -7,7 +7,7 @@ import {
 	repairJson,
 	validateToolArguments,
 	validateToolCall,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { describe, expect, it } from "vitest";
 
 describe("public API", () => {

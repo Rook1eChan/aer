@@ -9,7 +9,7 @@ import { assistantMessage, model, streamFrom } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-extension-hooks-"): Promise<string> {
+async function tempDir(prefix = "aer-extension-hooks-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

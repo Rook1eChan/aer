@@ -6,7 +6,7 @@ import { withFileMutationQueue } from "../../../src/tools/support/file-mutation-
 
 describe("withFileMutationQueue", () => {
 	it("serializes operations on the same file", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-queue-"));
+		const dir = await mkdtemp(join(tmpdir(), "aer-queue-"));
 		const path = join(dir, "file.txt");
 		await writeFile(path, "");
 		const order: string[] = [];
@@ -31,7 +31,7 @@ describe("withFileMutationQueue", () => {
 	});
 
 	it("runs operations on different files in parallel", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-queue-"));
+		const dir = await mkdtemp(join(tmpdir(), "aer-queue-"));
 		const first = join(dir, "a.txt");
 		const second = join(dir, "b.txt");
 		await writeFile(first, "");

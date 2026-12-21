@@ -11,7 +11,7 @@ import {
 	ModelRuntime,
 	SessionManager,
 	SettingsManager,
-} from "@pipi/harness";
+} from "@aer/harness";
 import {
 	createHarness,
 	type Harness,
@@ -24,7 +24,7 @@ import {
 	type UsageSummary,
 } from "vitest-evals/harness";
 
-export const SESSION_SNAPSHOT_ARTIFACT = "pipiSessionJsonl";
+export const SESSION_SNAPSHOT_ARTIFACT = "aerSessionJsonl";
 
 export type PiCodingAgentInput = string;
 
@@ -47,12 +47,12 @@ type PiCodingAgentHarnessWithOutput<TOutput extends JsonValue> = PiCodingAgentHa
 
 export function resolveModelSelection(
 	explicitModel: PiCodingAgentModelSelection | undefined,
-	environment: { PIPI_PROVIDER?: string; PIPI_MODEL?: string } = process.env,
+	environment: { AER_PROVIDER?: string; AER_MODEL?: string } = process.env,
 ): PiCodingAgentModelSelection {
-	const provider = (explicitModel?.provider ?? environment.PIPI_PROVIDER)?.trim();
-	const id = (explicitModel?.id ?? environment.PIPI_MODEL)?.trim();
+	const provider = (explicitModel?.provider ?? environment.AER_PROVIDER)?.trim();
+	const id = (explicitModel?.id ?? environment.AER_MODEL)?.trim();
 	if (!provider || !id) {
-		throw new Error("Select a harness model explicitly or set both PIPI_PROVIDER and PIPI_MODEL as defaults.");
+		throw new Error("Select a harness model explicitly or set both AER_PROVIDER and AER_MODEL as defaults.");
 	}
 	return { provider, id };
 }
@@ -135,7 +135,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 	const model = modelRuntime.getModel(selection.provider, selection.id);
 	if (!model) throw new Error(`Eval model not found: ${selection.provider}/${selection.id}`);
 
-	const root = await mkdtemp(join(tmpdir(), "pipi-eval-"));
+	const root = await mkdtemp(join(tmpdir(), "aer-eval-"));
 	const projectDir = join(root, "workspace");
 	const agentDir = join(root, "agent");
 	let sessionManager: SessionManager | undefined;
@@ -209,7 +209,7 @@ async function runPiCodingAgent<TOutput extends JsonValue>(
 		if (sessionPath && existsSync(sessionPath)) {
 			const content = await readFile(sessionPath, "utf8");
 			setArtifact(SESSION_SNAPSHOT_ARTIFACT, content);
-			const artifactDirectory = process.env.PIPI_EVAL_ARTIFACT_DIR?.trim();
+			const artifactDirectory = process.env.AER_EVAL_ARTIFACT_DIR?.trim();
 			try {
 				sessionArtifact = await persistSession(artifactDirectory, sessionManager.getSessionId(), sessionPath);
 			} catch (error) {
@@ -253,14 +253,14 @@ export function createPiCodingAgentHarness<TOutput extends JsonValue>(
 	options: PiCodingAgentHarnessOptions | PiCodingAgentHarnessWithOutput<TOutput> = {},
 ) {
 	return createHarness<PiCodingAgentInput, string | TOutput>({
-		name: options.name ?? "pipi-coding-agent",
+		name: options.name ?? "aer-coding-agent",
 		run: ({ input, signal, setArtifact }) => runPiCodingAgent(input, signal, setArtifact, options),
 	});
 }
 
 /** 把一条运行记录追加到 `.eval` 目录，便于不依赖 reporter 也能查看结果。 */
 export async function appendRunRecord(record: Record<string, unknown>): Promise<void> {
-	const artifactDirectory = process.env.PIPI_EVAL_ARTIFACT_DIR?.trim();
+	const artifactDirectory = process.env.AER_EVAL_ARTIFACT_DIR?.trim();
 	if (!artifactDirectory) return;
 	await mkdir(artifactDirectory, { recursive: true });
 	await appendFile(join(artifactDirectory, "runs.jsonl"), `${JSON.stringify(record)}\n`, { mode: 0o600 });

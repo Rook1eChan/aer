@@ -6,7 +6,7 @@
 
 - 逐文件粒度：`packages/*/src` 每个 `.ts` 一行；生成文件、非 TS 资源单独登记。
 - 测试/示例/脚本粒度：测试按包/目录分组，附录列全部文件名；原项目文档、脚本逐文件；示例按目录。
-- 状态含义：`分析状态` 表示源码阅读深度；`课程覆盖` 表示对应课程文档是否已生成；`复现状态` 表示 `pipi` 是否已有实现；`处理策略` 取 `复现/简化/后置/仅了解/舍弃`。
+- 状态含义：`分析状态` 表示源码阅读深度；`课程覆盖` 表示对应课程文档是否已生成；`复现状态` 表示 `aer` 是否已有实现；`处理策略` 取 `复现/简化/后置/仅了解/舍弃`。
 - 排除项：`node_modules`、`dist`、`.ipynb_checkpoints`、SWE-bench 数据、文档配图等，见第 6 节。
 
 本清单中的包名 `ai`、`agent`、`tui`、`coding-agent`、`evals` 均指原项目；新项目对应 `llm`、`agent`、`tui`、`harness`、`eval`。
@@ -725,7 +725,7 @@
 | 内容 | 粒度 | 课程 | 处理方式 |
 | --- | --- | --- | --- |
 | `packages/tui/native/` | 18 个文件（darwin/linux/win32 的剪贴板与终端辅助） | 24 | 舍弃（D-103） |
-| `.github/workflows/` | 上游 workflow 组（ci、build-binaries、npm-audit、贡献者门禁等） | 24 | pipi 已实现 `ci.yml`、`release.yml`、`npm-audit.yml`；二进制与公告 workflow 舍弃（D-103），贡献者门禁舍弃（D-104） |
+| `.github/workflows/` | 上游 workflow 组（ci、build-binaries、npm-audit、贡献者门禁等） | 24 | aer 已实现 `ci.yml`、`release.yml`、`npm-audit.yml`；二进制与公告 workflow 舍弃（D-103），贡献者门禁舍弃（D-104） |
 | `.gitattributes` | 根级配置/脚本 | 01 | 按说明处理 |
 | `.gitignore` | 根级配置/脚本 | 01 | 按说明处理 |
 | `.npmrc` | 根级配置/脚本 | 01 | 按说明处理 |

@@ -105,7 +105,7 @@ function isInsidePath(child, parent) {
 
 function prepareOutputDirectory(options, repoRoot) {
 	if (!options.outDir) {
-		return mkdtempSync(join(tmpdir(), "pipi-local-release-"));
+		return mkdtempSync(join(tmpdir(), "aer-local-release-"));
 	}
 
 	const outDir = resolve(options.outDir);
@@ -129,7 +129,7 @@ const options = parseArgs();
 const repoRoot = process.cwd();
 const rootPackageJson = readPackageJson(repoRoot);
 
-if (rootPackageJson.name !== "pipi-monorepo") {
+if (rootPackageJson.name !== "aer-monorepo") {
 	throw new Error("Run this script from the repository root");
 }
 

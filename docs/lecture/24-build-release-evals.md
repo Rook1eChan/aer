@@ -279,19 +279,19 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 **1. CLI 入口文件**
 
-作用：让 `pipi` 成为真正的命令，而不是只能从 SDK 调用的函数。
+作用：让 `aer` 成为真正的命令，而不是只能从 SDK 调用的函数。
 
 原项目实现：`src/cli.ts` 设置 `process.title`、`PI_CODING_AGENT`、`AI_AGENT`，静默 Node 警告，配置 HTTP dispatcher，然后调用 `main(process.argv.slice(2))`；`src/rpc-entry.ts` 以 `--mode rpc` 调用同一个 `main`。
 
-差异：入口放在 `packages/harness/src/cli.ts`，进程标记使用 `PIPI_CODING_AGENT` 与 `AI_AGENT=pipi`；RPC 入口独立，固定 `--mode rpc`。验收：直接执行入口能进入 print/interactive/RPC，异常有退出码。
+差异：入口放在 `packages/harness/src/cli.ts`，进程标记使用 `AER_CODING_AGENT` 与 `AI_AGENT=aer`；RPC 入口独立，固定 `--mode rpc`。验收：直接执行入口能进入 print/interactive/RPC，异常有退出码。
 
 **2. 包 `bin` 与可执行权限**
 
-作用：`npm install -g` 后能直接运行 `pipi`。
+作用：`npm install -g` 后能直接运行 `aer`。
 
 原项目实现：`coding-agent/package.json` 的 `bin` 指向 `dist/bundle/cli.js`；构建脚本 `chmod +x dist/cli.js dist/rpc-entry.js`。
 
-验收：`npm pack` 后在仓库外安装，`pipi --version` 可运行。
+验收：`npm pack` 后在仓库外安装，`aer --version` 可运行。
 
 **3. CLI 元命令**
 
@@ -303,7 +303,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 **4. 非交互 `@file`**
 
-作用：`pipi -p @README.md "总结"` 与 RPC 之外的模式保持一致。
+作用：`aer -p @README.md "总结"` 与 RPC 之外的模式保持一致。
 
 原项目实现：`cli/file-processor.ts` 把文本包进 `<file>` 标签，把图片转成附件；`main.ts` 在 print 与 interactive 两种模式都调用它，RPC 明确拒绝 `@file`。
 
@@ -325,7 +325,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 原项目实现：`copy-assets` 复制主题 JSON、启动图片、HTML 模板与 vendor；`copy-binary-assets` 复制文档、示例、WASM 与包元数据。
 
-差异：pipi 没有原项目的 HTML 模板与 vendor，需要复制的是主题 JSON、文档、示例与 photon WASM。主题已改为 `dark.json` / `light.json`，由构建脚本复制到 `dist`。验收：安装后的包能加载主题、文档与图片处理 WASM。
+差异：aer 没有原项目的 HTML 模板与 vendor，需要复制的是主题 JSON、文档、示例与 photon WASM。主题已改为 `dark.json` / `light.json`，由构建脚本复制到 `dist`。验收：安装后的包能加载主题、文档与图片处理 WASM。
 
 **7. Bundle 入口**
 
@@ -341,7 +341,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 原项目实现：`bin`、`exports`、`files`、`npm-shrinkwrap.json`；`prepublishOnly` 执行 clean、build、shrinkwrap。
 
-差异：入口包是 `@pipi/harness`，`bin` 名为 `pipi`；没有独立的 coding-agent 包，`exports` 需要同时暴露 SDK 与 RPC 入口。验收：`npm pack --dry-run` 内容符合预期，安装后无缺失依赖。
+差异：入口包是 `@aer/harness`，`bin` 名为 `aer`；没有独立的 coding-agent 包，`exports` 需要同时暴露 SDK 与 RPC 入口。验收：`npm pack --dry-run` 内容符合预期，安装后无缺失依赖。
 
 #### 三、发布流程
 
@@ -451,7 +451,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 原项目实现：`createPiCodingAgentHarness` 适配真实 `AgentSession`；每次运行使用临时 project/agent 目录；结果与 session JSONL 写入 `.eval/`。
 
-实现：`packages/eval/src/pi-harness.ts` 使用 `@pipi/harness` 的 `createAgentSession`，每次运行创建临时 `projectDir` 与 `agentDir`，通过 `SettingsManager.inMemory()` 隔离配置；成功运行的会话写入 `.eval/<run>/sessions/<runId>.jsonl`，Vitest JSON 报告写入 `results.json`。模型选择来自参数或 `PIPI_PROVIDER` / `PIPI_MODEL`。
+实现：`packages/eval/src/pi-harness.ts` 使用 `@aer/harness` 的 `createAgentSession`，每次运行创建临时 `projectDir` 与 `agentDir`，通过 `SettingsManager.inMemory()` 隔离配置；成功运行的会话写入 `.eval/<run>/sessions/<runId>.jsonl`，Vitest JSON 报告写入 `results.json`。模型选择来自参数或 `AER_PROVIDER` / `AER_MODEL`。
 
 验收：未配置模型时 harness 能加载并给出明确错误；配置真实凭据后可完成一次调用。当前环境没有 provider 凭据，真实模型调用尚未验证。
 
@@ -515,7 +515,7 @@ Evals 需要 provider 与凭据，因此不在普通 CI 中默认运行，通常
 
 验收项：
 
-- 本机 `pipi` 可启动；
+- 本机 `aer` 可启动；
 - 仓库外安装后可启动；
 - `--help`、`--version`、`--list-models` 可用；
 - 一次真实模型对话成功；

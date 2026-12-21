@@ -1,5 +1,5 @@
-import type { AgentMessage } from "@pipi/agent";
-import type { Message } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { Message } from "@aer/llm";
 
 /** 摘要中累计的文件操作。 */
 export interface FileOperations {

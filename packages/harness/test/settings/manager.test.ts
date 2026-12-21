@@ -9,7 +9,7 @@ import { toResourceSettings } from "../../src/settings/resource-settings.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-settings-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-settings-"));
 	dirs.push(dir);
 	return dir;
 }
@@ -31,7 +31,7 @@ describe("SettingsManager", () => {
 			defaultModel: "agent-model",
 			compaction: { reserveTokens: 100, keepRecentTokens: 200 },
 		});
-		await writeSettings(join(projectDir, ".pipi"), {
+		await writeSettings(join(projectDir, ".aer"), {
 			compaction: { reserveTokens: 50 },
 		});
 
@@ -45,7 +45,7 @@ describe("SettingsManager", () => {
 	it("does not read project settings before trust", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
-		await writeSettings(join(projectDir, ".pipi"), { defaultModel: "project-model" });
+		await writeSettings(join(projectDir, ".aer"), { defaultModel: "project-model" });
 
 		const manager = SettingsManager.create(projectDir, agentDir, { projectTrusted: false });
 		expect(manager.getSettings().defaultModel).toBeUndefined();
@@ -141,7 +141,7 @@ describe("settings getters and setters", () => {
 			compaction: { reserveTokens: 100, keepRecentTokens: 200 },
 			retry: { enabled: false, maxRetries: 5 },
 		});
-		await writeSettings(join(projectDir, ".pipi"), { compaction: { reserveTokens: 50 } });
+		await writeSettings(join(projectDir, ".aer"), { compaction: { reserveTokens: 50 } });
 
 		const manager = SettingsManager.create(projectDir, agentDir);
 
@@ -173,13 +173,13 @@ describe("settings getters and setters", () => {
 	it("writes project settings when trusted and rejects writes when untrusted", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
-		await writeSettings(join(projectDir, ".pipi"), { unknownField: "keep" });
+		await writeSettings(join(projectDir, ".aer"), { unknownField: "keep" });
 
 		const manager = SettingsManager.create(projectDir, agentDir);
 		manager.setProjectSkillPaths(["extra"]);
 		await manager.flush();
 
-		const saved = JSON.parse(await readFile(join(projectDir, ".pipi", "settings.json"), "utf-8"));
+		const saved = JSON.parse(await readFile(join(projectDir, ".aer", "settings.json"), "utf-8"));
 		expect(saved.skills).toEqual(["extra"]);
 		expect(saved.unknownField).toBe("keep");
 
@@ -191,7 +191,7 @@ describe("settings getters and setters", () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
 		await writeSettings(agentDir, { extensions: ["a"], skills: ["b"], prompts: ["c"] });
-		await writeSettings(join(projectDir, ".pipi"), { skills: ["d"] });
+		await writeSettings(join(projectDir, ".aer"), { skills: ["d"] });
 
 		const manager = SettingsManager.create(projectDir, agentDir);
 		const snapshot = toResourceSettings(manager);

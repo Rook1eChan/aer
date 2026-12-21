@@ -7,7 +7,7 @@ import { loadContextFileFromDir, loadProjectContextFiles } from "../../src/resou
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-context-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-context-"));
 	dirs.push(dir);
 	return dir;
 }

@@ -15,16 +15,16 @@ afterEach(() => {
 });
 
 describe("config environment overrides", () => {
-	it("uses PIPI_CODING_AGENT_DIR when set", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-agent-dir-"));
+	it("uses AER_CODING_AGENT_DIR when set", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "aer-agent-dir-"));
 		process.env[ENV_AGENT_DIR] = dir;
 
 		expect(getAgentDir()).toBe(dir);
 		await rm(dir, { recursive: true, force: true });
 	});
 
-	it("uses PIPI_CODING_AGENT_SESSION_DIR when set", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "pipi-session-dir-"));
+	it("uses AER_CODING_AGENT_SESSION_DIR when set", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "aer-session-dir-"));
 		process.env[ENV_SESSION_DIR] = dir;
 
 		expect(getSessionsRoot()).toBe(dir);

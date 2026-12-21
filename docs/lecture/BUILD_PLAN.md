@@ -40,7 +40,7 @@
 | ID | 决策（简述） | 详细内容 | 状态 | 日期 |
 | --- | --- | --- | --- | --- |
 | D-001 | 采用五包 monorepo | npm workspaces；目录 `packages/{llm,agent,tui,harness,eval}`；依赖方向 `llm ← agent ← harness`，`tui` 独立，`eval ← harness` | 生效 | 2026-10-29 |
-| D-006 | pipi 使用独立 Public 仓库 | `pipi/` 独立 Git 历史与 GitHub Public 仓库；`my-pi/` 只读 | 生效 | 2026-10-29 |
+| D-006 | aer 使用独立 Public 仓库 | `aer/` 独立 Git 历史与 GitHub Public 仓库；`my-pi/` 只读 | 生效 | 2026-10-29 |
 | D-007 | 引入 Biome | 格式化与 lint 使用 Biome；不引入第二套格式化工具 | 生效 | 2026-10-29 |
 | D-008 | TypeScript 使用 NodeNext 单配置 | 不使用原项目 `Node16` + `NodeNext` 双配置 | 生效 | 2026-10-29 |
 | D-009 | 测试隔离先用临时目录 | 测试使用 `os.tmpdir()`，不写用户目录；完整隔离脚本后置到课程 24 | 生效 | 2026-10-29 |
@@ -48,22 +48,22 @@
 | D-033 | 采用包级 CHANGELOG | 每包一份 `packages/<pkg>/CHANGELOG.md`；只在 `[Unreleased]` 下追加；不加脚本、hook 或 CI 门禁 | 生效 | 2026-10-29 |
 | D-066 | 工具文件按“工具 + 支撑”分层 | 八个工具与注册表放 `tools/`，`path-utils`、`truncate`、`queue`、`edit-diff`、`shell` 等放 `tools/support/`，工具定义包装放 `tools/definition.ts`，图片管线放 `utils/images/`；与原项目的扁平结构不同 | 生效 | 2026-11-24 |
 | D-076 | 资源加载分 resolver 与 loader 两层 | `ResourceResolver` 接收 `ResourceSettings`（`agentDir`、`projectDir`、`projectTrusted`、extensions/skills/prompts 的 agent/project 条目），产出 `ResolvedResource { path, enabled, metadata }`；`ResourceLoader` 只按路径装载。原项目对应 `package-manager.resolve()` 与 `DefaultResourceLoader`；`SettingsManager` 在课程 16 填充快照。课程 16 接入前 `projectTrusted` 默认 `true` | 生效 | 2026-11-26 |
-| D-077 | resolver 只管 extensions、skills、prompts | resolver 负责默认目录（`~/.pipi/agent/*`、`.pipi/*`、`~/.agents/skills`、项目目录到 git 根的祖先 `.agents/skills`）、settings 条目、目录展开、ignore、启用/禁用模式与 project > agent > package 优先级；项目规则与 `SYSTEM.md` / `APPEND_SYSTEM.md` 仍由 loader 查找。原项目同样把这三类交给 package manager | 生效 | 2026-11-26 |
+| D-077 | resolver 只管 extensions、skills、prompts | resolver 负责默认目录（`~/.aer/agent/*`、`.aer/*`、`~/.agents/skills`、项目目录到 git 根的祖先 `.agents/skills`）、settings 条目、目录展开、ignore、启用/禁用模式与 project > agent > package 优先级；项目规则与 `SYSTEM.md` / `APPEND_SYSTEM.md` 仍由 loader 查找。原项目同样把这三类交给 package manager | 生效 | 2026-11-26 |
 | D-080 | 项目规则独立成文件 | `resources/context-files.ts` 单独存放 `loadProjectContextFiles` 与 worktree 遮盖逻辑；原项目写在 `resource-loader.ts` 内。用户确认独立便于阅读 | 生效 | 2026-11-26 |
 
 ### 3.2 命名与路径
 
 | ID | 决策（简述） | 详细内容 | 状态 | 日期 |
 | --- | --- | --- | --- | --- |
-| D-002 | 包名与目录一致 | 包名 `@pipi/{llm,agent,tui,harness,eval}`；目录与包名同名 | 生效 | 2026-10-29 |
-| D-003 | coding-agent 重命名为 harness | 原项目 `pi-coding-agent` 在新项目对应 `@pipi/harness` / `packages/harness`；原项目路径不改 | 生效 | 2026-10-29 |
+| D-002 | 包名与目录一致 | 包名 `@aer/{llm,agent,tui,harness,eval}`；目录与包名同名 | 生效 | 2026-10-29 |
+| D-003 | coding-agent 重命名为 harness | 原项目 `pi-coding-agent` 在新项目对应 `@aer/harness` / `packages/harness`；原项目路径不改 | 生效 | 2026-10-29 |
 | D-052 | 队列模式取值改为 `single` | `QueueMode` 使用 `"all"` / `"single"`；语义仍是“一次取一条”，仅改名，与原项目的 `one-at-a-time` 不同 | 生效 | 2026-11-23 |
-| D-058 | bash 注入 `PIPI_*` 环境变量 | `PIPI_SESSION_ID`、`PIPI_SESSION_FILE`、`PIPI_PROVIDER`、`PIPI_MODEL`、`PIPI_REASONING_LEVEL` 来自工具上下文，默认开启；变量命名遵循 D-081 | 生效 | 2026-11-24 |
+| D-058 | bash 注入 `AER_*` 环境变量 | `AER_SESSION_ID`、`AER_SESSION_FILE`、`AER_PROVIDER`、`AER_MODEL`、`AER_REASONING_LEVEL` 来自工具上下文，默认开启；变量命名遵循 D-081 | 生效 | 2026-11-24 |
 | D-059 | 截断函数改名为 `truncateKeepHead` / `truncateKeepTail` | 原名 `truncateHead` / `truncateTail` 容易被读成“截掉头部 / 截掉尾部”，与“保留头部 / 保留尾部”的语义相反；仅改名，行为不变 | 生效 | 2026-11-24 |
-| D-073 | 配置目录按原项目结构 | agent 级资源在 `~/.pipi/agent`（skills、prompts、sessions、AGENTS.md），项目级在 `<projectDir>/.pipi`；原项目对应 `~/.pi/agent` 与 `.pi/` | 生效 | 2026-11-26 |
+| D-073 | 配置目录按原项目结构 | agent 级资源在 `~/.aer/agent`（skills、prompts、sessions、AGENTS.md），项目级在 `<projectDir>/.aer`；原项目对应 `~/.pi/agent` 与 `.pi/` | 生效 | 2026-11-26 |
 | D-075 | 全项目参数统一为 `projectDir` / `agentDir` | 上下文、技能、模板、资源加载器、工具、会话、settings 与系统提示的选项字段统一用 `projectDir`，与 `agentDir` 对齐；只有 `process.cwd()` 与 Node 子进程的 `cwd` 选项保留原名。会话头字段同步改为 `projectDir`，旧会话不兼容，见 D-071 | 生效 | 2026-11-26 |
 | D-078 | 保留 `extendResources` 命名 | 两个加载入口：`reload()` 全量、`extendResources()` 增量；不采用 `extendResourceLoad`。与原项目同名 | 生效 | 2026-11-26 |
-| D-081 | 项目自身品牌统一为 `pipi` | 这是 pi→pipi 命名的唯一决策：扩展清单只读 `package.json` 的 `pipi.extensions`；技能发现模式 `"pipi"`；环境变量使用 `PIPI_*`；代码注释与文档示例路径用 `~/.pipi/agent`。课程与 `SOURCE_COVERAGE` 中描述原项目 `my-pi` 的内容仍写 `pi`。全局级命名见 D-086 | 生效 | 2026-11-26 |
+| D-081 | 项目自身品牌统一为 `aer` | 这是 pi→aer 命名的唯一决策：扩展清单只读 `package.json` 的 `aer.extensions`；技能发现模式 `"aer"`；环境变量使用 `AER_*`；代码注释与文档示例路径用 `~/.aer/agent`。课程与 `SOURCE_COVERAGE` 中描述原项目 `my-pi` 的内容仍写 `pi`。全局级命名见 D-086 | 生效 | 2026-11-26 |
 | D-086 | 全局级统一命名为 `agent` | 这是 user→agent 命名的唯一决策：代码与文档一律用 `agent` 表示全局级、`project` 表示项目级；settings 作用域、getter 与字段命名同步（如 `getAgentSettings`、`agentSettings`），`SourceScope` / `ResourceEntries` 与服务标记同步。描述原项目时仍可保留 `global` / `user` | 生效 | 2026-11-27 |
 | D-091 | 会话装配文件不使用 `sdk.ts` 命名 | 课程 17 的会话工厂命名为 `factory.ts`，职责是装配 AgentSession；公共导出仍由 `index.ts` 负责。原项目 `core/sdk.ts` 同时承担工厂与再导出，命名容易误导 | 生效 | 2026-11-30 |
 
@@ -145,7 +145,7 @@
 | D-067 | 二进制下载器简化 | `rg` / `fd` 先查安装目录与系统 PATH，缺失时从 GitHub Releases 下载；不校验 checksum，不内置解压实现（调用 `tar` / `unzip`） | 生效 | 2026-11-24 |
 | D-071 | 不保留会话版本与迁移 | 删除 `CURRENT_SESSION_VERSION`、`SessionHeader.version` 与迁移函数，只读写当前格式；格式变更后旧会话文件不再兼容。原项目保留 v1→v3 迁移以兼容早期版本 | 生效 | 2026-11-25 |
 | D-082 | 摘要调用沿用同一 `StreamFn` | `compact` 与普通对话使用同一个 stream 函数，只替换 context 与请求选项；调用方可选传入 `completeSimple` 回调作为兜底。原项目缺省走 ai 包的全局 `completeSimple`，本项目没有全局 provider registry，因此兜底由调用方注入 | 生效 | 2026-11-26 |
-| D-083 | 摘要重试放在 `@pipi/llm` | 新增 `RetryPolicy`、`RetryCallbacks` 与 `retryAssistantCall`，只重试可恢复的 assistant 错误，`aborted` 与 `length` 直接返回；摘要调用统一经过它 | 生效 | 2026-11-26 |
+| D-083 | 摘要重试放在 `@aer/llm` | 新增 `RetryPolicy`、`RetryCallbacks` 与 `retryAssistantCall`，只重试可恢复的 assistant 错误，`aborted` 与 `length` 直接返回；摘要调用统一经过它 | 生效 | 2026-11-26 |
 | D-084 | `appendCompaction` 补齐参数 | 直接支持 `details`、`fromHook`、`usage`，与原项目一致，避免课程 17 再改接口 | 生效 | 2026-11-26 |
 | D-088 | settings 与 trust 使用 `proper-lockfile@4.1.2` | 与原项目一致，跨进程锁保护 `settings.json` 与 `trust.json`；新增精确版本依赖与 `@types/proper-lockfile@4.1.4` | 生效 | 2026-11-27 |
 | D-098 | 课程 19 的队列模式协议值 | RPC 直接使用 `all` / `single`，不映射原项目的 `one-at-a-time` | 生效 | 2026-11-30 |
@@ -166,7 +166,7 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | T-01-1 | 01 | 建立根工作区与依赖：npm workspaces、Node 版本、根脚本、精确版本安装 | `package.json`、`.npmrc`、`.gitignore`、`package-lock.json` | 无 | `npm ci --ignore-scripts` 成功；`npm pkg get workspaces` 返回 `packages/*`；`tsc`、`vitest`、`biome` 版本可用 | 已验收 |
 | T-01-2 | 01 | 配置 TypeScript 与工具链：共享编译选项、路径别名、格式规则、测试别名 | `tsconfig.base.json`、`tsconfig.json`、`biome.json`、`vitest.base.ts` | T-01-1 | `npx tsc --showConfig` 成功；`vitest.base.ts` 可被 Node 加载；`biome check biome.json` 通过；`paths` 覆盖五个包；格式检查在 T-01-4 全量执行 | 已验收 |
-| T-01-3 | 01 | 创建五个空包：`llm`、`agent`、`tui`、`harness`、`eval`，建立单向依赖与构建配置 | `packages/*/package.json`、`packages/*/tsconfig.build.json`、`packages/*/vitest.config.ts`、`packages/*/src/index.ts` | T-01-2 | 每包 `npm run build -w @pipi/<pkg>` 生成 `dist/index.js` 与 `.d.ts`；`node -e "import('@pipi/llm')"` 可解析；`harness` 依赖 `llm`、`agent`、`tui`，`eval` 依赖 `harness` | 已验收 |
+| T-01-3 | 01 | 创建五个空包：`llm`、`agent`、`tui`、`harness`、`eval`，建立单向依赖与构建配置 | `packages/*/package.json`、`packages/*/tsconfig.build.json`、`packages/*/vitest.config.ts`、`packages/*/src/index.ts` | T-01-2 | 每包 `npm run build -w @aer/<pkg>` 生成 `dist/index.js` 与 `.d.ts`；`node -e "import('@aer/llm')"` 可解析；`harness` 依赖 `llm`、`agent`、`tui`，`eval` 依赖 `harness` | 已验收 |
 | T-01-4 | 01 | 建立 smoke 测试与基线验证：每包可导入、全量构建、类型检查、测试通过 | `packages/*/test/smoke.test.ts`、根脚本 | T-01-3 | `npm run build`、`npm test`、`npx tsc --noEmit`、`npx biome check .` 全部通过；测试不写用户目录，需要临时目录时使用 `os.tmpdir()` | 已验收 |
 | T-01-5 | 01 | 建立变更记录：五个包各一份 CHANGELOG，写入维护规则 | `packages/*/CHANGELOG.md`、`AGENTS.md` | T-01-3 | 五份 changelog 存在，含 `[Unreleased]` 与五个分节（含 `Breaking Changes`）；AGENTS 规则与提交规范可执行 | 已验收 |
 | T-02-1 | 02 | 定义基础类型与内容块：API/Provider 标识、文本/思考/图片/工具调用 | `packages/llm/src/types.ts` | T-01-4 | `tsc --noEmit` 通过；类型可被 `index.ts` 导出；不引入运行时依赖 | 已验收 |
@@ -214,7 +214,7 @@
 | T-12-3 | 12 | `write` 与写入队列 | `packages/harness/src/tools/write.ts`、`packages/harness/src/tools/support/file-mutation-queue.ts` | T-12-2 | 父目录自动创建；同文件并发写串行、不同文件并行 | 已验收 |
 | T-12-4 | 12 | `edit` 与 `edit-diff` | `packages/harness/src/tools/edit.ts`、`packages/harness/src/tools/support/edit-diff.ts` | T-12-3 | BOM/CRLF 保留；精确与模糊匹配；唯一性校验；返回 diff 与 patch | 已验收 |
 | T-12-5 | 12 | `ls` | `packages/harness/src/tools/ls.ts` | T-12-2 | 排序、条目上限、非目录报错 | 已验收 |
-| T-12-6 | 12 | `bash` 与 `PIPI_*` 环境变量 | `packages/harness/src/tools/bash.ts` | T-12-1、T-12-2 | 流式输出与进度事件；超时与中止杀进程树；非 0 退出码转错误 | 已验收 |
+| T-12-6 | 12 | `bash` 与 `AER_*` 环境变量 | `packages/harness/src/tools/bash.ts` | T-12-1、T-12-2 | 流式输出与进度事件；超时与中止杀进程树；非 0 退出码转错误 | 已验收 |
 | T-12-7 | 12 | `powershell` | `packages/harness/src/tools/powershell.ts` | T-12-6 | 复用 bash 实现，仅换 shell 配置 | 已验收 |
 | T-12-8 | 12 | `grep` 与 rg 获取 | `packages/harness/src/tools/grep.ts`、`packages/harness/src/tools/support/binary-manager.ts` | T-12-1、T-12-2 | 结果上限、长行截断、上下文行、`.gitignore` 生效 | 已验收 |
 | T-12-9 | 12 | `find` 与 fd 获取 | `packages/harness/src/tools/find.ts`、`packages/harness/src/tools/support/binary-manager.ts` | T-12-2、T-12-8 | glob 匹配、结果路径相对化、上限提示 | 已验收 |
@@ -380,7 +380,7 @@
 | 2026-11-23 | T-11-3 实现完成：`prepareToolCall` 接入校验，新增 4 项循环测试；agent 测试改用 TypeBox schema |
 | 2026-11-23 | T-11-4 实现完成：公共入口导出校验函数，llm 与 agent changelog 更新；build、test、check 通过 |
 | 2026-11-23 | 用户验收 T-11-1 至 T-11-4，课程 11 完成 |
-| 2026-11-24 | 用户确认课程 12 B：八个工具全做、图片按原项目、搜索与编辑跟随原项目、截断与队列纳入本课、注入 `PI_*`（2026-11-26 改名 `PIPI_*`）；D-054 至 D-058 生效，批准 T-12-1 至 T-12-13 |
+| 2026-11-24 | 用户确认课程 12 B：八个工具全做、图片按原项目、搜索与编辑跟随原项目、截断与队列纳入本课、注入 `PI_*`（2026-11-26 改名 `AER_*`）；D-054 至 D-058 生效，批准 T-12-1 至 T-12-13 |
 | 2026-11-24 | T-12-1 实现完成：`truncate` 与 `output-accumulator`，新增 18 项测试；待用户验收 |
 | 2026-11-24 | D-059 生效：截断函数改名为 `truncateKeepHead` / `truncateKeepTail` |
 | 2026-11-24 | D-060 生效：删除截断循环后的兜底赋值，修正 `truncatedBy` 误标；补回归测试 |
@@ -401,13 +401,13 @@
 | 2026-11-25 | 用户验收 T-13-1 至 T-13-5，课程 13 完成 |
 | 2026-11-26 | T-14-1 实现完成：系统提示拼装与技能索引格式化，新增 11 项测试；待用户验收 |
 | 2026-11-26 | T-14-2 实现完成：项目规则加载（候选优先级、向上继承、去重），新增 7 项测试；待用户验收 |
-| 2026-11-26 | D-073 生效：配置目录统一到 `~/.pipi` / `.pipi` |
+| 2026-11-26 | D-073 生效：配置目录统一到 `~/.aer` / `.aer` |
 | 2026-11-26 | T-14-3 至 T-14-5 实现完成：技能加载、命令模板、资源加载器；harness 19 文件 121 项通过；待用户验收 |
 | 2026-11-26 | 修正：补回 loader 的 override 钩子、来源记录、`extendResources`、异步 reload；技能补回 ignore 文件、符号链接、任意 `.md` 入口、冲突双方路径与 `sourceInfo`；模板补回 `sourceInfo`；上下文补回 worktree 遮盖检测。目录调整为 `resources/`（装载）与 `prompt/`（拼装） |
-| 2026-11-26 | 目录按原项目逻辑：`prompt/`、`resources/`、`session/`、`tools/` 平铺在 `src/` 下，通用工具与图像放 `utils/`；配置根改为 `~/.pipi/agent` |
+| 2026-11-26 | 目录按原项目逻辑：`prompt/`、`resources/`、`session/`、`tools/` 平铺在 `src/` 下，通用工具与图像放 `utils/`；配置根改为 `~/.aer/agent` |
 | 2026-11-26 | D-075 生效：prompt 模块参数 `cwd` 改名为 `projectDir` |
 | 2026-11-26 | D-076 至 D-080 生效：资源加载改为 resolver + loader 两层；resolver 负责路径，loader 负责装载；课程 14 暂不实现文档路径段；项目规则独立成文件 |
-| 2026-11-26 | D-058 变更：`PI_*` 环境变量改为 `PIPI_*`；D-081 生效，扩展清单改为 `pipi.extensions`，技能发现模式改为 `pipi`，资源作用域 `user` 改为 `agent` |
+| 2026-11-26 | D-058 变更：`PI_*` 环境变量改为 `AER_*`；D-081 生效，扩展清单改为 `aer.extensions`，技能发现模式改为 `aer`，资源作用域 `user` 改为 `agent` |
 | 2026-11-26 | T-14-1 至 T-14-5 重写完成：新增 `utils/paths.ts`、`resources/{settings,source-info,resolver,ignore}.ts`；loader 改为 inert 构造 + `reload()`；技能、模板、项目规则对齐原项目；新增 `minimatch@10.2.5`；harness 20 文件 147 项通过；待用户验收 |
 | 2026-11-26 | 用户验收 T-14-1 至 T-14-5，课程 14 完成 |
 | 2026-11-26 | D-082 至 D-085 生效：摘要调用沿用 `StreamFn`，重试放在 llm，`appendCompaction` 补齐参数，分支摘要导航后置；批准 T-15-1 至 T-15-5 |
@@ -421,7 +421,7 @@
 | 2026-11-27 | 用户验收 T-16-1、T-16-2；T-16-3 开始 |
 | 2026-11-28 | T-16-3 实现完成：trust store、需信任资源检测、信任判定；settings 27 项测试通过；待用户验收 |
 | 2026-11-29 | 用户验收 T-16-3；开始 T-16-4、T-16-5 |
-| 2026-11-29 | 决策整理：修正 D-036、D-066、D-073、D-075、D-077、D-079；D-081 统一 pi→pipi，D-086 统一 user→agent，D-058 引用 D-081 |
+| 2026-11-29 | 决策整理：修正 D-036、D-066、D-073、D-075、D-077、D-079；D-081 统一 pi→aer，D-086 统一 user→agent，D-058 引用 D-081 |
 | 2026-11-29 | T-16-4、T-16-5 实现完成：完整 Args 解析、resolveStartup、环境变量路径；harness 29 文件 220 项通过；待用户验收 |
 | 2026-11-29 | 用户验收 T-16-4、T-16-5，课程 16 完成 |
 | 2026-11-29 | D-091 生效；课程 17 A 开始 |
@@ -468,7 +468,7 @@
 | 2026-12-01 | 交互模式补齐斜杠命令：settings、scoped-models、import、fork、clone、trust、login、logout，命令参数补全与 skill 命令；移除 /help；按范围保留 share、hotkeys、changelog 不实现 |
 | 2026-12-01 | 修复 /settings 实时生效与默认值、主题切换重绘、fullscreen/regular 即时切换、树过滤与终端进度、图片选项接通；定向测试与 PTY 验证通过 |
 | 2026-12-01 | 修复滚动卡顿：滚动条绘制减少全行切片并加短行/空格填充快速路径；footer 按 session revision 缓存用量与会话名。滚动帧耗时从约 9ms 降到 1ms 以内 |
-| 2026-12-01 | 交互模式增加启动 header（版本、快捷键、加载资源）、终端标题 pipi、fullscreen 向上滚动提示 Jump to latest message |
+| 2026-12-01 | 交互模式增加启动 header（版本、快捷键、加载资源）、终端标题 aer、fullscreen 向上滚动提示 Jump to latest message |
 
 ## 7. 最终验收目标
 

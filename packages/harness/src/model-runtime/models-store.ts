@@ -1,6 +1,6 @@
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { ModelsStore, ModelsStoreEntry, ModelsStoreOperationOptions } from "@pipi/llm";
+import type { ModelsStore, ModelsStoreEntry, ModelsStoreOperationOptions } from "@aer/llm";
 import lockfile from "proper-lockfile";
 import { getAgentDir } from "../config.ts";
 import { stripBom } from "../utils/text.ts";

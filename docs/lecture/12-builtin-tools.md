@@ -194,7 +194,7 @@ args.push("--", pattern, searchPath);
 
 好处是自动遵守 `.gitignore`、跳过二进制文件、速度快，并且减少自己实现的边界情况。
 
-二进制不存在时的处理在 `utils/tools-manager.ts`：先找系统 PATH，找不到再去 GitHub 下载到工具目录，离线模式（`PIPI_OFFLINE`）下跳过并给出警告。这一步是网络行为，属于本课需要单独决策的地方。
+二进制不存在时的处理在 `utils/tools-manager.ts`：先找系统 PATH，找不到再去 GitHub 下载到工具目录，离线模式（`AER_OFFLINE`）下跳过并给出警告。这一步是网络行为，属于本课需要单独决策的地方。
 
 输出侧的限制：
 
@@ -253,11 +253,11 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 ### 2.11 与整体系统的关系
 
 ```text
-@pipi/agent          循环、校验、事件
+@aer/agent          循环、校验、事件
       ↑ AgentTool
-@pipi/harness        八个工具 + 截断 + 队列 + 路径解析
+@aer/harness        八个工具 + 截断 + 队列 + 路径解析
       ↑ ToolDefinition
-@pipi/tui            渲染器把工具执行展示成界面（后续课程）
+@aer/tui            渲染器把工具执行展示成界面（后续课程）
 ```
 
 工具属于 harness 层：它依赖 llm 的类型与 agent 的接口，不依赖界面。
@@ -280,7 +280,7 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 | 日期 | 类型 | 内容 | 对 B 的影响 |
 | --- | --- | --- | --- |
 | 2026-11-23 | 范围 | 课程 11 验收后开始课程 12 | A 先讲工具职责与执行模型 |
-| 2026-11-24 | 确认 | 六项决策全部落定：八个工具全做、图片按原项目、rg/fd 跟随上游、edit 跟随原项目、截断与队列本课做、`PI_*` 本课做（2026-11-26 改名为 `PIPI_*`，见 D-081） | B 范围扩大，任务拆为 13 项 |
+| 2026-11-24 | 确认 | 六项决策全部落定：八个工具全做、图片按原项目、rg/fd 跟随上游、edit 跟随原项目、截断与队列本课做、`PI_*` 本课做（2026-11-26 改名为 `AER_*`，见 D-081） | B 范围扩大，任务拆为 13 项 |
 | 2026-11-24 | 确认 | 任务按“一个工具一次完整交付”拆分，基础能力随首个使用它的工具一起做（D-061） | 4.3 改为 10 项 |
 | 2026-11-24 | 实现 | 八个工具全部落地；工具与支撑模块分层（D-066）；编辑模糊匹配与下载器简化（D-064、D-067） | 4.2 增补实现说明 |
 | 2026-11-24 | 验收 | 用户验收 T-12-1 至 T-12-10 | 课程 12 完成 |
@@ -320,10 +320,10 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 | `edit` | 按原项目：模糊匹配、diff、unified patch | D-056 |
 | `grep` / `find` | 按原项目：系统优先，缺失时自动下载 rg / fd | D-056 |
 | 截断、输出累积、写入队列 | 本课实现 | D-057 |
-| `PIPI_*` 环境变量 | 本课实现，默认开启 | D-058 |
+| `AER_*` 环境变量 | 本课实现，默认开启 | D-058 |
 | 渲染器 | 后置到 TUI 课程 | D-054 |
 
-工具落位：`packages/harness/src/tools/`，与 `@pipi/agent` 的 `AgentTool` 对接。
+工具落位：`packages/harness/src/tools/`，与 `@aer/agent` 的 `AgentTool` 对接。
 
 ### 4.3 任务拆分
 
@@ -336,7 +336,7 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 | T-12-3 | `write` 与写入队列 | T-12-2 |
 | T-12-4 | `edit` 与 `edit-diff` | T-12-3 |
 | T-12-5 | `ls` | T-12-2 |
-| T-12-6 | `bash` 与 `PIPI_*` 环境变量 | T-12-1、T-12-2 |
+| T-12-6 | `bash` 与 `AER_*` 环境变量 | T-12-1、T-12-2 |
 | T-12-7 | `powershell` | T-12-6 |
 | T-12-8 | `grep` 与 rg 获取 | T-12-1、T-12-2 |
 | T-12-9 | `find` 与 fd 获取 | T-12-2、T-12-8 |
@@ -363,6 +363,6 @@ const child = spawn(shellConfig.shell, [...shellConfig.args, command], {
 | rg / fd 缺失 | 系统优先，缺失时下载（D-056） |
 | `edit` 模糊匹配 | 完整复现（D-056） |
 | 截断与队列 | 本课实现（D-057） |
-| `PIPI_*` 环境变量 | 本课实现（D-058） |
+| `AER_*` 环境变量 | 本课实现（D-058） |
 
 原先分配给工具治理课的截断、输出累积、写入队列、diff、路径解析已并入本课；该课取消（D-068）。

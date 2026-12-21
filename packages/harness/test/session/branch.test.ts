@@ -1,14 +1,14 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AssistantMessage, Message } from "@pipi/llm";
+import type { AssistantMessage, Message } from "@aer/llm";
 import { afterEach, describe, expect, it } from "vitest";
 import { SessionManager } from "../../src/session/manager.ts";
 
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-branch-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-branch-"));
 	dirs.push(dir);
 	return dir;
 }

@@ -1,6 +1,6 @@
-import type { AgentMessage, StreamFn } from "@pipi/agent";
-import type { AssistantMessage, Model, SimpleStreamOptions, ToolCall, Usage } from "@pipi/llm";
-import { AssistantMessageEventStream } from "@pipi/llm";
+import type { AgentMessage, StreamFn } from "@aer/agent";
+import type { AssistantMessage, Model, SimpleStreamOptions, ToolCall, Usage } from "@aer/llm";
+import { AssistantMessageEventStream } from "@aer/llm";
 import type { SessionEntry, SessionMessageEntry } from "../../src/session/types.ts";
 
 export function usage(totalTokens: number): Usage {

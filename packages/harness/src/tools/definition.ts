@@ -1,5 +1,5 @@
-import type { AgentTool, AgentToolResult } from "@pipi/agent";
-import type { Tool } from "@pipi/llm";
+import type { AgentTool, AgentToolResult } from "@aer/agent";
+import type { Tool } from "@aer/llm";
 
 // 原始tool描述
 export interface ToolDefinition<TInput, TDetails = unknown> {

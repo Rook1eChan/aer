@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import type { AgentMessage } from "@pipi/agent";
-import type { ImageContent, TextContent, Usage } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { ImageContent, TextContent, Usage } from "@aer/llm";
 import { getSessionsRoot } from "../config.ts";
 import { buildSessionContext, type SessionContext, selectContextEntries } from "./context.ts";
 import { resolveSessionName, sanitizeSessionName } from "./name.ts";
@@ -32,7 +32,7 @@ export interface NewSessionOptions {
 
 /** 会话存储的选项。 */
 export interface SessionManagerOptions {
-	/** 会话目录；省略时按 projectDir 推导到 `~/.pipi/sessions/--projectDir--`。 */
+	/** 会话目录；省略时按 projectDir 推导到 `~/.aer/sessions/--projectDir--`。 */
 	sessionDir?: string;
 	/** 是否落盘。 */
 	persist?: boolean;

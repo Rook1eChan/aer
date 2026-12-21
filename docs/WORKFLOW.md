@@ -96,7 +96,7 @@ cancel-in-progress: false
 2. 安装 Node.js 22 与依赖。
 3. 执行 `npm run build`、`npm run check`、`npm test`。
 4. `sh -n install.sh`：检查安装脚本语法。
-5. `node scripts/pack-release.mjs .artifacts/release`：构建 Linux 发布归档 `pipi-<version>.tar.gz` 与 `SHA256SUMS`，复制 `install.sh`，并在仓库外做安装和启动 smoke。
+5. `node scripts/pack-release.mjs .artifacts/release`：构建 Linux 发布归档 `aer-<version>.tar.gz` 与 `SHA256SUMS`，复制 `install.sh`，并在仓库外做安装和启动 smoke。
 6. 上传 artifact `release-assets-<tag>`，没有文件时直接失败。
 
 ### job: `publish-npm`
@@ -105,7 +105,7 @@ cancel-in-progress: false
 
 1. 按 `RELEASE_TAG` 检出代码。
 2. 使用 Node.js 24 与 npm 最新版，`npm ci --ignore-scripts`、`npm run build`。
-3. `node scripts/publish.mjs`：按 `@pipi/llm → @pipi/tui → @pipi/agent → @pipi/harness` 顺序发布四个公开包，跳过已发布版本；使用 OIDC trusted publishing 与 provenance。
+3. `node scripts/publish.mjs`：按 `@aer/llm → @aer/tui → @aer/agent → @aer/harness` 顺序发布四个公开包，跳过已发布版本；使用 OIDC trusted publishing 与 provenance。
 4. 权限为 `contents: read` + `id-token: write`，environment 为 `npm-publish`。
 
 首次发布前需要人工发布一次并配置 trusted publisher，详见 `docs/RELEASE.md` 0.3。
@@ -126,7 +126,7 @@ cancel-in-progress: false
 
 ## 5. 未实现的工作流
 
-原项目还有一套社区治理 workflow，pipi 目前没有移植：
+原项目还有一套社区治理 workflow，aer 目前没有移植：
 
 - `pr-gate.yml`：自动关闭未批准贡献者的 PR。
 - `issue-gate.yml`：自动关闭未批准贡献者的 issue，并打 `untriaged` 标签。

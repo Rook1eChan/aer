@@ -1,6 +1,6 @@
-import type { AgentMessage } from "@pipi/agent";
-import type { Usage } from "@pipi/llm";
-import { getUsageTokens } from "@pipi/llm";
+import type { AgentMessage } from "@aer/agent";
+import type { Usage } from "@aer/llm";
+import { getUsageTokens } from "@aer/llm";
 import { entryToContextMessages } from "../session/context.ts";
 import type { SessionEntry } from "../session/types.ts";
 import type { CompactionSettings, ContextUsageEstimate } from "./types.ts";

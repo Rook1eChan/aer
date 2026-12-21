@@ -7,7 +7,7 @@ import { FileCredentialStore } from "../src/auth/file-credential-store.ts";
 const paths: string[] = [];
 
 async function makeStore(): Promise<{ store: FileCredentialStore; path: string; dir: string }> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-auth-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-auth-"));
 	paths.push(dir);
 	const path = join(dir, "auth.json");
 	return { store: new FileCredentialStore(path), path, dir };

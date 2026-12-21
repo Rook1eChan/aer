@@ -25,7 +25,7 @@ import {
 	type ProviderHeaders,
 	type SimpleStreamOptions,
 	type StreamOptions,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { getAgentDir } from "../config.ts";
 import { operationSignal, raceWithAbortSignal } from "../utils/abort.ts";
 import { resolvePath } from "../utils/paths.ts";
@@ -58,7 +58,7 @@ interface ModelRuntimeSnapshot {
 }
 
 export interface CreateModelRuntimeOptions {
-	/** agent 配置目录；默认 `~/.pipi/agent`。 */
+	/** agent 配置目录；默认 `~/.aer/agent`。 */
 	agentDir?: string;
 	/** credential 存储；默认 `agentDir/auth.json`。 */
 	credentials?: CredentialStore;
@@ -155,7 +155,7 @@ export class ModelRuntime {
 	private readonly compositionErrors = new Map<string, string>();
 	/** `models.json` 路径；`undefined` 表示不读取文件。 */
 	private readonly modelsJsonPath: string | undefined;
-	/** 是否允许访问远程目录；由 `PIPI_OFFLINE` 与 `allowModelNetwork` 共同决定。 */
+	/** 是否允许访问远程目录；由 `AER_OFFLINE` 与 `allowModelNetwork` 共同决定。 */
 	private readonly modelNetworkEnabled: boolean;
 	/** 最近一次加载的 `models.json` 快照。 */
 	private modelsJson: ModelJson;
@@ -201,7 +201,7 @@ export class ModelRuntime {
 	 * `agentDir/models-store.json`（内置）
 	 * 随后刷新一次目录与可用性；`refreshOnCreate: false`
 	 * 可以跳过刷新，只保留静态模型。
-	 * 联网刷新需要同时满足 `allowModelNetwork` 为 true 且未设置 `PIPI_OFFLINE`。
+	 * 联网刷新需要同时满足 `allowModelNetwork` 为 true 且未设置 `AER_OFFLINE`。
 	 */
 	static async create(options: CreateModelRuntimeOptions = {}): Promise<ModelRuntime> {
 		// 1. 解析文件位置
@@ -229,8 +229,8 @@ export class ModelRuntime {
 			modelsJsonPath,
 			modelsStore, // models-store.json
 			wrappedProviders,
-			// PIPI_OFFLINE 一旦设置，创建期和后续刷新都不再访问网络目录。
-			process.env.PIPI_OFFLINE === undefined,
+			// AER_OFFLINE 一旦设置，创建期和后续刷新都不再访问网络目录。
+			process.env.AER_OFFLINE === undefined,
 		);
 
 		// 4. 创建期刷新。联网要求 allowModelNetwork 显式为 true，且运行时未处于离线状态。

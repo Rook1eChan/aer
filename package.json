@@ -1,5 +1,5 @@
 {
-	"name": "pipi-monorepo",
+	"name": "aer-monorepo",
 	"version": "0.0.0",
 	"description": "Terminal coding agent inspired by pi",
 	"private": true,
@@ -11,11 +11,11 @@
 		"node": ">=22.19.0"
 	},
 	"scripts": {
-		"build": "npm run build -w @pipi/tui && npm run build -w @pipi/llm && npm run build -w @pipi/agent && npm run build -w @pipi/harness",
+		"build": "npm run build -w @aer/tui && npm run build -w @aer/llm && npm run build -w @aer/agent && npm run build -w @aer/harness",
 		"test": "npm run test --workspaces --if-present",
 		"check": "biome check --error-on-warnings . && npm run check:pinned-deps && npm run check:runtime-deps && npm run check:ts-imports && npm run check:entry-graphs && npm run check:shrinkwrap && tsc --noEmit",
 		"clean": "npm run clean --workspaces --if-present",
-		"build:offline": "npm run build -w @pipi/tui && npm run build:offline -w @pipi/llm && npm run build -w @pipi/agent && npm run build -w @pipi/harness",
+		"build:offline": "npm run build -w @aer/tui && npm run build:offline -w @aer/llm && npm run build -w @aer/agent && npm run build -w @aer/harness",
 		"check:package-install": "node scripts/coding-agent-consumer.mjs",
 		"pack:release": "node scripts/pack-release.mjs",
 		"prepublishOnly": "npm run clean && npm run build && npm run shrinkwrap:harness",
@@ -25,19 +25,19 @@
 		"release:patch": "node scripts/release.mjs patch",
 		"release:minor": "node scripts/release.mjs minor",
 		"release:major": "node scripts/release.mjs major",
-		"shrinkwrap:harness": "npm run shrinkwrap -w @pipi/harness",
+		"shrinkwrap:harness": "npm run shrinkwrap -w @aer/harness",
 		"version:patch": "npm version patch --workspaces --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
 		"version:minor": "npm version minor --workspaces --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
 		"version:major": "npm version major --workspaces --no-git-tag-version --no-workspaces-update && node scripts/sync-versions.js && npm install --package-lock-only --ignore-scripts",
 		"version:set": "npm version --workspaces --no-workspaces-update",
-		"generate:models": "npm run generate:models -w @pipi/llm",
-		"check:model-data": "npm run check:model-data -w @pipi/llm",
+		"generate:models": "npm run generate:models -w @aer/llm",
+		"check:model-data": "npm run check:model-data -w @aer/llm",
 		"check:entry-graphs": "node scripts/check-entry-graphs.mjs",
 		"check:pinned-deps": "node scripts/check-pinned-deps.mjs",
 		"check:runtime-deps": "node scripts/check-runtime-deps.mjs",
 		"check:shrinkwrap": "node packages/harness/scripts/generate-shrinkwrap.mjs --check",
 		"check:ts-imports": "node scripts/check-ts-relative-imports.mjs",
-		"eval": "npm run eval -w @pipi/eval --"
+		"eval": "npm run eval -w @aer/eval --"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "2.3.5",

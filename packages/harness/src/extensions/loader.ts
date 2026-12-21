@@ -6,10 +6,10 @@
 
 import * as fs from "node:fs";
 import * as path from "node:path";
-import * as _bundledPiAgent from "@pipi/agent";
-import * as _bundledPiLlm from "@pipi/llm";
-import type { KeyId } from "@pipi/tui";
-import * as _bundledPiTui from "@pipi/tui";
+import * as _bundledPiAgent from "@aer/agent";
+import * as _bundledPiLlm from "@aer/llm";
+import type { KeyId } from "@aer/tui";
+import * as _bundledPiTui from "@aer/tui";
 import { createJiti } from "jiti/static";
 import * as _bundledTypebox from "typebox";
 import * as _bundledTypeboxCompile from "typebox/compile";
@@ -42,9 +42,9 @@ const VIRTUAL_MODULES: Record<string, unknown> = {
 	"@sinclair/typebox": _bundledTypebox,
 	"@sinclair/typebox/compile": _bundledTypeboxCompile,
 	"@sinclair/typebox/value": _bundledTypeboxValue,
-	"@pipi/agent": _bundledPiAgent,
-	"@pipi/llm": _bundledPiLlm,
-	"@pipi/tui": _bundledPiTui,
+	"@aer/agent": _bundledPiAgent,
+	"@aer/llm": _bundledPiLlm,
+	"@aer/tui": _bundledPiTui,
 };
 
 type HandlerFn = (...args: unknown[]) => Promise<unknown>;
@@ -525,7 +525,7 @@ function isExtensionFile(name: string): boolean {
 	return name.endsWith(".ts") || name.endsWith(".js");
 }
 
-/** 解析目录入口：先看 package.json 的 pipi 清单，再看 index.ts/js。 */
+/** 解析目录入口：先看 package.json 的 aer 清单，再看 index.ts/js。 */
 function resolveExtensionEntries(dir: string): string[] | null {
 	const packageJsonPath = path.join(dir, "package.json");
 	if (fs.existsSync(packageJsonPath)) {
@@ -575,7 +575,7 @@ function discoverExtensionsInDir(dir: string): string[] {
 /**
  * 从标准位置发现并装载扩展。
  *
- * 顺序：项目 `.pipi/extensions`、用户 `agent/extensions`、显式配置路径。
+ * 顺序：项目 `.aer/extensions`、用户 `agent/extensions`、显式配置路径。
  */
 export async function discoverAndLoadExtensions(
 	configuredPaths: string[],

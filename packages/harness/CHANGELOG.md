@@ -4,14 +4,14 @@
 
 ### Breaking Changes
 
-- bash 注入的环境变量从 `PI_*` 改名为 `PIPI_*`：`PIPI_SESSION_ID`、`PIPI_SESSION_FILE`、`PIPI_PROVIDER`、`PIPI_MODEL`、`PIPI_REASONING_LEVEL`；二进制下载的离线开关改为 `PIPI_OFFLINE`。
-- 扩展清单字段从 `pi.extensions` 改为 `pipi.extensions`。
+- bash 注入的环境变量从 `PI_*` 改名为 `AER_*`：`AER_SESSION_ID`、`AER_SESSION_FILE`、`AER_PROVIDER`、`AER_MODEL`、`AER_REASONING_LEVEL`；二进制下载的离线开关改为 `AER_OFFLINE`。
+- 扩展清单字段从 `pi.extensions` 改为 `aer.extensions`。
 - 资源作用域 `user` 改名为 `agent`，`ResourceEntries` 的 `user` 字段同步改为 `agent`。
 
 ### Added
 
-- 交互模式启动时在 transcript 顶部显示 `pipi` 版本、快捷键提示和已加载资源（Context/Extensions/Skills/Prompts）；`Ctrl+O` 展开完整帮助。
-- 终端标题设置为 `pipi - <cwd>` 或 `pipi - <名称> - <cwd>`，随会话切换和 `/name` 更新。
+- 交互模式启动时在 transcript 顶部显示 `aer` 版本、快捷键提示和已加载资源（Context/Extensions/Skills/Prompts）；`Ctrl+O` 展开完整帮助。
+- 终端标题设置为 `aer - <cwd>` 或 `aer - <名称> - <cwd>`，随会话切换和 `/name` 更新。
 - fullscreen 向上滚动时显示 `Jump to latest message` 指示，按 End 回到最新消息。
 - 交互模式新增斜杠命令：`/settings`、`/scoped-models`、`/import`、`/fork`、`/clone`、`/trust`、`/login`、`/logout`；`/session` 改为展示会话信息与统计。
 - 斜杠补全支持 `/model`、`/thinking`、`/login` 的参数补全，并注册启用的 skill 命令（`/skill:<name>`）；prompt template 与 skill 命令可直接执行。
@@ -19,9 +19,9 @@
 - 新增剪贴板文本工具与外部编辑器辅助模块。
 - 新增 esbuild bundle：`dist/bundle/cli.js` 与 `dist/bundle/rpc-entry.js`。
 - 新增 `rpc-entry.ts` 与 bundle/资源复制/ shrinkwrap 脚本。
-- `@pipi/harness` 增加发布字段、`files`、`prepublishOnly` 与 `npm-shrinkwrap.json`；`llm`、`tui`、`agent` 同步补齐发布元数据。
+- `@aer/harness` 增加发布字段、`files`、`prepublishOnly` 与 `npm-shrinkwrap.json`；`llm`、`tui`、`agent` 同步补齐发布元数据。
 - 四个公开包补齐 `license: MIT`、`engines.node` 与 `keywords` 发布元数据，仓库新增 MIT `LICENSE`。
-- 初始化 `@pipi/harness` 包骨架，声明对 `@pipi/llm`、`@pipi/agent`、`@pipi/tui` 的依赖。
+- 初始化 `@aer/harness` 包骨架，声明对 `@aer/llm`、`@aer/agent`、`@aer/tui` 的依赖。
 - 新增工具输出截断：`truncateKeepHead`、`truncateKeepTail`、`truncateLine`，行数与字节数双上限，按 UTF-8 边界裁剪。
 - 新增 `OutputAccumulator`：流式累积输出、只保留尾部、超限时把完整内容写入临时文件。
 - 新增 `read` 工具：文本分段读取、截断与续读提示、图片读取；配套路径解析与 `ToolDefinition` 包装。
@@ -56,7 +56,7 @@
 - 新增 `SettingsManager`：agent/project 两层 settings、深合并、字段级写回与写队列，使用 `proper-lockfile@4.1.2`。
 - 新增 settings getter/setter、配置诊断与 `toResourceSettings` 快照转换。
 - 新增 `ProjectTrustStore`、需信任资源检测与 `resolveProjectTrusted` 信任判定。
-- 新增完整 CLI `parseArgs`、`resolveStartup` 启动编排，以及 `PIPI_CODING_AGENT_DIR` / `PIPI_CODING_AGENT_SESSION_DIR` 路径覆盖。
+- 新增完整 CLI `parseArgs`、`resolveStartup` 启动编排，以及 `AER_CODING_AGENT_DIR` / `AER_CODING_AGENT_SESSION_DIR` 路径覆盖。
 - 新增 `AgentSession`：输入与队列、事件转发、会话落盘、模型与思考切换、工具白名单、系统提示重建、压缩、自动重试、树导航、统计与 JSONL 导出。
 - 新增 `AgentSessionRuntime`：new / switch / fork / import、切换前宿主事件、按会话头 `projectDir` 重建服务、持久化模式与会话目录保留、rebind 回调。
 - 新增 `createAgentSession`：模型恢复认证校验与 fallback 提示、初始 model/thinking 条目、provider retry 与队列模式注入、工具白名单与 `noTools` 模式。
@@ -86,7 +86,7 @@
 - 新增应用键位、footer 数据源、dark/light 主题与主题控制器。
 - 新增 `@file` 文件与图片附件处理。
 - `runCli` 接入交互模式与 `--tui-mode`。
-- 新增 CLI 入口 `src/cli.ts` 与 `bin.pipi`。
+- 新增 CLI 入口 `src/cli.ts` 与 `bin.aer`。
 - 新增 `--help`、`--version`、`--list-models` 元命令及格式化工具。
 - print 与 JSON 模式支持 `@file` 文本与图片附件；RPC 明确拒绝 `@file`。
 - 交互模式支持初始消息图片附件。
@@ -104,7 +104,7 @@
 - 技能与模板按 resolver 给出的路径装载，loader 不再自己扫描默认目录。
 - 项目级资源优先于用户级，重名时项目资源胜出。
 - 技能索引格式化从 `prompt/system-prompt.ts` 移回 `resources/skills.ts`。
-- 图像处理模块移到 `src/utils/images/`；配置根改为 `~/.pipi/agent`。
+- 图像处理模块移到 `src/utils/images/`；配置根改为 `~/.aer/agent`。
 - 系统提示暂不写 pi 文档路径段（D-079），等文档体系建立后补回。
 
 ### Fixed

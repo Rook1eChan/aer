@@ -1,10 +1,10 @@
-# pipi
+# aer
 
 A terminal coding agent for reading, editing, and running code.
 
-pipi runs in your terminal, streams model responses, executes tools, and keeps session history you can resume, branch, or compact. It provides an interactive TUI as well as print, JSON, and RPC modes.
+aer runs in your terminal, streams model responses, executes tools, and keeps session history you can resume, branch, or compact. It provides an interactive TUI as well as print, JSON, and RPC modes.
 
-pipi is inspired by pi. It started as an independent, from-scratch implementation using pi 0.85 as a reference, and is now maintained as its own coding agent.
+aer is inspired by pi. It started as an independent, from-scratch implementation using pi 0.85 as a reference, and is now maintained as its own coding agent.
 
 ## Features
 
@@ -22,23 +22,23 @@ Node.js >= 22.19.0.
 ## Install with npm
 
 ```bash
-npm install -g @pipi/harness
-pipi
+npm install -g @aer/harness
+aer
 ```
 
 ## Install on Linux
 
 ```bash
-curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh
 ```
 
-`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、检测已有 pipi 安装、创建启动器并配置 PATH。
+`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、检测已有 aer 安装、创建启动器并配置 PATH。
 
-安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/pipi`，启动器默认位于 `~/.local/bin/pipi`。安装指定版本或重装：
+安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer`，启动器默认位于 `~/.local/bin/aer`。安装指定版本或重装：
 
 ```bash
-curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh -s -- 0.1.0
-curl -fsSL https://github.com/Rook1eChan/pipi/releases/latest/download/install.sh | sh -s -- --force
+curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh -s -- 0.1.0
+curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh -s -- --force
 ```
 
 ## Build and run
@@ -52,18 +52,18 @@ node packages/harness/dist/bundle/cli.js
 To run it as a global command:
 
 ```bash
-npm link -w @pipi/harness
-pipi
+npm link -w @aer/harness
+aer
 ```
 
 ## Usage
 
 ```bash
-pipi                                      # interactive mode
-pipi -p "explain this repository"         # one-shot prompt
-pipi --model deepseek/deepseek-v4-flash   # choose a model
-pipi --session <path>                     # open an existing session
-pipi --list-models                        # show available models
+aer                                      # interactive mode
+aer -p "explain this repository"         # one-shot prompt
+aer --model deepseek/deepseek-v4-flash   # choose a model
+aer --session <path>                     # open an existing session
+aer --list-models                        # show available models
 ```
 
 Configure provider credentials with `/login` in interactive mode, or through the provider's environment variables.

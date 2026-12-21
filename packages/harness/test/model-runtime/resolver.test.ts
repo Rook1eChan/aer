@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Model } from "@pipi/llm";
+import type { Model } from "@aer/llm";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	findInitialModel,
@@ -14,7 +14,7 @@ import { model } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-model-resolver-"): Promise<string> {
+async function tempDir(prefix = "aer-model-resolver-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

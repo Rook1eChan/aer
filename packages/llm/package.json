@@ -1,5 +1,5 @@
 {
-	"name": "@pipi/llm",
+	"name": "@aer/llm",
 	"version": "0.0.0",
 	"license": "MIT",
 	"engines": {
@@ -35,10 +35,10 @@
 		"partial-json": "0.1.7",
 		"typebox": "1.3.7"
 	},
-	"description": "Model providers, streaming types and API adapters for pipi",
+	"description": "Model providers, streaming types and API adapters for aer",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/Rook1eChan/pipi.git",
+		"url": "git+https://github.com/Rook1eChan/aer.git",
 		"directory": "packages/llm"
 	},
 	"files": [

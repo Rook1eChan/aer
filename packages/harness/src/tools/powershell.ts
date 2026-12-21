@@ -1,4 +1,4 @@
-import type { AgentTool } from "@pipi/agent";
+import type { AgentTool } from "@aer/agent";
 import {
 	createShellToolDefinition,
 	type ShellToolDetails,
@@ -14,7 +14,7 @@ const powershellConfig = {
 	shellName: "PowerShell",
 	promptSnippet: "Execute PowerShell commands",
 	promptGuidelines: ["You can inspect PI_* environment variables for current model and session details."],
-	tempFilePrefix: "pipi-powershell",
+	tempFilePrefix: "aer-powershell",
 	resolveShellConfig: (shellPath?: string): ShellConfig => getPowerShellConfig(shellPath),
 };
 

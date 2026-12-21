@@ -12,7 +12,7 @@ import {
 	Text,
 	truncateToWidth,
 	visibleWidth,
-} from "@pipi/tui";
+} from "@aer/tui";
 import type { SessionInfo } from "../../../session/types.ts";
 import { canonicalizePath } from "../../../utils/paths.ts";
 import { theme } from "../theme/theme.ts";

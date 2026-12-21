@@ -12,7 +12,7 @@ import { assistantMessage, model, streamFrom } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
 
-async function tempDir(prefix = "pipi-rpc-mode-"): Promise<string> {
+async function tempDir(prefix = "aer-rpc-mode-"): Promise<string> {
 	const dir = await mkdtemp(join(tmpdir(), prefix));
 	dirs.push(dir);
 	return dir;

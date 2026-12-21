@@ -6,8 +6,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const artifactDirectory = process.env.PIPI_EVAL_ARTIFACT_DIR
-	? resolve(packageRoot, process.env.PIPI_EVAL_ARTIFACT_DIR)
+const artifactDirectory = process.env.AER_EVAL_ARTIFACT_DIR
+	? resolve(packageRoot, process.env.AER_EVAL_ARTIFACT_DIR)
 	: resolve(packageRoot, ".eval", `${new Date().toISOString().replaceAll(":", "-")}_${randomUUID()}`);
 const args = process.argv.slice(2);
 let provider;
@@ -50,10 +50,10 @@ if (hasCliModelSelection) {
 		process.exit(1);
 	}
 } else {
-	provider = process.env.PIPI_PROVIDER?.trim() || undefined;
-	model = process.env.PIPI_MODEL?.trim() || undefined;
+	provider = process.env.AER_PROVIDER?.trim() || undefined;
+	model = process.env.AER_MODEL?.trim() || undefined;
 	if (Boolean(provider) !== Boolean(model)) {
-		console.error("Default model selection requires both PIPI_PROVIDER and PIPI_MODEL.");
+		console.error("Default model selection requires both AER_PROVIDER and AER_MODEL.");
 		process.exit(1);
 	}
 }
@@ -67,15 +67,15 @@ console.error(`[eval] default-model=${provider && model ? `${provider}/${model}`
 console.error(`[eval] artifacts=${artifactDirectory}`);
 const childEnvironment = {
 	...process.env,
-	PIPI_EVAL_ARTIFACT_DIR: artifactDirectory,
-	PIPI_EVAL_JSON_OUTPUT: resolve(artifactDirectory, "results.json"),
+	AER_EVAL_ARTIFACT_DIR: artifactDirectory,
+	AER_EVAL_JSON_OUTPUT: resolve(artifactDirectory, "results.json"),
 };
 if (provider && model) {
-	childEnvironment.PIPI_PROVIDER = provider;
-	childEnvironment.PIPI_MODEL = model;
+	childEnvironment.AER_PROVIDER = provider;
+	childEnvironment.AER_MODEL = model;
 } else {
-	delete childEnvironment.PIPI_PROVIDER;
-	delete childEnvironment.PIPI_MODEL;
+	delete childEnvironment.AER_PROVIDER;
+	delete childEnvironment.AER_MODEL;
 }
 const result = spawnSync(
 	process.execPath,

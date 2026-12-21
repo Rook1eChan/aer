@@ -6,7 +6,7 @@ import {
 	type Model,
 	type ToolResultMessage,
 	type Usage,
-} from "@pipi/llm";
+} from "@aer/llm";
 import { describe, expect, it, vi } from "vitest";
 import { Agent, type AgentOptions, type StreamFn } from "../src/index.ts";
 

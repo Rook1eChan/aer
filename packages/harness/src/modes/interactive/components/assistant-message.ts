@@ -1,5 +1,5 @@
-import type { AssistantMessage } from "@pipi/llm";
-import { Container, Markdown, type MarkdownTheme, MouseRegion, Spacer, Text } from "@pipi/tui";
+import type { AssistantMessage } from "@aer/llm";
+import { Container, Markdown, type MarkdownTheme, MouseRegion, Spacer, Text } from "@aer/tui";
 import type { MarkdownTransformContext, MarkdownTransformer } from "../../../extensions/types.ts";
 import { getMarkdownTheme, theme } from "../theme/theme.ts";
 

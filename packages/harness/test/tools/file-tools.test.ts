@@ -10,7 +10,7 @@ import { createWriteTool } from "../../src/tools/write.ts";
 const dirs: string[] = [];
 
 async function tempDir(): Promise<string> {
-	const dir = await mkdtemp(join(tmpdir(), "pipi-tools-"));
+	const dir = await mkdtemp(join(tmpdir(), "aer-tools-"));
 	dirs.push(dir);
 	return dir;
 }

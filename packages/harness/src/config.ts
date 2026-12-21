@@ -3,26 +3,26 @@ import { join } from "node:path";
 import { normalizePath } from "./utils/paths.ts";
 
 /** 当前产品名；用于命令与提示。 */
-export const APP_NAME = "pipi";
+export const APP_NAME = "aer";
 
 /** 当前包版本；用于请求 User-Agent。 */
 export const VERSION = "0.0.0";
 
 /** 项目内配置目录名。 */
-export const PROJECT_CONFIG_DIR = ".pipi";
+export const PROJECT_CONFIG_DIR = ".aer";
 
-/** 用户配置根：`~/.pipi`。 */
+/** 用户配置根：`~/.aer`。 */
 export function getConfigRoot(): string {
 	return join(homedir(), PROJECT_CONFIG_DIR);
 }
 
 /** 覆盖 agent 目录的环境变量。 */
-export const ENV_AGENT_DIR = "PIPI_CODING_AGENT_DIR";
+export const ENV_AGENT_DIR = "AER_CODING_AGENT_DIR";
 
 /** 覆盖会话根目录的环境变量。 */
-export const ENV_SESSION_DIR = "PIPI_CODING_AGENT_SESSION_DIR";
+export const ENV_SESSION_DIR = "AER_CODING_AGENT_SESSION_DIR";
 
-/** 用户级资源目录：`~/.pipi/agent`；可用 `PIPI_CODING_AGENT_DIR` 覆盖。 */
+/** 用户级资源目录：`~/.aer/agent`；可用 `AER_CODING_AGENT_DIR` 覆盖。 */
 export function getAgentDir(): string {
 	const envDir = process.env[ENV_AGENT_DIR];
 	if (envDir) return normalizePath(envDir);
@@ -34,7 +34,7 @@ export function getDefaultAgentDir(): string {
 	return getAgentDir();
 }
 
-/** 会话目录根：`~/.pipi/agent/sessions`；可用 `PIPI_CODING_AGENT_SESSION_DIR` 覆盖。 */
+/** 会话目录根：`~/.aer/agent/sessions`；可用 `AER_CODING_AGENT_SESSION_DIR` 覆盖。 */
 export function getSessionsRoot(): string {
 	const envDir = process.env[ENV_SESSION_DIR];
 	if (envDir) return normalizePath(envDir);

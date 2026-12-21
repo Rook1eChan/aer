@@ -1,5 +1,5 @@
 {
-	"name": "@pipi/harness",
+	"name": "@aer/harness",
 	"version": "0.0.0",
 	"license": "MIT",
 	"engines": {
@@ -36,9 +36,9 @@
 		"shrinkwrap": "node scripts/generate-shrinkwrap.mjs"
 	},
 	"dependencies": {
-		"@pipi/agent": "^0.0.0",
-		"@pipi/llm": "^0.0.0",
-		"@pipi/tui": "^0.0.0",
+		"@aer/agent": "^0.0.0",
+		"@aer/llm": "^0.0.0",
+		"@aer/tui": "^0.0.0",
 		"@silvia-odwyer/photon-node": "0.3.4",
 		"chalk": "5.6.2",
 		"ignore": "7.0.5",
@@ -53,12 +53,12 @@
 		"@types/semver": "7.7.1"
 	},
 	"bin": {
-		"pipi": "./dist/bundle/cli.js"
+		"aer": "./dist/bundle/cli.js"
 	},
-	"description": "Coding agent harness, CLI, sessions and interactive mode for pipi",
+	"description": "Coding agent harness, CLI, sessions and interactive mode for aer",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/Rook1eChan/pipi.git",
+		"url": "git+https://github.com/Rook1eChan/aer.git",
 		"directory": "packages/harness"
 	},
 	"files": [

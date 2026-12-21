@@ -1,7 +1,7 @@
-import type { Api, Model, ModelsStoreEntry, Provider } from "@pipi/llm";
+import type { Api, Model, ModelsStoreEntry, Provider } from "@aer/llm";
 import { VERSION } from "../config.ts";
 import { fetchWithRetry } from "../utils/management-http.ts";
-import { getPipiUserAgent } from "../utils/pi-user-agent.ts";
+import { getAerUserAgent } from "../utils/pi-user-agent.ts";
 
 const DEFAULT_CATALOG_BASE_URL = "https://pi.dev";
 const REMOTE_CATALOG_ATTEMPT_TIMEOUT_MS = 4_000;
@@ -82,7 +82,7 @@ export function withRemoteCatalog(
 				{
 					headers: {
 						accept: "application/json",
-						"User-Agent": getPipiUserAgent(VERSION),
+						"User-Agent": getAerUserAgent(VERSION),
 						...(validator ? { "if-none-match": validator } : {}),
 					},
 					signal: context.signal,

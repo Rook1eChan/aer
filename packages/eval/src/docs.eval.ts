@@ -9,7 +9,7 @@ const docsHarness = createPiCodingAgentHarness({
 	tools: ["read", "grep", "find", "ls"],
 });
 
-describeEval("Pipi documentation examples", { harness: docsHarness }, (it) => {
+describeEval("Aer documentation examples", { harness: docsHarness }, (it) => {
 	it("answers a question from the release documentation", { timeout: 180_000 }, async ({ run }) => {
 		const result = await run(`Read ${resolve(repositoryRoot, "docs/lecture/24-build-release-evals.md")}.
 

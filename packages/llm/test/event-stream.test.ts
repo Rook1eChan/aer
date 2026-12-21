@@ -1,4 +1,4 @@
-import type { AssistantMessage } from "@pipi/llm";
+import type { AssistantMessage } from "@aer/llm";
 import { describe, expect, it } from "vitest";
 import { AssistantMessageEventStream, EventStream } from "../src/utils/event-stream.ts";
 

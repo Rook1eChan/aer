@@ -1,4 +1,4 @@
-import { Box, Container, Markdown, type MarkdownTheme } from "@pipi/tui";
+import { Box, Container, Markdown, type MarkdownTheme } from "@aer/tui";
 import type { MarkdownTransformContext, MarkdownTransformer } from "../../../extensions/types.ts";
 import { getMarkdownTheme, theme } from "../theme/theme.ts";
 

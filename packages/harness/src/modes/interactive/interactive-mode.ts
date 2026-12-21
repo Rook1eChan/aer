@@ -4,7 +4,7 @@
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { getSupportedThinkingLevels, type ImageContent, type Model } from "@pipi/llm";
+import { getSupportedThinkingLevels, type ImageContent, type Model } from "@aer/llm";
 import {
 	Box,
 	CombinedAutocompleteProvider,
@@ -25,7 +25,7 @@ import {
 	type TUI,
 	TuiAltScreen,
 	TuiMainScreen,
-} from "@pipi/tui";
+} from "@aer/tui";
 import type { AgentSessionEvent } from "../../agent-session/events.ts";
 import type { ExtensionHost } from "../../agent-session/extension-host.ts";
 import type { AgentSessionRuntime } from "../../agent-session/runtime.ts";
@@ -1281,7 +1281,7 @@ export class InteractiveMode {
 					store.setMany(selection.updates);
 					this.closeSelector();
 					this.showStatus(
-						`Saved trust decision: ${selection.trusted ? "trusted" : "untrusted"}. Restart pipi for this to take effect.`,
+						`Saved trust decision: ${selection.trusted ? "trusted" : "untrusted"}. Restart aer for this to take effect.`,
 					);
 				} catch (error) {
 					this.closeSelector();

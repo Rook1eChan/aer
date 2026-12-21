@@ -22,7 +22,7 @@ export interface ResolveProjectTrustedOptions {
 }
 
 function formatProjectTrustPrompt(projectDir: string): string {
-	return `Trust project folder?\n${projectDir}\n\nThis allows pipi to load ${PROJECT_CONFIG_DIR} settings and resources, install missing project packages, and execute project extensions.`;
+	return `Trust project folder?\n${projectDir}\n\nThis allows aer to load ${PROJECT_CONFIG_DIR} settings and resources, install missing project packages, and execute project extensions.`;
 }
 
 /**
