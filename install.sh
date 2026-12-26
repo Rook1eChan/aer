@@ -11,12 +11,14 @@ AER_BIN_DIR="${AER_BIN_DIR:-}"
 AER_NODE_VERSION="${AER_NODE_VERSION:-}"
 AER_GITHUB_API="${AER_GITHUB_API:-https://api.github.com}"
 AER_NODE_DIST_BASE="${AER_NODE_DIST_BASE:-}"
-AER_RELEASE_BASE="${AER_RELEASE_BASE:-}"
+AER_RELEASE_MIRRORS="${AER_RELEASE_MIRRORS:-}"
 
 TOTAL_STEPS=7
 STEP_NUMBER=0
 STEP_LABEL=""
 SPINNER_PID=""
+DOWNLOAD_PID=""
+DOWNLOAD_ERROR=""
 TMP_DIR=""
 AER_ARCH=""
 AER_TAG=""
@@ -52,12 +54,12 @@ print_logo() {
 	printf '%s' "$CYAN"
 	cat <<'LOGO'
 
-  ██████╗ ██╗██████╗ ██╗
-  ██╔══██╗██║██╔══██╗██║
-  ██████╔╝██║██████╔╝██║
-  ██╔═══╝ ██║██╔═══╝ ██║
-  ██║     ██║██║     ██║
-  ╚═╝     ╚═╝╚═╝     ╚═╝
+   █████╗  ███████╗ ██████╗
+  ██╔══██╗ ██╔════╝ ██╔══██╗
+  ███████║ █████╗   ██████╔╝
+  ██╔══██║ ██╔══╝   ██╔══██╗
+  ██║  ██║ ███████╗ ██║  ██║
+  ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝
 
 LOGO
 	printf '%s' "$RESET"
@@ -90,7 +92,7 @@ Environment:
   AER_BIN_DIR             directory for the aer launcher (default: first user bin directory on PATH, else ~/.local/bin)
   AER_NODE_VERSION        Node.js version to install when needed (default: latest Node.js 22.x)
   AER_NODE_DIST_BASE      override the Node.js distribution base URL
-  AER_RELEASE_BASE        override the GitHub Release asset base URL
+  AER_RELEASE_MIRRORS     space-separated mirror prefixes (default: https://gh-proxy.com)
   AER_GITHUB_REPO         GitHub repository (default: Rook1eChan/aer)
   AER_GITHUB_API          GitHub API base URL (default: https://api.github.com)
   AER_FORCE=1             Same as --force
@@ -131,6 +133,11 @@ stop_spinner() {
 
 cleanup() {
 	stop_spinner
+	if [ -n "${DOWNLOAD_PID:-}" ]; then
+		kill "$DOWNLOAD_PID" 2>/dev/null || true
+		wait "$DOWNLOAD_PID" 2>/dev/null || true
+		DOWNLOAD_PID=""
+	fi
 	if [ -n "${TMP_DIR:-}" ] && [ -d "$TMP_DIR" ]; then
 		rm -rf "$TMP_DIR"
 	fi
@@ -175,6 +182,18 @@ run_step() {
 		printf '[%d/%d] %s\n' "$STEP_NUMBER" "$TOTAL_STEPS" "$STEP_LABEL"
 		"$@"
 	fi
+}
+
+run_live_step() {
+	STEP_LABEL="$1"
+	shift
+	STEP_NUMBER=$((STEP_NUMBER + 1))
+	if [ "$INTERACTIVE" = 1 ]; then
+		printf '\r\033[K%s[%d/%d]%s %s\n' "$BOLD" "$STEP_NUMBER" "$TOTAL_STEPS" "$RESET" "$STEP_LABEL"
+	else
+		printf '[%d/%d] %s\n' "$STEP_NUMBER" "$TOTAL_STEPS" "$STEP_LABEL"
+	fi
+	"$@"
 }
 
 absolutize_path() {
@@ -255,6 +274,10 @@ check_required_commands() {
 	command -v readlink >/dev/null 2>&1 || error "readlink is required"
 	command -v awk >/dev/null 2>&1 || error "awk is required"
 	command -v sed >/dev/null 2>&1 || error "sed is required"
+	command -v sort >/dev/null 2>&1 || error "sort is required"
+	command -v od >/dev/null 2>&1 || error "od is required"
+	command -v wc >/dev/null 2>&1 || error "wc is required"
+	command -v date >/dev/null 2>&1 || error "date is required"
 	if ! command -v sha256sum >/dev/null 2>&1 && ! command -v shasum >/dev/null 2>&1; then
 		error "sha256sum or shasum is required"
 	fi
@@ -310,9 +333,6 @@ resolve_release_version() {
 		error "Invalid aer version: $release_raw"
 	fi
 	AER_TAG="v$AER_VERSION"
-	if [ -z "$AER_RELEASE_BASE" ]; then
-		AER_RELEASE_BASE="https://github.com/$AER_GITHUB_REPO/releases/download/$AER_TAG"
-	fi
 	ARCHIVE_NAME="aer-$AER_VERSION.tar.gz"
 }
 
@@ -456,13 +476,211 @@ prepare_node() {
 	NODE_SOURCE_VERSION=$("$AER_MANAGED_NODE_BIN/node" --version)
 }
 
+format_bytes() {
+	awk -v bytes="${1:-0}" 'BEGIN {
+		bytes = bytes + 0
+		if (bytes < 0) bytes = 0
+		if (bytes >= 1073741824) printf "%.2f GB", bytes / 1073741824
+		else if (bytes >= 1048576) printf "%.1f MB", bytes / 1048576
+		else if (bytes >= 1024) printf "%.1f KB", bytes / 1024
+		else printf "%.0f B", bytes
+	}'
+}
+
+now_ms() {
+	now_value=$(date +%s%3N 2>/dev/null || true)
+	case "$now_value" in
+		''|*[!0-9]*)
+			now_value=$(date +%s)
+			now_value=$((now_value * 1000))
+			;;
+	esac
+	printf '%s' "$now_value"
+}
+
+file_size() {
+	if [ -f "$1" ]; then
+		wc -c <"$1" | tr -d ' '
+	else
+		printf '0'
+	fi
+}
+
+probe_release_candidate() {
+	probe_index="$1"
+	probe_url="$2"
+	probe_body="$TMP_DIR/release/probe-$probe_index.body"
+	probe_result="$TMP_DIR/release/probe-$probe_index.result"
+	probe_meta=$(curl -sS -L --connect-timeout 5 --max-time 6 --range 0-524287 \
+		-H "User-Agent: aer-install.sh" \
+		-o "$probe_body" -w '%{http_code} %{speed_download}' "$probe_url" 2>/dev/null || true)
+	probe_code=$(printf '%s\n' "$probe_meta" | awk 'NR == 1 { print $1 }')
+	probe_speed=$(printf '%s\n' "$probe_meta" | awk 'NR == 1 { print $2 }')
+	probe_magic=$(od -An -tx1 -N2 "$probe_body" 2>/dev/null | tr -d ' \n')
+	if { [ "$probe_code" = "200" ] || [ "$probe_code" = "206" ]; } && [ "$probe_magic" = "1f8b" ]; then
+		awk -v speed="${probe_speed:-0}" 'BEGIN {
+			if (speed + 0 > 0) printf "%.0f\n", speed + 0
+			else print 0
+		}' >"$probe_result"
+	else
+		printf '0\n' >"$probe_result"
+	fi
+	rm -f "$probe_body"
+}
+
+download_with_progress() {
+	dl_url="$1"
+	dl_output="$2"
+	dl_label="$3"
+	DOWNLOAD_ERROR=""
+	dl_total=$(curl -sS -I -L --connect-timeout 15 --max-time 20 \
+		-H "User-Agent: aer-install.sh" "$dl_url" 2>/dev/null \
+		| tr -d '\r' \
+		| awk 'BEGIN { IGNORECASE = 1 } /^content-length:[[:space:]]*[0-9]+/ { size = $2 } END { if (size != "") print size + 0 }')
+	case "$dl_total" in
+		''|*[!0-9]*) dl_total=0 ;;
+	esac
+	dl_error="$TMP_DIR/download.err"
+	dl_temp="${dl_output}.part.$$"
+	rm -f "$dl_temp" "$dl_error"
+	if [ "$INTERACTIVE" != 1 ]; then
+		printf '  Downloading %s...\n' "$dl_label"
+	fi
+	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
+		-H "User-Agent: aer-install.sh" "$dl_url" -o "$dl_temp" 2>"$dl_error" &
+	DOWNLOAD_PID=$!
+	dl_start=$(now_ms)
+	dl_last_time=$dl_start
+	dl_last_size=0
+	dl_rate=0
+	while kill -0 "$DOWNLOAD_PID" 2>/dev/null; do
+		dl_size=$(file_size "$dl_temp")
+		dl_now=$(now_ms)
+		dl_elapsed=$((dl_now - dl_last_time))
+		if [ "$dl_elapsed" -ge 200 ]; then
+			dl_delta=$((dl_size - dl_last_size))
+			dl_rate=$(awk -v bytes="$dl_delta" -v ms="$dl_elapsed" 'BEGIN {
+				if (bytes < 0) bytes = 0
+				if (ms > 0) printf "%.0f", bytes * 1000 / ms
+				else print 0
+			}')
+			dl_last_size=$dl_size
+			dl_last_time=$dl_now
+		fi
+		if [ "$INTERACTIVE" = 1 ]; then
+			if [ "$dl_total" -gt 0 ]; then
+				printf '\r\033[K  %s  %s / %s  %s/s' "$dl_label" "$(format_bytes "$dl_size")" "$(format_bytes "$dl_total")" "$(format_bytes "$dl_rate")"
+			else
+				printf '\r\033[K  %s  %s  %s/s' "$dl_label" "$(format_bytes "$dl_size")" "$(format_bytes "$dl_rate")"
+			fi
+		fi
+		sleep 0.2
+	done
+	dl_status=0
+	if wait "$DOWNLOAD_PID"; then
+		dl_status=0
+	else
+		dl_status=$?
+	fi
+	DOWNLOAD_PID=""
+	dl_size=$(file_size "$dl_temp")
+	if [ "$dl_status" -ne 0 ] || [ "$dl_size" -le 0 ]; then
+		if [ -s "$dl_error" ]; then
+			DOWNLOAD_ERROR=$(awk 'NF { line = $0 } END { print line }' "$dl_error")
+		else
+			DOWNLOAD_ERROR="exit code $dl_status"
+		fi
+		if [ "$INTERACTIVE" = 1 ]; then
+			printf '\n'
+		fi
+		rm -f "$dl_temp"
+		return 1
+	fi
+	dl_now=$(now_ms)
+	dl_elapsed=$((dl_now - dl_start))
+	dl_avg=$(awk -v bytes="$dl_size" -v ms="$dl_elapsed" 'BEGIN {
+		if (ms > 0) printf "%.0f", bytes * 1000 / ms
+		else print 0
+	}')
+	if [ "$INTERACTIVE" = 1 ]; then
+		if [ "$dl_total" -gt 0 ]; then
+			printf '\r\033[K  %s  %s / %s  %s/s\n' "$dl_label" "$(format_bytes "$dl_size")" "$(format_bytes "$dl_total")" "$(format_bytes "$dl_avg")"
+		else
+			printf '\r\033[K  %s  %s  %s/s\n' "$dl_label" "$(format_bytes "$dl_size")" "$(format_bytes "$dl_avg")"
+		fi
+	else
+		printf '  Downloaded %s (%s, avg %s/s)\n' "$dl_label" "$(format_bytes "$dl_size")" "$(format_bytes "$dl_avg")"
+	fi
+	mv -f "$dl_temp" "$dl_output"
+}
+
 download_release() {
 	release_tmp="$TMP_DIR/release"
 	mkdir -p "$release_tmp"
-	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
-		"$AER_RELEASE_BASE/$ARCHIVE_NAME" -o "$release_tmp/$ARCHIVE_NAME" || error "Failed to download $ARCHIVE_NAME"
-	curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
-		"$AER_RELEASE_BASE/SHA256SUMS" -o "$release_tmp/SHA256SUMS" || error "Failed to download SHA256SUMS"
+	origin_base="https://github.com/$AER_GITHUB_REPO/releases/download/$AER_TAG"
+	candidate_file="$release_tmp/candidates"
+	printf 'GitHub origin|%s\n' "$origin_base" >"$candidate_file"
+	mirrors="${AER_RELEASE_MIRRORS:-https://gh-proxy.com}"
+	for mirror_prefix in $mirrors; do
+		mirror_prefix="${mirror_prefix%/}"
+		[ -n "$mirror_prefix" ] || continue
+		mirror_label="${mirror_prefix#*://}"
+		printf '%s|%s/%s\n' "$mirror_label" "$mirror_prefix" "$origin_base" >>"$candidate_file"
+	done
+
+	if [ "$INTERACTIVE" = 1 ]; then
+		printf '  Testing download sources...\n'
+	fi
+	candidate_index=0
+	while IFS='|' read -r candidate_label candidate_base; do
+		[ -n "$candidate_label" ] || continue
+		candidate_index=$((candidate_index + 1))
+		probe_release_candidate "$candidate_index" "$candidate_base/$ARCHIVE_NAME" &
+	done <"$candidate_file"
+	wait
+
+	ranked_file="$release_tmp/ranked"
+	: >"$ranked_file"
+	candidate_index=0
+	while IFS='|' read -r candidate_label candidate_base; do
+		[ -n "$candidate_label" ] || continue
+		candidate_index=$((candidate_index + 1))
+		candidate_speed=$(awk 'NR == 1 { print $1 + 0 }' "$release_tmp/probe-$candidate_index.result" 2>/dev/null || true)
+		case "$candidate_speed" in
+			''|*[!0-9]*) candidate_speed=0 ;;
+		esac
+		printf '%s|%s|%s|%s\n' "$candidate_speed" "$candidate_index" "$candidate_label" "$candidate_base" >>"$ranked_file"
+		if [ "$INTERACTIVE" = 1 ]; then
+			if [ "$candidate_speed" -gt 0 ]; then
+				printf '    %-24s %s/s\n' "$candidate_label" "$(format_bytes "$candidate_speed")"
+			else
+				printf '    %-24s unavailable\n' "$candidate_label"
+			fi
+		fi
+	done <"$candidate_file"
+	sort_file="$release_tmp/ranked.sorted"
+	sort -t '|' -k1,1nr -k2,2n "$ranked_file" >"$sort_file"
+	selected_label=$(awk -F '|' 'NR == 1 { print $3 }' "$sort_file")
+	if [ "$INTERACTIVE" = 1 ]; then
+		printf '  Selected source: %s\n' "$selected_label"
+	else
+		printf '  Download source: %s\n' "$selected_label"
+	fi
+
+	while IFS='|' read -r candidate_speed candidate_index candidate_label candidate_base; do
+		[ -n "$candidate_label" ] || continue
+		if download_with_progress "$candidate_base/$ARCHIVE_NAME" "$release_tmp/$ARCHIVE_NAME" "$ARCHIVE_NAME"; then
+			if curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
+				-H "User-Agent: aer-install.sh" \
+				"$candidate_base/SHA256SUMS" -o "$release_tmp/SHA256SUMS" 2>/dev/null; then
+				return 0
+			fi
+			DOWNLOAD_ERROR="failed to download SHA256SUMS"
+			rm -f "$release_tmp/$ARCHIVE_NAME"
+		fi
+		warn "Download from $candidate_label failed${DOWNLOAD_ERROR:+: $DOWNLOAD_ERROR}; trying next source"
+	done <"$sort_file"
+	error "Failed to download $ARCHIVE_NAME from all release sources"
 }
 
 verify_release() {
@@ -789,7 +1007,7 @@ else
 	printf '  Node.js: %s (system)\n' "$NODE_SOURCE_VERSION"
 fi
 
-run_step "Download release archive" download_release
+run_live_step "Download release archive" download_release
 run_step "Verify SHA256 checksum" verify_release
 run_step "Install aer and run smoke test" install_release
 run_step "Configure launcher and PATH" finish_install

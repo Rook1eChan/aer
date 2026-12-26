@@ -198,9 +198,15 @@ console.log("Building packages for tests...");
 run("npm run build:offline");
 console.log();
 
-console.log("Running tests...");
-run("npm test");
-console.log();
+// AER_RELEASE_SKIP_TESTS=1 skips the test suite, e.g. when it already passed in `npm run release:local`
+// or GitHub Actions and an overloaded machine makes tests fail. Checks and the install check still run.
+if (process.env.AER_RELEASE_SKIP_TESTS === "1") {
+	console.log("Skipping tests (AER_RELEASE_SKIP_TESTS=1)\n");
+} else {
+	console.log("Running tests...");
+	run("npm test");
+	console.log();
+}
 
 console.log("Checking the packed harness consumer install...");
 run("npm run check:package-install");

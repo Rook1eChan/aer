@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `install.sh` 下载前自动测速 GitHub 原站与镜像站（默认 `https://gh-proxy.com`，可用 `AER_RELEASE_MIRRORS` 覆盖）并选择更快的源，失败时自动回退；交互终端下载过程动态显示已下载/总计和速率。
+
+### Changed
+
+- `install.sh` 与交互模式启动头部改为显示 AER ASCII 标志，交互头部保留版本号和启动提示。
+
 ## [0.1.1] - 2026-12-26
 
 ### Added

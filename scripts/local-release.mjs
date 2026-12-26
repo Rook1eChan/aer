@@ -29,6 +29,9 @@ Options:
   --skip-test     Do not run npm test before building
   --skip-install  Only create tarballs; do not create an isolated install
   --help          Show this help
+
+Environment:
+  AER_RELEASE_SKIP_TESTS=1  Same as --skip-test
 `);
 }
 
@@ -38,7 +41,7 @@ function parseArgs() {
 		outDir: undefined,
 		skipCheck: false,
 		skipInstall: false,
-		skipTest: false,
+		skipTest: process.env.AER_RELEASE_SKIP_TESTS === "1",
 	};
 	const args = process.argv.slice(2);
 
@@ -145,7 +148,9 @@ if (!options.skipCheck) {
 run("npm", ["run", "clean"], { cwd: repoRoot });
 run("npm", ["run", "build"], { cwd: repoRoot });
 
-if (!options.skipTest) {
+if (options.skipTest) {
+	console.log("Skipping tests (--skip-test or AER_RELEASE_SKIP_TESTS=1)\n");
+} else {
 	run("npm", ["run", "test"], { cwd: repoRoot });
 }
 

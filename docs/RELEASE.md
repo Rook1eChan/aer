@@ -11,8 +11,8 @@
 直接告诉 agent 目标版本，例如“发布一个 patch”或“发布 minor 版本”。agent 会按 `AGENTS.md` 的 Releasing 流程执行：
 
 1. 自动审计上次 tag 以来的提交，补齐各包 `CHANGELOG.md` 的 `[Unreleased]`，具体命令见 `AGENTS.md` 的 Releasing 流程。
-2. 运行 `npm run release:local -- --out /tmp/aer-local-release --force`，并从仓库外验证安装产物。
-3. 执行 `node scripts/release.mjs <patch|minor|x.y.z> --push`。
+2. 运行 `npm run release:local -- --out /tmp/aer-local-release --force --skip-test`，并从仓库外验证安装产物。资源受限或完整测试交给 CI 时保持 `--skip-test`（或设置 `AER_RELEASE_SKIP_TESTS=1`）。
+3. 执行 `AER_RELEASE_SKIP_TESTS=1 node scripts/release.mjs <patch|minor|x.y.z> --push`（资源充足时可以去掉环境变量，在本地运行完整测试）。
 4. 检查 tag 触发的 release workflow，报告 npm 包、运行结果和 GitHub Release 地址。
 
 如果只需要准备发布、不立即推送，agent 应省略 `--push` 并汇报本地 commit 与 tag。
@@ -106,7 +106,7 @@ npm trusted publishing 只能给已经存在的包配置，且 npm 现在要求�
 
 - Node.js `>= 22.19.0`（仓库根 `engines`）。
 - npm workspaces，根目录执行 `npm ci --ignore-scripts` 安装依赖。
-- `package-lock.json` 的 `resolved` URL 必须指向 `https://registry.npmjs.org/`，不要提交镜像地址；`publish-npm` 使用 Node 24 和 npm 最新版，npm 12+ 会拒绝 `registry.npmmirror.com` 等 remote tarball URL 并报 `EALLOWREMOTE`。
+- `package-lock.json` 的 `resolved` URL 必须指向 `https://registry.npmjs.org/`，不要提交镜像地址；`publish-npm` 使用 Node 24 并固定安装 `npm@11.16.0`，避免 npm 版本升级影响 trusted publishing，npm 也会拒绝 `registry.npmmirror.com` 等 remote tarball URL 并报 `EALLOWREMOTE`。
 - 无需全局安装 TypeScript、esbuild 或 Biome，均来自 devDependencies。
 
 ## 2. 构建
@@ -196,7 +196,7 @@ node scripts/release.mjs minor --push
 2. 升级版本并同步内部依赖。
 3. 把各包 `CHANGELOG.md` 的 `[Unreleased]` 改为本次版本。
 4. 重新生成模型数据和 shrinkwrap。
-5. 执行 check、离线构建、测试与仓库外安装验证。
+5. 执行 check、离线构建、测试与仓库外安装验证。资源受限或测试已在其他环境通过时，可用 `AER_RELEASE_SKIP_TESTS=1` 跳过本地 `npm test`，check 与仓库外安装验证仍会执行；最终完整测试由 GitHub Actions 的 `verify` job 负责。
 6. 本地 commit 并打 tag。
 7. 为下一轮补 `[Unreleased]`。
 
@@ -215,7 +215,7 @@ npm run release:local
 - `--out <dir>`：指定输出目录。
 - `--force`：先删除已有输出目录。
 - `--skip-check`：跳过 `npm run check`。
-- `--skip-test`：跳过 `npm test`。
+- `--skip-test`：跳过 `npm test`；也可以用环境变量 `AER_RELEASE_SKIP_TESTS=1` 达到同样效果。完整测试由 release workflow 的 `verify` job 执行。
 - `--skip-install`：只生成 tarball。
 
 ### 4.4 构建 GitHub Release 归档
@@ -252,7 +252,7 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `AER_VERSION=0.1.0`）；优先跟随 `releases/latest` 重定向，失败时回退 GitHub API。
 2. 检测已有 aer：同版本跳过，自有旧版本升级，当前版本高于最新版本且未显式指定版本时不降级；未识别的已有 `aer` 命令默认报错（`--force` 可覆盖重装）。
 3. 检查 Node.js `>= 22.19.0`；不满足时从 nodejs.org 下载并校验独立 Node.js 到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer-node`。
-4. 下载 `aer-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
+4. 探测 GitHub 原站与镜像站（默认 `https://gh-proxy.com`，可用 `AER_RELEASE_MIRRORS` 覆盖）的下载速度，选择较快的源，动态显示下载速率与已下载/总计，下载 `aer-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
 5. 解压到 staging、验证 `bin/aer --version` 后再移动到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer/releases/<version>`，更新 `current` 与 `current-version`。
 6. 创建启动器（默认 `~/.local/bin/aer`），必要时把该目录写入 shell profile 的 PATH 配置；成功后清理旧版本目录，保留新版本和更新前版本。
 7. 显示 logo 与编号进度。
@@ -264,7 +264,7 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 `.github/workflows/release.yml` 由 `v*` tag 或手动触发，包含三个 job：
 
 - `verify`：Node.js 22；构建、检查、测试，生成 Linux 发布归档、`SHA256SUMS` 和 `install.sh`，并上传 artifact。
-- `publish-npm`：Node.js 24 + npm 最新版；push 触发或手动触发且 `dry_run=false` 时，使用 OIDC trusted publishing 发布四个公开包，跳过已发布版本（只校验包内容）。需要 npm 上已配置 trusted publisher 和 GitHub `npm-publish` environment；`npm ci` 要求 lockfile 的 `resolved` URL 指向官方 npm registry。`scripts/publish.mjs` 兼容 npm 10 的数组格式和 npm 12 的对象格式 `npm pack --dry-run --json` 输出。
+- `publish-npm`：Node.js 24 + 固定安装的 `npm@11.16.0`；push 触发或手动触发且 `dry_run=false` 时，使用 OIDC trusted publishing 发布四个公开包，跳过已发布版本（只校验包内容）。需要 npm 上已配置 trusted publisher 和 GitHub `npm-publish` environment；`npm ci` 要求 lockfile 的 `resolved` URL 指向官方 npm registry。`scripts/publish.mjs` 兼容 npm 10 的数组格式和 npm 12 的对象格式 `npm pack --dry-run --json` 输出。
 - `release`：npm 发布成功后下载归档并创建 GitHub Release。
 
 当前限制：

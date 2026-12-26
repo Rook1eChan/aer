@@ -441,6 +441,8 @@ describe("InteractiveMode", () => {
 		const collapsed = internals.headerComponent?.render(120).join("\n") ?? "";
 		expect(collapsed).toContain("aer");
 		expect(collapsed).toContain("startup help");
+		expect(collapsed).toContain("█████╗");
+		expect(collapsed).toContain("██████╗");
 
 		internals.toggleToolExpansion();
 		const expanded = internals.headerComponent?.render(120).join("\n") ?? "";

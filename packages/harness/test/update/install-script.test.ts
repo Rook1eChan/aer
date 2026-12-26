@@ -40,6 +40,32 @@ function buildRelease(workDir: string, version: string): { archive: Buffer; sums
 	return { archive, sums: `${checksum}  aer-${version}.tar.gz\n` };
 }
 
+function createCurlWrapper(workDir: string, realCurl: string): string {
+	const binDir = join(workDir, "bin");
+	mkdirSync(binDir, { recursive: true });
+	const wrapperPath = join(binDir, "curl");
+	const script = `#!/usr/bin/env node
+const { spawnSync } = require("node:child_process");
+const marker = "https://github.com/Rook1eChan/aer/releases/download/";
+const failOrigin = process.env.AER_TEST_FAIL_ORIGIN === "1";
+const args = process.argv.slice(2);
+const rewritten = args.map((arg) => {
+	if (!arg.includes(marker)) return arg;
+	if (failOrigin && !arg.includes("gh-proxy.com")) {
+		console.error("simulated origin failure");
+		process.exit(22);
+	}
+	const tail = arg.slice(arg.indexOf(marker) + marker.length);
+	return \`\${process.env.AER_TEST_RELEASE_BASE}/\${tail}\`;
+});
+const result = spawnSync(process.env.AER_TEST_REAL_CURL, rewritten, { stdio: "inherit" });
+process.exit(result.status ?? 1);
+`;
+	writeFileSync(wrapperPath, script);
+	chmodSync(wrapperPath, 0o755);
+	return binDir;
+}
+
 async function startServer(
 	workDir: string,
 	versions: string[],
@@ -56,12 +82,12 @@ async function startServer(
 		}
 		for (const [version, release] of releases) {
 			if (url === `/v${version}/aer-${version}.tar.gz`) {
-				response.writeHead(200);
+				response.writeHead(200, { "content-length": String(release.archive.length) });
 				response.end(release.archive);
 				return;
 			}
 			if (url === `/v${version}/SHA256SUMS`) {
-				response.writeHead(200);
+				response.writeHead(200, { "content-length": String(Buffer.byteLength(release.sums)) });
 				response.end(release.sums);
 				return;
 			}
@@ -91,18 +117,23 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 			.split(":")
 			.filter((directory) => directory && !directory.includes("node_modules/.bin"))
 			.join(":");
+		const realCurl = spawnSync("sh", ["-c", "command -v curl"], { encoding: "utf8" }).stdout.trim();
+		const curlWrapperBin = createCurlWrapper(workDir, realCurl);
+		const testPath = `${curlWrapperBin}:${cleanPath}`;
 
-		const runInstall = (version: string, args: string[] = []) =>
+		const runInstall = (args: string[] = [], extraEnv: Record<string, string> = {}) =>
 			new Promise<{ status: number | null; stdout: string; stderr: string }>((resolveRun, rejectRun) => {
 				const child = spawn("sh", [installScript, ...args], {
 					env: {
-						PATH: cleanPath,
+						PATH: testPath,
 						HOME: homeDir,
 						AER_GITHUB_API: `${baseUrl}/api`,
-						AER_RELEASE_BASE: `${baseUrl}/v${version}`,
 						AER_INSTALL_DIR: installDir,
 						AER_NODE_DIR: join(workDir, "node"),
 						AER_BIN_DIR: join(workDir, "bin"),
+						AER_TEST_RELEASE_BASE: baseUrl,
+						AER_TEST_REAL_CURL: realCurl,
+						...extraEnv,
 					},
 				});
 				let stdout = "";
@@ -127,18 +158,20 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 				});
 			});
 
-		const fresh = await runInstall("0.2.0");
+		const fresh = await runInstall();
 		expect(fresh.status, fresh.stderr).toBe(0);
 		expect(fresh.stdout).toContain("aer 0.2.0 installed successfully");
+		expect(fresh.stdout).toContain("█████╗");
+		expect(fresh.stdout).toContain("Download source:");
 		expect(readFileSync(join(installDir, "current-version"), "utf8").trim()).toBe("0.2.0");
 
-		const same = await runInstall("0.2.0");
+		const same = await runInstall();
 		expect(same.status, same.stderr).toBe(0);
 		expect(same.stdout).toContain("already installed");
 		expect(same.stdout).not.toContain("Download release archive");
 
 		setLatest("0.3.0");
-		const updated = await runInstall("0.3.0");
+		const updated = await runInstall();
 		expect(updated.status, updated.stderr).toBe(0);
 		expect(updated.stdout).toContain("Updating aer 0.2.0 -> 0.3.0");
 		expect(updated.stdout).toContain("aer 0.3.0 updated successfully");
@@ -147,7 +180,7 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 		expect(existsSync(join(installDir, "releases", "0.3.0"))).toBe(true);
 
 		setLatest("0.4.0");
-		const updatedAgain = await runInstall("0.4.0");
+		const updatedAgain = await runInstall();
 		expect(updatedAgain.status, updatedAgain.stderr).toBe(0);
 		expect(readFileSync(join(installDir, "current-version"), "utf8").trim()).toBe("0.4.0");
 		expect(existsSync(join(installDir, "releases", "0.2.0"))).toBe(false);
@@ -155,14 +188,54 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 		expect(existsSync(join(installDir, "releases", "0.4.0"))).toBe(true);
 
 		setLatest("0.2.0");
-		const older = await runInstall("0.2.0");
+		const older = await runInstall();
 		expect(older.status, older.stderr).toBe(0);
 		expect(older.stdout).toContain("Not downgrading");
 		expect(readFileSync(join(installDir, "current-version"), "utf8").trim()).toBe("0.4.0");
 
-		const downgraded = await runInstall("0.2.0", ["0.2.0"]);
+		const downgraded = await runInstall(["0.2.0"]);
 		expect(downgraded.status, downgraded.stderr).toBe(0);
 		expect(readFileSync(join(installDir, "current-version"), "utf8").trim()).toBe("0.2.0");
 		expect(existsSync(join(installDir, "releases", "0.4.0"))).toBe(true);
+	});
+
+	it("falls back to the mirror when the GitHub origin fails", async () => {
+		const workDir = tempDir();
+		const homeDir = join(workDir, "home");
+		mkdirSync(homeDir, { recursive: true });
+		const { baseUrl } = await startServer(workDir, ["0.2.0"]);
+		const installDir = join(workDir, "install");
+		const cleanPath = (process.env.PATH ?? "")
+			.split(":")
+			.filter((directory) => directory && !directory.includes("node_modules/.bin"))
+			.join(":");
+		const realCurl = spawnSync("sh", ["-c", "command -v curl"], { encoding: "utf8" }).stdout.trim();
+		const curlWrapperBin = createCurlWrapper(workDir, realCurl);
+		const child = spawn("sh", [installScript], {
+			env: {
+				PATH: `${curlWrapperBin}:${cleanPath}`,
+				HOME: homeDir,
+				AER_GITHUB_API: `${baseUrl}/api`,
+				AER_INSTALL_DIR: installDir,
+				AER_NODE_DIR: join(workDir, "node"),
+				AER_BIN_DIR: join(workDir, "bin"),
+				AER_TEST_RELEASE_BASE: baseUrl,
+				AER_TEST_REAL_CURL: realCurl,
+				AER_TEST_FAIL_ORIGIN: "1",
+			},
+		});
+		let stdout = "";
+		let stderr = "";
+		child.stdout.on("data", (chunk: Buffer) => {
+			stdout += chunk.toString();
+		});
+		child.stderr.on("data", (chunk: Buffer) => {
+			stderr += chunk.toString();
+		});
+		const status = await new Promise<number | null>((resolveClose) => child.on("close", resolveClose));
+		expect(status, stderr).toBe(0);
+		expect(stdout).toContain("gh-proxy.com");
+		expect(stdout).toContain("aer 0.2.0 installed successfully");
+		expect(readFileSync(join(installDir, "current-version"), "utf8").trim()).toBe("0.2.0");
 	});
 });

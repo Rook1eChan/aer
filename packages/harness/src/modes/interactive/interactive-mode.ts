@@ -102,6 +102,16 @@ interface PendingTool {
 	component: ToolExecutionComponent;
 }
 
+/** 与安装脚本共用的 AER ASCII 标志。 */
+const AER_ASCII_LOGO = [
+	"   █████╗  ███████╗ ██████╗",
+	"  ██╔══██╗ ██╔════╝ ██╔══██╗",
+	"  ███████║ █████╗   ██████╔╝",
+	"  ██╔══██║ ██╔══╝   ██╔══██╗",
+	"  ██║  ██║ ███████╗ ██║  ██║",
+	"  ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝",
+].join("\n");
+
 /** 交互模式真正实现的命令名；自动补全只列出可执行的命令。 */
 const IMPLEMENTED_COMMANDS = new Set([
 	"settings",
@@ -408,7 +418,10 @@ export class InteractiveMode {
 		this.headerComponent = undefined;
 		if (this.session.settingsManager.getQuietStartup()) return;
 
-		const logo = `${theme.bold(theme.fg("accent", APP_NAME))}${theme.fg("dim", ` v${VERSION}`)}`;
+		const logo = [
+			theme.bold(theme.fg("accent", AER_ASCII_LOGO)),
+			`${theme.bold(theme.fg("accent", APP_NAME))}${theme.fg("dim", ` v${VERSION}`)}`,
+		].join("\n");
 		const compactHints = [
 			this.keyHint("app.interrupt", "interrupt"),
 			this.keyHint("app.clear", "clear"),

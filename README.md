@@ -32,7 +32,7 @@ aer
 curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh
 ```
 
-`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、创建启动器并配置 PATH。已经有 `install.sh` 安装的 aer 时，再次执行会检查版本，有新版本时自动更新，已是最新则跳过。
+`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、创建启动器并配置 PATH。下载归档前会测试 GitHub 原站与镜像站（默认 `https://gh-proxy.com`）的速度并选择更快的源，下载过程中动态显示已下载大小、总大小和速率；可用 `AER_RELEASE_MIRRORS` 覆盖镜像前缀。已经有 `install.sh` 安装的 aer 时，再次执行会检查版本，有新版本时自动更新，已是最新则跳过。
 
 安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer`，启动器默认位于 `~/.local/bin/aer`。安装指定版本或重装：
 

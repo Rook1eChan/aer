@@ -70,6 +70,9 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 说明：
 
 - 默认总是解析 GitHub 最新 Release 版本
+- 下载归档前会探测 GitHub 原站和镜像站的速度，选择更快且可用的源；默认镜像前缀是 `https://gh-proxy.com`
+- 选中的下载源失败时会自动尝试下一个候选源；`SHA256SUMS` 与归档使用同一个下载源
+- 交互终端中下载过程动态显示已下载大小 / 总大小和实时速率；非交互环境输出下载源和完成摘要
 - 新版下载到安装目录的临时 staging，校验 `SHA256SUMS` 并运行 `--version` 验证后，才切换到新版本
 - 更新成功后只保留新版本和更新前版本，更早的版本目录会被清理
 - 更新失败时当前版本保持不变
@@ -100,6 +103,17 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 ```
 
 显式指定版本时，即使比当前版本旧也会安装，用于回滚或固定版本。
+
+### 自定义镜像
+
+默认使用 `https://gh-proxy.com` 作为镜像前缀。可以用空格分隔多个前缀覆盖：
+
+```bash
+AER_RELEASE_MIRRORS="https://gh-proxy.com https://another.mirror" \
+  curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh
+```
+
+脚本会自动测试 GitHub 原站和这些镜像的速度并选择更快的源；不可用的镜像不会阻塞安装。
 
 `install.sh` 当前只支持 Linux（x64 / arm64）。
 

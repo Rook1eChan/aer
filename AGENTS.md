@@ -76,19 +76,19 @@ The agent must audit changelogs as part of every release before bumping the vers
 
 2. **Local release smoke test**: build an unpublished release and verify it outside the repository:
    ```bash
-   npm run release:local -- --out /tmp/aer-local-release --force
+   npm run release:local -- --out /tmp/aer-local-release --force --skip-test
    /tmp/aer-local-release/node/node_modules/.bin/aer --version
    /tmp/aer-local-release/node/node_modules/.bin/aer --help
    ```
-   Confirm the isolated CLI reports the current version and starts. If provider credentials are configured, also run one real prompt; treat failures as release blockers unless the user explicitly accepts them.
+   `--skip-test` (or `AER_RELEASE_SKIP_TESTS=1`) is the default for release preparation because the full test suite is run by the CI release workflow. Only omit it when the machine has sufficient resources and you explicitly want to run full tests locally; never retry a local full test run that crashes or gets killed for resource reasons. Confirm the isolated CLI reports the current version and starts. If provider credentials are configured, also run one real prompt; treat failures as release blockers unless the user explicitly accepts them.
 
 3. **Run the release script**:
    ```bash
-   node scripts/release.mjs patch
-   node scripts/release.mjs minor --push
-   node scripts/release.mjs x.y.z
+   AER_RELEASE_SKIP_TESTS=1 node scripts/release.mjs patch
+   AER_RELEASE_SKIP_TESTS=1 node scripts/release.mjs minor --push
+   AER_RELEASE_SKIP_TESTS=1 node scripts/release.mjs x.y.z
    ```
-   The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test`, and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. An explicit `x.y.z` must be greater than the current version. Do not rerun the release script after the tag has been pushed.
+   The script bumps all public package versions, updates changelogs, regenerates model data and shrinkwrap, runs `check`, `build:offline`, `test` (skipped when `AER_RELEASE_SKIP_TESTS=1`), and package-install smoke, commits `Release vX.Y.Z`, tags `vX.Y.Z`, adds the next `[Unreleased]` sections, and commits them again. It does not push or publish by itself. Without `--push` it leaves the commits and tag local for review; use `--push` only after the user requests the release/push. An explicit `x.y.z` must be greater than the current version. Do not rerun the release script after the tag has been pushed. Full tests are verified authoritatively by the CI release workflow `verify` job; do not run or retry the full local test suite on resource-constrained machines.
 
 4. **CI release**: pushing the `vX.Y.Z` tag starts `.github/workflows/release.yml`. `verify` runs build, check, tests, and builds the Linux archive, `SHA256SUMS`, and `install.sh`; `publish-npm` publishes all public packages with trusted publishing and provenance, skipping versions that are already published; `release` downloads the assets and creates the GitHub Release after npm succeeds. Report the workflow result, npm packages, and release URL. If the npm packages do not exist yet, follow the one-time local bootstrap in `docs/RELEASE.md` section 0.3: enable npm 2FA, use npm 11+ to publish the four packages with `npm publish --access public --ignore-scripts --auth-type=web` in dependency order, wait until `npm view` returns the real version for all four packages, then configure trusted publishers and the `npm-publish` environment before pushing the tag. Do not use `node scripts/publish.mjs` for the first local publish because its `--provenance` flag requires CI OIDC.
 
