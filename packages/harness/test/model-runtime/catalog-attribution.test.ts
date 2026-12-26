@@ -1,7 +1,17 @@
-import { createProvider, type Model, type ModelsStoreEntry, openAICompletionsApi } from "@rook1echan/aer-llm";
+import {
+	createProvider,
+	type ModelsDevV2Catalog,
+	type ModelsStoreEntry,
+	openAICompletionsApi,
+	type RefreshModelsContext,
+} from "@rook1echan/aer-llm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeProviderAttributionHeaders } from "../../src/model-runtime/attribution.ts";
-import { withRemoteCatalog } from "../../src/model-runtime/remote-catalog.ts";
+import {
+	createModelsDevCatalogLoader,
+	MODELS_DEV_REFRESH_INTERVAL_MS,
+	withModelsDevCatalog,
+} from "../../src/model-runtime/remote-catalog.ts";
 import { SettingsManager } from "../../src/settings/manager.ts";
 import { model } from "../compaction/fixtures.ts";
 
@@ -15,12 +25,40 @@ afterEach(() => {
 
 function baseProvider() {
 	return createProvider({
-		id: "faux",
-		name: "Faux",
+		id: "openai",
+		name: "OpenAI",
 		auth: { apiKey: { name: "test", resolve: async () => ({ auth: { apiKey: "key" } }) } },
-		models: [model()],
+		models: [model({ provider: "openai", id: "base" })],
 		api: openAICompletionsApi(),
 	});
+}
+
+const catalog: ModelsDevV2Catalog = {
+	openai: {
+		models: {
+			"remote-model": {
+				id: "remote-model",
+				type: "chat",
+				name: "Remote Model",
+				modalities: { input: ["text"], output: ["text"] },
+				capabilities: { tools: { supported: true } },
+				limit: { context: 1000, output: 100 },
+				api: { "chat-completions": {} },
+			},
+		},
+	},
+};
+
+function refreshContext(overrides: Partial<RefreshModelsContext> = {}): RefreshModelsContext {
+	return {
+		allowNetwork: false,
+		signal: new AbortController().signal,
+		publish: async (publication) => {
+			publication.update?.();
+			return true;
+		},
+		...overrides,
+	};
 }
 
 describe("provider attribution", () => {
@@ -39,63 +77,101 @@ describe("provider attribution", () => {
 		});
 
 		const other = model({ provider: "faux", baseUrl: "https://example.test" });
-		expect(mergeProviderAttributionHeaders(other, telemetrySettings(true), "session-1")).toBeUndefined();
+		expect(mergeProviderAttributionHeaders(other, telemetrySettings(true), undefined)).toBeUndefined();
 	});
 });
 
-describe("remote catalog", () => {
+describe("models.dev catalog refresh", () => {
 	it("restores a persisted overlay without network", async () => {
-		const provider = withRemoteCatalog(baseProvider());
-		let stored: ModelsStoreEntry = {
-			models: [model({ id: "remote-model" })],
+		const loader = vi.fn(async () => catalog);
+		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const stored: ModelsStoreEntry = {
+			models: [model({ provider: "openai", id: "remote-model" })],
 			checkedAt: 1,
-			lastModified: 2,
-			etag: "etag",
+			etag: "models.dev:v2",
 		};
 
-		await provider.refreshModels?.({
-			stored,
-			allowNetwork: false,
-			signal: new AbortController().signal,
-			publish: async (publication) => {
-				if (publication.persist) stored = publication.persist;
-				publication.update?.();
-				return true;
-			},
-		});
+		await provider.refreshModels?.(refreshContext({ stored }));
 
 		expect(provider.getModels().some((entry) => entry.id === "remote-model")).toBe(true);
+		expect(loader).not.toHaveBeenCalled();
 	});
 
-	it("fetches and publishes a remote catalog", async () => {
-		vi.spyOn(globalThis, "fetch").mockResolvedValue(
-			new Response(JSON.stringify([model({ id: "remote-fetched" })]), {
-				status: 200,
-				headers: { "last-modified": new Date(10).toUTCString(), etag: "new-etag" },
+	it("uses the cached catalog inside the 4 hour window", async () => {
+		const loader = vi.fn(async () => catalog);
+		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const stored: ModelsStoreEntry = {
+			models: [model({ provider: "openai", id: "cached" })],
+			checkedAt: Date.now() - MODELS_DEV_REFRESH_INTERVAL_MS + 1000,
+			etag: "models.dev:v2",
+		};
+
+		await provider.refreshModels?.(refreshContext({ stored, allowNetwork: true }));
+
+		expect(provider.getModels().some((entry) => entry.id === "cached")).toBe(true);
+		expect(loader).not.toHaveBeenCalled();
+	});
+
+	it("fetches and persists the catalog when stale", async () => {
+		const loader = vi.fn(async () => catalog);
+		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const stored: ModelsStoreEntry = {
+			models: [model({ provider: "openai", id: "old" })],
+			checkedAt: Date.now() - MODELS_DEV_REFRESH_INTERVAL_MS - 1000,
+			etag: "models.dev:v2",
+		};
+		let published: ModelsStoreEntry | undefined;
+
+		await provider.refreshModels?.(
+			refreshContext({
+				stored,
+				allowNetwork: true,
+				publish: async (publication) => {
+					published = publication.persist ?? undefined;
+					publication.update?.();
+					return true;
+				},
 			}),
 		);
-		const provider = withRemoteCatalog(baseProvider());
-		let stored: ModelsStoreEntry | null | undefined;
 
-		await provider.refreshModels?.({
-			allowNetwork: true,
-			force: true,
-			signal: new AbortController().signal,
-			publish: async (publication) => {
-				if (publication.persist !== undefined) stored = publication.persist;
-				publication.update?.();
-				return true;
-			},
+		expect(loader).toHaveBeenCalledOnce();
+		expect(provider.getModels().map((entry) => entry.id)).toEqual(["remote-model"]);
+		expect(published).toMatchObject({ etag: "models.dev:v2" });
+		expect(typeof published?.checkedAt).toBe("number");
+	});
+
+	it("keeps old models and reports errors when the fetch fails", async () => {
+		const loader = vi.fn(async () => {
+			throw new Error("network down");
 		});
+		const provider = withModelsDevCatalog(baseProvider(), loader);
+		let published: ModelsStoreEntry | undefined;
 
-		expect(provider.getModels().some((entry) => entry.id === "remote-fetched")).toBe(true);
-		expect(stored).toMatchObject({ etag: "new-etag" });
+		await expect(
+			provider.refreshModels?.(
+				refreshContext({
+					allowNetwork: true,
+					publish: async (publication) => {
+						published = publication.persist ?? undefined;
+						publication.update?.();
+						return true;
+					},
+				}),
+			),
+		).rejects.toThrow("network down");
+
+		expect(provider.getModels().map((entry) => entry.id)).toEqual(["base"]);
+		expect(published).toMatchObject({ models: [], etag: "models.dev:v2" });
+		expect(typeof published?.checkedAt).toBe("number");
 	});
 });
 
-describe("remote catalog model type", () => {
-	it("keeps provider id on remote models", async () => {
-		const remote: Model = model({ id: "remote" });
-		expect(remote.provider).toBe("faux");
+describe("models.dev catalog loader", () => {
+	it("shares one fetch between concurrent providers", async () => {
+		const mockFetch = vi.fn(async () => new Response(JSON.stringify(catalog), { status: 200 }));
+		const loader = createModelsDevCatalogLoader(mockFetch as typeof fetch);
+		const [left, right] = await Promise.all([loader(), loader()]);
+		expect(left).toBe(right);
+		expect(mockFetch).toHaveBeenCalledOnce();
 	});
 });

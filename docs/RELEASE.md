@@ -119,18 +119,18 @@ npm run build
 `npm run build` 按依赖顺序构建 `tui → llm → agent → harness`：
 
 - `tui`、`agent`：`tsc -p tsconfig.build.json`。
-- `llm`：先生成模型目录（`generate:models`），再执行离线构建。
+- `llm`：先从 models.dev 拉取 OpenAI/DeepSeek 模型数据并生成静态目录（`generate:models`），再执行离线构建。
 - `harness`：`tsc` 生成 `dist`，复制主题 JSON 等资源，再用 esbuild 生成 `dist/bundle/cli.js` 与 `dist/bundle/rpc-entry.js`。
 
-模型的唯一数据源是 `packages/llm/src/providers/data/*.json`，生成的 `packages/llm/src/models.generated.ts` 不要手工修改。
+模型数据由 models.dev v2 生成到 `packages/llm/src/providers/data/openai.json` 和 `deepseek.json`，随后生成 `packages/llm/src/models.generated.ts`；不要手工修改生成文件。构建时抓取 models.dev 失败会输出错误并继续使用仓库里的现有静态快照。运行时启动刷新、缓存和用户覆盖规则见 `docs/MODEL_LIST.md`。
 
 常用变体：
 
 | 命令 | 作用 |
 | --- | --- |
-| `npm run generate:models` | 从 JSON 数据重新生成 `models.generated.ts` |
-| `npm run check:model-data` | 校验 JSON 字段，并确认生成文件与数据一致 |
-| `npm run build:offline` | 不重新生成模型数据，直接构建全部包 |
+| `npm run generate:models` | 从 models.dev 拉取模型数据、更新静态 JSON 并重新生成 `models.generated.ts`；失败时保留旧数据 |
+| `npm run check:model-data` | 校验静态 JSON 字段，并确认生成文件与数据一致 |
+| `npm run build:offline` | 不联网，使用仓库现有静态模型数据直接构建全部包 |
 | `npm run clean` | 清除各包 `dist` |
 | `npm run shrinkwrap:harness` | 重新生成 `packages/harness/npm-shrinkwrap.json` |
 

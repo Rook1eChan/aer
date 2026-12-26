@@ -9,6 +9,7 @@ export * from "./auth/types.ts";
 export * from "./model-catalog.ts";
 export * from "./models.generated.ts";
 export * from "./models.ts";
+export * from "./models-dev.ts";
 export * from "./models-store.ts";
 export * from "./providers/all.ts";
 export * from "./providers/deepseek.ts";

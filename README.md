@@ -13,7 +13,7 @@ aer is inspired by pi. It started as an independent, from-scratch implementation
 - Sessions with resume, fork, clone, import/export, and display names.
 - Context management with compaction, branch summaries, project instructions, skills, and prompt templates.
 - Extensions for commands, tools, widgets, and custom rendering.
-- Provider support for DeepSeek, OpenAI, Anthropic, and OpenAI-compatible endpoints.
+- Provider support for DeepSeek, OpenAI, and OpenAI-compatible endpoints.
 
 ## Requirements
 

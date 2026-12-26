@@ -160,7 +160,7 @@ function formatValue(value: unknown, indent: number): string {
 		if (value.every((entry) => entry === null || typeof entry !== "object") && inline.length + indent < 120) {
 			return inline;
 		}
-		return `[\n${value.map((entry) => `${childPad}${formatValue(entry, indent + 1)}`).join(",\n")}\n${pad}]`;
+		return `[\n${value.map((entry) => `${childPad}${formatValue(entry, indent + 1)},`).join("\n")}\n${pad}]`;
 	}
 
 	if (isRecord(value)) {

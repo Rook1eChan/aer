@@ -4,7 +4,12 @@
 
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { getSupportedThinkingLevels, type ImageContent, type Model } from "@rook1echan/aer-llm";
+import {
+	getSupportedThinkingLevels,
+	type ImageContent,
+	type Model,
+	type ModelsRefreshResult,
+} from "@rook1echan/aer-llm";
 import {
 	Box,
 	CombinedAutocompleteProvider,
@@ -166,6 +171,43 @@ export class InteractiveMode {
 		return this.runtimeHost.session;
 	}
 
+	private async refreshModelCatalogs(
+		options: { force?: boolean; providers?: readonly string[]; timeoutMs?: number } = {},
+	): Promise<ModelsRefreshResult> {
+		const runtime = this.session.modelRuntime;
+		const empty: ModelsRefreshResult = { aborted: false, errors: new Map() };
+		if (!(runtime instanceof ModelRuntime)) return empty;
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000);
+		try {
+			return await runtime.refresh({
+				allowNetwork: true,
+				signal: controller.signal,
+				...(options.force ? { force: true } : {}),
+				...(options.providers ? { providers: options.providers } : {}),
+			});
+		} catch (error) {
+			return {
+				aborted: controller.signal.aborted,
+				errors: new Map([["models", error instanceof Error ? error : new Error(String(error))]]),
+			};
+		} finally {
+			clearTimeout(timeout);
+		}
+	}
+
+	private async refreshModelCatalogsInBackground(): Promise<void> {
+		if (process.env.AER_OFFLINE !== undefined) return;
+		const result = await this.refreshModelCatalogs();
+		if (result.aborted) {
+			this.showStatus("Model catalog refresh timed out; using cached models.");
+		} else if (result.errors.size > 0) {
+			const message = [...result.errors].map(([provider, error]) => `${provider}: ${error.message}`).join("; ");
+			this.showError(`Model catalog refresh failed; using cached models: ${message}`);
+		}
+		this.tui.requestRender();
+	}
+
 	async init(): Promise<void> {
 		if (this.initialized) return;
 		this.initialized = true;
@@ -225,6 +267,9 @@ export class InteractiveMode {
 		this.updateTerminalTitle();
 		await this.bindExtensions();
 		this.tui.requestRender();
+		if (process.env.AER_OFFLINE === undefined) {
+			void this.refreshModelCatalogsInBackground();
+		}
 
 		if (this.options.initialMessage) {
 			await this.session.prompt(this.options.initialMessage, {
@@ -1324,7 +1369,17 @@ export class InteractiveMode {
 					return value;
 				},
 			});
-			this.showStatus(`Logged in: ${provider.name}`);
+			const refreshed = await this.refreshModelCatalogs({ providers: [provider.id] });
+			if (refreshed.aborted) {
+				this.showStatus(`Logged in: ${provider.name}; model catalog refresh timed out`);
+			} else if (refreshed.errors.size > 0) {
+				const message = [...refreshed.errors]
+					.map(([providerId, error]) => `${providerId}: ${error.message}`)
+					.join("; ");
+				this.showStatus(`Logged in: ${provider.name}; model catalog refresh failed: ${message}`);
+			} else {
+				this.showStatus(`Logged in: ${provider.name}`);
+			}
 			this.setupAutocompleteProvider();
 			this.tui.requestRender();
 		} catch (error) {
@@ -1412,6 +1467,21 @@ export class InteractiveMode {
 					.catch((error: unknown) => this.showError(error instanceof Error ? error.message : String(error)));
 			},
 			onCancel: () => this.closeSelector(),
+			refreshModels: async () => {
+				if (process.env.AER_OFFLINE !== undefined) return this.session.getAvailableModels();
+				const result = await this.refreshModelCatalogs();
+				if (result.aborted) {
+					throw new Error("Model catalog refresh timed out; showing cached models.");
+				}
+				if (result.errors.size > 0) {
+					const message = [...result.errors]
+						.map(([provider, error]) => `${provider}: ${error.message}`)
+						.join("; ");
+					throw new Error(`Could not refresh model catalogs: ${message}`);
+				}
+				this.tui.requestRender();
+				return this.session.getAvailableModels();
+			},
 			tui: this.tui,
 		});
 		this.showSelector(selector, { dispose: () => selector.dispose() });

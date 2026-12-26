@@ -78,7 +78,7 @@ describe("model resolver", () => {
 	it("falls back when restoring a missing model", async () => {
 		const result = await restoreModelFromSession("openai", "missing", undefined, false, runtime);
 
-		expect(result.model?.id).toBe("gpt-4.1-mini");
+		expect(result.model?.id).toBe("gpt-5.5");
 		expect(result.fallbackMessage).toContain("Could not restore model");
 	});
 });

@@ -14,6 +14,7 @@ import {
 	type CredentialStore,
 	createModels,
 	FileCredentialStore,
+	hasModelsDevProviderConfig,
 	InMemoryModelsStore,
 	lazyStream,
 	type Model,
@@ -42,7 +43,7 @@ import {
 	resolveConfiguredModelHeaders,
 	validateExtensionProvider,
 } from "./provider-composer.ts";
-import { withRemoteCatalog } from "./remote-catalog.ts";
+import { createModelsDevCatalogLoader, withModelsDevCatalog } from "./remote-catalog.ts";
 
 interface ModelRuntimeSnapshot {
 	/** 组合后的全部模型，不论是否已配置认证。 */
@@ -74,8 +75,6 @@ export interface CreateModelRuntimeOptions {
 	allowModelNetwork?: boolean;
 	/** 创建期网络刷新的总超时，超时只中止本次创建。 */
 	modelRefreshTimeoutMs?: number;
-	/** 远程目录基地址；默认 `https://pi.dev`。 */
-	catalogBaseUrl?: string;
 	/** 调用方的取消信号，贯穿创建期的目录与可用性刷新。 */
 	signal?: AbortSignal;
 	/** 创建后是否刷新目录与可用性，默认 true。 */
@@ -198,7 +197,7 @@ export class ModelRuntime {
 	/**
 	 * 创建运行时。
 	 * 默认读取 `agentDir/auth.json`（认证信息）、`agentDir/models.json`（用户自定义） 与
-	 * `agentDir/models-store.json`（内置）
+	 * `agentDir/models-store.json`（models.dev 本地缓存与扩展动态目录）
 	 * 随后刷新一次目录与可用性；`refreshOnCreate: false`
 	 * 可以跳过刷新，只保留静态模型。
 	 * 联网刷新需要同时满足 `allowModelNetwork` 为 true 且未设置 `AER_OFFLINE`。
@@ -220,9 +219,12 @@ export class ModelRuntime {
 				? new FileModelsStore(options.modelsStorePath ?? join(dirname(modelsJsonPath), "models-store.json"))
 				: new InMemoryModelsStore());
 
-		// 3. 内置 provider 先包一层远程目录 overlay，再由构造函数组合 models.json 与扩展配置。
+		// 3. 内置 provider 包一层 models.dev 启动刷新与本地缓存，再由构造函数组合 models.json 与扩展配置。
 		const providers = builtinProviders();
-		const wrappedProviders = providers.map((provider) => withRemoteCatalog(provider, options.catalogBaseUrl));
+		const loadCatalog = createModelsDevCatalogLoader();
+		const wrappedProviders = providers.map((provider) =>
+			hasModelsDevProviderConfig(provider.id) ? withModelsDevCatalog(provider, loadCatalog) : provider,
+		);
 		const runtime = new ModelRuntime(
 			credentials, // auth.json
 			modelsJson, // models.json
@@ -749,7 +751,7 @@ export class ModelRuntime {
 		}
 		const refreshOptions = {
 			...options,
-			allowNetwork: options.allowNetwork ?? this.modelNetworkEnabled,
+			allowNetwork: this.modelNetworkEnabled && (options.allowNetwork ?? true),
 		};
 		const result = await this.models.refresh(refreshOptions);
 		const errors = new Map(result.errors);

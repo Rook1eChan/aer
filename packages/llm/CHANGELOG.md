@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- 新增 models.dev 模型目录映射与抓取：`generate-models` 从 models.dev v2 拉取 OpenAI、DeepSeek 的 `chat-completions` 模型，更新 `src/providers/data/openai.json`、`deepseek.json` 并生成 `models.generated.ts`。
+- 导出 `models-dev` 映射工具，供构建脚本与 harness 启动刷新共用。
+
+### Changed
+
+- 移除 Anthropic 静态模型目录占位与生成常量；当前内置模型目录仅面向 OpenAI 和 DeepSeek。
+
+### Fixed
+
+- `generate-models` 从 models.dev 抓取失败时输出错误并继续使用仓库现有静态模型数据。
+
 ## [0.1.0] - 2026-12-21
 
 ### Breaking Changes

@@ -7,7 +7,6 @@ import type { ModelRuntime } from "./runtime.ts";
 
 /** 已知 provider 的默认模型。没有内置目录的 provider 不会生效。 */
 export const defaultModelPerProvider: Record<string, string> = {
-	anthropic: "claude-opus-4-8",
 	openai: "gpt-5.5",
 	"openai-codex": "gpt-5.5",
 	deepseek: "deepseek-v4-pro",

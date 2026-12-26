@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+
+- 交互模式启动时后台从 models.dev 刷新 OpenAI、DeepSeek 模型目录，支持 `/model` 和 `/login` 刷新以及 4 小时本地缓存。
+
+### Changed
+
+- 移除 pi.dev 远程模型目录依赖；模型目录改为仓库静态快照加启动时 models.dev 刷新。
+- 刷新失败或超时时输出错误并保留本地缓存或静态模型，继续使用旧数据。
+
 ## [0.1.0] - 2026-12-21
 
 ### Breaking Changes
