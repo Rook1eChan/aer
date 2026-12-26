@@ -1,6 +1,6 @@
 {
 	"name": "@rook1echan/aer-agent",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"license": "MIT",
 	"engines": {
 		"node": ">=22.19.0"
@@ -27,7 +27,7 @@
 		"prepublishOnly": "npm run clean && npm run build"
 	},
 	"dependencies": {
-		"@rook1echan/aer-llm": "^0.1.0"
+		"@rook1echan/aer-llm": "^0.1.1"
 	},
 	"devDependencies": {
 		"typebox": "1.3.7"

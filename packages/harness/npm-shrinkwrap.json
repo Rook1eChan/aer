@@ -1,16 +1,16 @@
 {
 	"name": "@rook1echan/aer-harness",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"lockfileVersion": 3,
 	"requires": true,
 	"packages": {
 		"": {
 			"name": "@rook1echan/aer-harness",
-			"version": "0.1.0",
+			"version": "0.1.1",
 			"dependencies": {
-				"@rook1echan/aer-agent": "^0.1.0",
-				"@rook1echan/aer-llm": "^0.1.0",
-				"@rook1echan/aer-tui": "^0.1.0",
+				"@rook1echan/aer-agent": "^0.1.1",
+				"@rook1echan/aer-llm": "^0.1.1",
+				"@rook1echan/aer-tui": "^0.1.1",
 				"@silvia-odwyer/photon-node": "0.3.4",
 				"chalk": "5.6.2",
 				"ignore": "7.0.5",
@@ -29,23 +29,23 @@
 			"license": "BlueOak-1.0.0"
 		},
 		"node_modules/@rook1echan/aer-agent": {
-			"version": "0.1.0",
-			"resolved": "https://registry.npmjs.org/@rook1echan/aer-agent/-/aer-agent-0.1.0.tgz",
+			"version": "0.1.1",
+			"resolved": "https://registry.npmjs.org/@rook1echan/aer-agent/-/aer-agent-0.1.1.tgz",
 			"dependencies": {
-				"@rook1echan/aer-llm": "^0.1.0"
+				"@rook1echan/aer-llm": "^0.1.1"
 			}
 		},
 		"node_modules/@rook1echan/aer-llm": {
-			"version": "0.1.0",
-			"resolved": "https://registry.npmjs.org/@rook1echan/aer-llm/-/aer-llm-0.1.0.tgz",
+			"version": "0.1.1",
+			"resolved": "https://registry.npmjs.org/@rook1echan/aer-llm/-/aer-llm-0.1.1.tgz",
 			"dependencies": {
 				"partial-json": "0.1.7",
 				"typebox": "1.3.7"
 			}
 		},
 		"node_modules/@rook1echan/aer-tui": {
-			"version": "0.1.0",
-			"resolved": "https://registry.npmjs.org/@rook1echan/aer-tui/-/aer-tui-0.1.0.tgz",
+			"version": "0.1.1",
+			"resolved": "https://registry.npmjs.org/@rook1echan/aer-tui/-/aer-tui-0.1.1.tgz",
 			"dependencies": {
 				"get-east-asian-width": "1.6.0",
 				"marked": "18.0.5"
