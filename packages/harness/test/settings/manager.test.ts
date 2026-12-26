@@ -116,6 +116,20 @@ describe("SettingsManager", () => {
 		expect(manager.getSettings().defaultModel).toBe("override");
 		expect(manager.getDefaultProjectTrust()).toBe("ask");
 	});
+
+	it("defaults verbosity to low and persists updates", async () => {
+		const projectDir = await tempDir();
+		const agentDir = await tempDir();
+		const manager = SettingsManager.create(projectDir, agentDir);
+
+		expect(manager.getVerbosity()).toBe("low");
+		manager.setVerbosity("high");
+		await manager.flush();
+
+		const saved = JSON.parse(await readFile(join(agentDir, "settings.json"), "utf-8")) as { verbosity?: string };
+		expect(saved.verbosity).toBe("high");
+		expect(SettingsManager.create(projectDir, agentDir).getVerbosity()).toBe("high");
+	});
 });
 
 describe("settings getters and setters", () => {

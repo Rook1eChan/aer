@@ -34,6 +34,13 @@ export type FullscreenExitOutput = "transcript" | "resume-hint";
 export type FullscreenScrollbar = "hidden" | "auto" | "always";
 export type MermaidRenderingMode = "off" | "final" | "streaming";
 export type DefaultProjectTrust = "ask" | "always" | "never";
+export type Verbosity = "low" | "medium" | "high";
+
+export const DEFAULT_VERBOSITY: Verbosity = "low";
+
+export function normalizeVerbosity(value: unknown): Verbosity {
+	return value === "low" || value === "medium" || value === "high" ? value : DEFAULT_VERBOSITY;
+}
 
 export interface TerminalSettings {
 	showImages?: boolean;
@@ -92,6 +99,7 @@ export interface Settings {
 	compaction?: CompactionSettingsFile;
 	branchSummary?: BranchSummarySettings;
 	retry?: RetrySettings;
+	verbosity?: Verbosity;
 	hideThinkingBlock?: boolean;
 	showCacheMissNotices?: boolean;
 	externalEditor?: string;

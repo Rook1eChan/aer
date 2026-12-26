@@ -12,6 +12,7 @@ import type {
 	FullscreenExitOutput,
 	MermaidRenderingMode,
 	TuiMode,
+	Verbosity,
 	WarningSettings,
 } from "../../../settings/types.ts";
 import { getSettingsListTheme, theme } from "../theme/theme.ts";
@@ -54,6 +55,7 @@ export interface SettingsConfig {
 	steeringMode: "all" | "single";
 	followUpMode: "all" | "single";
 	transport: Transport;
+	verbosity: Verbosity;
 	thinkingLevel: ModelThinkingLevel;
 	availableThinkingLevels: ModelThinkingLevel[];
 	modelThinkingLevels: Record<string, ModelThinkingLevel>;
@@ -91,6 +93,7 @@ export interface SettingsCallbacks {
 	onSteeringModeChange: (mode: "all" | "single") => void;
 	onFollowUpModeChange: (mode: "all" | "single") => void;
 	onTransportChange: (transport: Transport) => void;
+	onVerbosityChange: (verbosity: Verbosity) => void;
 	onModelThinkingLevelChange: (provider: string, modelId: string, level: ModelThinkingLevel) => void;
 	onModelThinkingLevelRemove: (provider: string, modelId: string) => void;
 	onThemeChange: (theme: string) => void;
@@ -257,9 +260,17 @@ export class SettingsSelectorComponent extends Container {
 				values: ["sse", "websocket", "websocket-cached", "auto"],
 			},
 			{
+				id: "verbosity",
+				label: "Verbosity",
+				description:
+					"Transcript detail: low folds tools and thinking into activity rows; medium shows each step; high expands tool details",
+				currentValue: config.verbosity,
+				values: ["low", "medium", "high"],
+			},
+			{
 				id: "hide-thinking",
 				label: "Hide thinking",
-				description: "Hide thinking blocks in assistant responses",
+				description: "Hide thinking blocks in assistant responses (medium/high verbosity)",
 				currentValue: config.hideThinkingBlock ? "true" : "false",
 				values: ["true", "false"],
 			},
@@ -607,6 +618,9 @@ export class SettingsSelectorComponent extends Container {
 						break;
 					case "transport":
 						callbacks.onTransportChange(newValue as Transport);
+						break;
+					case "verbosity":
+						callbacks.onVerbosityChange(newValue as Verbosity);
 						break;
 					case "hide-thinking":
 						callbacks.onHideThinkingBlockChange(newValue === "true");

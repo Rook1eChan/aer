@@ -8,7 +8,7 @@ aer is inspired by pi. It started as an independent, from-scratch implementation
 
 ## Features
 
-- Interactive TUI with fullscreen and regular layouts, slash commands, model and thinking-level switching.
+- Interactive TUI with fullscreen and regular layouts, slash commands, model and thinking-level switching, and three-level transcript verbosity (`low` / `medium` / `high`).
 - Tools for reading, writing, editing, searching, and running commands.
 - Sessions with resume, fork, clone, import/export, and display names.
 - Context management with compaction, branch summaries, project instructions, skills, and prompt templates.
@@ -77,6 +77,7 @@ aer -p "explain this repository"         # one-shot prompt
 aer --model deepseek/deepseek-v4-flash   # choose a model
 aer --session <path>                     # open an existing session
 aer --list-models                        # show available models
+aer --verbosity medium                   # transcript detail: low, medium, high
 ```
 
 Configure provider credentials with `/login` in interactive mode, or through the provider's environment variables.
@@ -85,6 +86,7 @@ Configure provider credentials with `/login` in interactive mode, or through the
 
 - Install, update, and upgrade behavior: [docs/UPDATE.md](docs/UPDATE.md)
 - Supported models, refresh, cache, and custom models: [docs/MODEL_LIST.md](docs/MODEL_LIST.md)
+- Interactive transcript verbosity: [docs/VERBOSITY.md](docs/VERBOSITY.md)
 - Build, release, checks, and evals: [docs/RELEASE.md](docs/RELEASE.md)
 - Archived course material: [docs/lecture/](docs/lecture/)
 

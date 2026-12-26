@@ -35,12 +35,14 @@ function applyMarkdownTransformers(
 	return transformedMarkdown;
 }
 
+export type AssistantThinkingMode = "visible" | "label" | "omit";
+
 /**
  * Component that renders a complete assistant message.
  */
 export class AssistantMessageComponent extends Container {
 	private contentContainer: Container;
-	private hideThinkingBlock: boolean;
+	private thinkingMode: AssistantThinkingMode;
 	private markdownTheme: MarkdownTheme;
 	private hiddenThinkingLabel: string;
 	private outputPad: number;
@@ -60,7 +62,7 @@ export class AssistantMessageComponent extends Container {
 	) {
 		super();
 
-		this.hideThinkingBlock = hideThinkingBlock;
+		this.thinkingMode = hideThinkingBlock ? "label" : "visible";
 		this.markdownTheme = markdownTheme;
 		this.hiddenThinkingLabel = hiddenThinkingLabel;
 		this.outputPad = outputPad;
@@ -82,7 +84,11 @@ export class AssistantMessageComponent extends Container {
 	}
 
 	setHideThinkingBlock(hide: boolean): void {
-		this.hideThinkingBlock = hide;
+		this.setThinkingMode(hide ? "label" : "visible");
+	}
+
+	setThinkingMode(mode: AssistantThinkingMode): void {
+		this.thinkingMode = mode;
 		this.thinkingVisibilityOverrides.clear();
 		if (this.lastMessage) {
 			this.updateContent(this.lastMessage);
@@ -121,7 +127,9 @@ export class AssistantMessageComponent extends Container {
 		this.contentContainer.clear();
 
 		const hasVisibleContent = message.content.some(
-			(c) => (c.type === "text" && c.text.trim()) || (c.type === "thinking" && c.thinking.trim()),
+			(c) =>
+				(c.type === "text" && c.text.trim()) ||
+				(c.type === "thinking" && this.thinkingMode !== "omit" && c.thinking.trim()),
 		);
 
 		if (hasVisibleContent) {
@@ -151,7 +159,7 @@ export class AssistantMessageComponent extends Container {
 				}
 				i--;
 
-				if (thinkingBlocks.length === 0) {
+				if (thinkingBlocks.length === 0 || this.thinkingMode === "omit") {
 					continue;
 				}
 
@@ -160,7 +168,7 @@ export class AssistantMessageComponent extends Container {
 					.some((c) => (c.type === "text" && c.text.trim()) || (c.type === "thinking" && c.thinking.trim()));
 
 				const runIndex = thinkingRunIndex++;
-				const hidden = this.thinkingVisibilityOverrides.get(runIndex) ?? this.hideThinkingBlock;
+				const hidden = this.thinkingVisibilityOverrides.get(runIndex) ?? this.thinkingMode === "label";
 				const thinkingComponent = hidden
 					? new Text(theme.italic(theme.fg("thinkingText", this.hiddenThinkingLabel)), this.outputPad, 0)
 					: new Markdown(

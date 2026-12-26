@@ -5,15 +5,17 @@ import lockfile from "proper-lockfile";
 import { PROJECT_CONFIG_DIR } from "../config.ts";
 import { normalizePath, resolvePath } from "../utils/paths.ts";
 import { stripBom } from "../utils/text.ts";
-import type {
-	DefaultProjectTrust,
-	FullscreenExitOutput,
-	FullscreenScrollbar,
-	MermaidRenderingMode,
-	Settings,
-	SettingsError,
-	SettingsScope,
-	WarningSettings,
+import {
+	type DefaultProjectTrust,
+	type FullscreenExitOutput,
+	type FullscreenScrollbar,
+	type MermaidRenderingMode,
+	normalizeVerbosity,
+	type Settings,
+	type SettingsError,
+	type SettingsScope,
+	type Verbosity,
+	type WarningSettings,
 } from "./types.ts";
 
 export interface SettingsManagerCreateOptions {
@@ -469,6 +471,17 @@ export class SettingsManager {
 	setAgentSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
 		this.agentSettings[key] = value;
 		this.markAgentModified(key);
+		this.save();
+	}
+
+	/** 交互界面显示详细程度；默认 low。 */
+	getVerbosity(): Verbosity {
+		return normalizeVerbosity(this.settings.verbosity);
+	}
+
+	setVerbosity(verbosity: Verbosity): void {
+		this.agentSettings.verbosity = normalizeVerbosity(verbosity);
+		this.markAgentModified("verbosity");
 		this.save();
 	}
 

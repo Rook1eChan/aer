@@ -426,7 +426,13 @@ export class ToolExecutionComponent extends Container {
 		}
 		const output = this.getTextOutput();
 		if (output) {
-			text += `\n${output}`;
+			const lines = output.split("\n");
+			const displayLines = this.expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);
+			text += `\n${displayLines.join("\n")}`;
+			const remaining = lines.length - displayLines.length;
+			if (remaining > 0) {
+				text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "ctrl+o", "to expand")}${theme.fg("muted", ")")}`;
+			}
 		}
 		return text;
 	}

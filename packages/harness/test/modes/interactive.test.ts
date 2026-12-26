@@ -8,12 +8,15 @@ import { createAgentSession } from "../../src/agent-session/factory.ts";
 import { AgentSessionRuntime } from "../../src/agent-session/runtime.ts";
 import type { AgentModelRuntime } from "../../src/agent-session/types.ts";
 import { VERSION } from "../../src/config.ts";
+import { ActivityGroupComponent } from "../../src/modes/interactive/components/activity-group.ts";
 import { AssistantMessageComponent } from "../../src/modes/interactive/components/assistant-message.ts";
 import type { CustomEditor } from "../../src/modes/interactive/components/custom-editor.ts";
+import { ToolExecutionComponent } from "../../src/modes/interactive/components/tool-execution.ts";
 import { UpdateNoticeComponent } from "../../src/modes/interactive/components/update-notice.ts";
 import { UserMessageComponent } from "../../src/modes/interactive/components/user-message.ts";
 import { InteractiveMode } from "../../src/modes/interactive/interactive-mode.ts";
 import { SessionManager } from "../../src/session/manager.ts";
+import type { Verbosity } from "../../src/settings/types.ts";
 import { assistantMessage, model, streamFrom } from "../compaction/fixtures.ts";
 
 const dirs: string[] = [];
@@ -52,6 +55,60 @@ function fakeTerminal(): Terminal {
 		setTitle: () => {},
 		setProgress: () => {},
 	};
+}
+
+async function createModeWithToolConversation(options: { verbosity?: Verbosity; toolResult?: string } = {}): Promise<{
+	mode: InteractiveMode;
+	host: AgentSessionRuntime;
+}> {
+	const projectDir = await tempDir();
+	const agentDir = await tempDir();
+	const modelRuntime = fakeRuntime();
+	const sessionManager = SessionManager.inMemory(projectDir);
+	sessionManager.appendMessage({ role: "user", content: "do it", timestamp: 1 });
+	const toolAssistant = {
+		...assistantMessage(""),
+		content: [
+			{ type: "thinking" as const, thinking: "secret thoughts" },
+			{ type: "toolCall" as const, id: "call-1", name: "read", arguments: { path: "a.txt" } },
+			{ type: "toolCall" as const, id: "call-2", name: "bash", arguments: { command: "echo hi" } },
+		],
+		timestamp: 2,
+	};
+	sessionManager.appendMessage(toolAssistant);
+	sessionManager.appendMessage({
+		role: "toolResult",
+		toolCallId: "call-1",
+		toolName: "read",
+		content: [{ type: "text", text: options.toolResult ?? "result one" }],
+		isError: false,
+		timestamp: 3,
+	});
+	sessionManager.appendMessage({
+		role: "toolResult",
+		toolCallId: "call-2",
+		toolName: "bash",
+		content: [{ type: "text", text: "result two" }],
+		isError: false,
+		timestamp: 4,
+	});
+	sessionManager.appendMessage(assistantMessage("final answer", { timestamp: 5 }));
+	const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+	const host = new AgentSessionRuntime(created.session, created.services, async (runtimeOptions) =>
+		createAgentSession({ ...runtimeOptions, modelRuntime }),
+	);
+	const mode = new InteractiveMode(host, {
+		terminal: fakeTerminal(),
+		tuiMode: "regular",
+		...(options.verbosity ? { verbosity: options.verbosity } : {}),
+	});
+	await mode.init();
+	(mode as unknown as { rebuildTranscript(): void }).rebuildTranscript();
+	return { mode, host };
+}
+
+function screenChildren(mode: InteractiveMode): unknown[] {
+	return (mode as unknown as { documentContainer: { children: unknown[] } }).documentContainer.children;
 }
 
 function fakeRuntime(): AgentModelRuntime {
@@ -162,6 +219,7 @@ describe("InteractiveMode", () => {
 			"model",
 			"tree",
 			"thinking",
+			"verbosity",
 			"scoped-models",
 			"export",
 			"import",
@@ -448,6 +506,122 @@ describe("InteractiveMode", () => {
 		const expanded = internals.headerComponent?.render(120).join("\n") ?? "";
 		expect(expanded).toContain("to interrupt");
 		expect(expanded).not.toBe(collapsed);
+		mode.stop();
+	});
+
+	it("folds thinking and tools into an expandable activity group at low verbosity", async () => {
+		const { mode } = await createModeWithToolConversation();
+		const children = screenChildren(mode);
+		const group = children.find((child) => child instanceof ActivityGroupComponent) as
+			| ActivityGroupComponent
+			| undefined;
+		expect(group).toBeDefined();
+		const collapsed = group?.render(120).join("\n") ?? "";
+		expect(collapsed).toContain("1 command");
+		expect(collapsed).toContain("1 read");
+		expect(collapsed).toContain("1 thought");
+		expect(collapsed).not.toContain("result one");
+		expect(collapsed).not.toContain("secret thoughts");
+
+		const assistantText = children
+			.filter((child): child is AssistantMessageComponent => child instanceof AssistantMessageComponent)
+			.map((child) => child.render(120).join("\n"))
+			.join("\n");
+		expect(assistantText).toContain("final answer");
+		expect(assistantText).not.toContain("secret thoughts");
+
+		group?.setExpanded(true);
+		const expanded = group?.render(120).join("\n") ?? "";
+		expect(expanded).toContain("result one");
+		expect(expanded).toContain("secret thoughts");
+		mode.stop();
+	});
+
+	it("shows each step at medium and expands tool output by default at high verbosity", async () => {
+		const lines = Array.from({ length: 20 }, (_, index) => `line ${index + 1}`).join("\n");
+		const medium = await createModeWithToolConversation({ verbosity: "medium", toolResult: lines });
+		const mediumChildren = screenChildren(medium.mode);
+		expect(mediumChildren.some((child) => child instanceof ActivityGroupComponent)).toBe(false);
+		const mediumTools = mediumChildren.filter(
+			(child): child is ToolExecutionComponent => child instanceof ToolExecutionComponent,
+		);
+		expect(mediumTools).toHaveLength(2);
+		const mediumAssistant = mediumChildren
+			.filter((child): child is AssistantMessageComponent => child instanceof AssistantMessageComponent)
+			.map((child) => child.render(120).join("\n"))
+			.join("\n");
+		expect(mediumAssistant).toContain("secret thoughts");
+		const mediumToolText = mediumTools.map((tool) => tool.render(120).join("\n")).join("\n");
+		expect(mediumToolText).not.toContain("line 20");
+		medium.mode.stop();
+
+		const high = await createModeWithToolConversation({ verbosity: "high", toolResult: lines });
+		const highTools = screenChildren(high.mode).filter(
+			(child): child is ToolExecutionComponent => child instanceof ToolExecutionComponent,
+		);
+		expect(highTools.map((tool) => tool.render(120).join("\n")).join("\n")).toContain("line 20");
+		high.mode.stop();
+	});
+
+	it("switches verbosity with /verbosity and persists it", async () => {
+		const { mode, host } = await createModeWithToolConversation();
+		const internals = mode as unknown as { handleCommand(command: string): Promise<void> };
+		await internals.handleCommand("verbosity medium");
+
+		expect(host.session.settingsManager.getVerbosity()).toBe("medium");
+		const children = screenChildren(mode);
+		expect(children.some((child) => child instanceof ActivityGroupComponent)).toBe(false);
+		const assistantText = children
+			.filter((child): child is AssistantMessageComponent => child instanceof AssistantMessageComponent)
+			.map((child) => child.render(120).join("\n"))
+			.join("\n");
+		expect(assistantText).toContain("secret thoughts");
+		mode.stop();
+	});
+
+	it("applies --verbosity as a session-only override", async () => {
+		const { mode, host } = await createModeWithToolConversation({ verbosity: "high" });
+		expect(host.session.settingsManager.getVerbosity()).toBe("low");
+		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(false);
+		mode.stop();
+	});
+
+	it("groups streaming thinking and mounts assistant text after the activity row", async () => {
+		const projectDir = await tempDir();
+		const agentDir = await tempDir();
+		const modelRuntime = fakeRuntime();
+		const sessionManager = SessionManager.inMemory(projectDir);
+		const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+		const host = new AgentSessionRuntime(created.session, created.services, async (options) =>
+			createAgentSession({ ...options, modelRuntime }),
+		);
+		const mode = new InteractiveMode(host, { terminal: fakeTerminal(), tuiMode: "regular" });
+		await mode.init();
+		const internals = mode as unknown as { handleEvent(event: unknown): Promise<void> };
+		const thinkingMessage = {
+			...assistantMessage(""),
+			content: [{ type: "thinking" as const, thinking: "plan first" }],
+			timestamp: 2,
+		};
+		await internals.handleEvent({ type: "message_start", message: thinkingMessage });
+		await internals.handleEvent({ type: "message_update", message: thinkingMessage });
+		let children = screenChildren(mode);
+		expect(children.some((child) => child instanceof ActivityGroupComponent)).toBe(true);
+		expect(children.some((child) => child instanceof AssistantMessageComponent)).toBe(false);
+
+		const withText = {
+			...thinkingMessage,
+			content: [...thinkingMessage.content, { type: "text" as const, text: "streamed answer" }],
+		};
+		await internals.handleEvent({ type: "message_update", message: withText });
+		children = screenChildren(mode);
+		const groupIndex = children.findIndex((child) => child instanceof ActivityGroupComponent);
+		const assistantIndex = children.findIndex((child) => child instanceof AssistantMessageComponent);
+		expect(groupIndex).toBeGreaterThanOrEqual(0);
+		expect(assistantIndex).toBeGreaterThan(groupIndex);
+		const assistant = children[assistantIndex] as AssistantMessageComponent;
+		expect(assistant.render(120).join("\n")).toContain("streamed answer");
+		await internals.handleEvent({ type: "message_end", message: withText });
 		mode.stop();
 	});
 

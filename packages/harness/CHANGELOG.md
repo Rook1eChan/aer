@@ -4,11 +4,13 @@
 
 ### Added
 
+- 新增交互模式 transcript verbosity 三档设置（`low` / `medium` / `high`，默认 `low`）：`low` 将 thinking 和工具调用折叠为可展开的 activity 摘要行，`medium` 逐项显示步骤，`high` 默认展开工具详情；支持 `settings.json` 的 `verbosity`、`/settings`、`/verbosity` 命令和 `--verbosity` 参数。
 - `install.sh` 下载前自动测速 GitHub 原站与镜像站（默认 `https://gh-proxy.com`，可用 `AER_RELEASE_MIRRORS` 覆盖）并选择更快的源，失败时自动回退；交互终端下载过程动态显示已下载/总计和速率。
 
 ### Changed
 
 - `install.sh` 与交互模式启动头部改为显示 AER ASCII 标志，交互头部保留版本号和启动提示。
+- 工具输出在未展开时最多显示前 10 行预览，按 `Ctrl+O` 或点击展开后显示完整内容。
 
 ## [0.1.1] - 2026-12-26
 

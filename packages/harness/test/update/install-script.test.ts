@@ -40,7 +40,7 @@ function buildRelease(workDir: string, version: string): { archive: Buffer; sums
 	return { archive, sums: `${checksum}  aer-${version}.tar.gz\n` };
 }
 
-function createCurlWrapper(workDir: string, realCurl: string): string {
+function createCurlWrapper(workDir: string): string {
 	const binDir = join(workDir, "bin");
 	mkdirSync(binDir, { recursive: true });
 	const wrapperPath = join(binDir, "curl");
@@ -118,7 +118,7 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 			.filter((directory) => directory && !directory.includes("node_modules/.bin"))
 			.join(":");
 		const realCurl = spawnSync("sh", ["-c", "command -v curl"], { encoding: "utf8" }).stdout.trim();
-		const curlWrapperBin = createCurlWrapper(workDir, realCurl);
+		const curlWrapperBin = createCurlWrapper(workDir);
 		const testPath = `${curlWrapperBin}:${cleanPath}`;
 
 		const runInstall = (args: string[] = [], extraEnv: Record<string, string> = {}) =>
@@ -210,7 +210,7 @@ describe.skipIf(process.platform !== "linux")("install.sh", () => {
 			.filter((directory) => directory && !directory.includes("node_modules/.bin"))
 			.join(":");
 		const realCurl = spawnSync("sh", ["-c", "command -v curl"], { encoding: "utf8" }).stdout.trim();
-		const curlWrapperBin = createCurlWrapper(workDir, realCurl);
+		const curlWrapperBin = createCurlWrapper(workDir);
 		const child = spawn("sh", [installScript], {
 			env: {
 				PATH: `${curlWrapperBin}:${cleanPath}`,

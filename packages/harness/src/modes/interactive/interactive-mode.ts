@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import {
+	type AssistantMessage,
 	getSupportedThinkingLevels,
 	type ImageContent,
 	type Model,
@@ -17,6 +18,7 @@ import {
 	Container,
 	Input,
 	type Keybinding,
+	Markdown,
 	type OverlayHandle,
 	ProcessTerminal,
 	type ScrollView,
@@ -35,6 +37,7 @@ import type { AgentSessionEvent } from "../../agent-session/events.ts";
 import type { ExtensionHost } from "../../agent-session/extension-host.ts";
 import type { AgentSessionRuntime } from "../../agent-session/runtime.ts";
 import type { AgentSession } from "../../agent-session/session.ts";
+import { isValidVerbosity } from "../../cli/args.ts";
 import { processFileArguments } from "../../cli/file-processor.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../commands/slash-commands.ts";
 import { APP_NAME, VERSION } from "../../config.ts";
@@ -46,13 +49,14 @@ import { listSessions } from "../../session/discovery.ts";
 import { getDefaultSessionDir } from "../../session/manager.ts";
 import type { SessionEntry, SessionMessageEntry } from "../../session/types.ts";
 import { ProjectTrustStore } from "../../settings/trust.ts";
-import type { Settings } from "../../settings/types.ts";
+import { DEFAULT_VERBOSITY, normalizeVerbosity, type Settings, type Verbosity } from "../../settings/types.ts";
 import { checkForNewAerVersion, type LatestAerRelease } from "../../update/version.ts";
 import { copyToClipboard, readClipboardText } from "../../utils/clipboard.ts";
 import { execCommand } from "../../utils/exec.ts";
 import { parseFrontmatter } from "../../utils/frontmatter.ts";
 import { createChatViewport } from "./chat-viewport.ts";
 import {
+	ActivityGroupComponent,
 	AssistantMessageComponent,
 	BashExecutionComponent,
 	CustomEditor,
@@ -92,6 +96,8 @@ export interface InteractiveModeOptions {
 	initialImages?: ImageContent[];
 	initialMessages?: string[];
 	tuiMode?: "regular" | "fullscreen";
+	/** CLI 单次运行的 verbosity 覆盖；未提供时读取 settings。 */
+	verbosity?: Verbosity;
 	/** 测试注入；省略时使用 ProcessTerminal。 */
 	terminal?: Terminal;
 	/** 测试注入；省略时查询 GitHub/npm 最新版本。 */
@@ -100,6 +106,7 @@ export interface InteractiveModeOptions {
 
 interface PendingTool {
 	component: ToolExecutionComponent;
+	group?: ActivityGroupComponent;
 }
 
 /** 与安装脚本共用的 AER ASCII 标志。 */
@@ -118,6 +125,7 @@ const IMPLEMENTED_COMMANDS = new Set([
 	"model",
 	"tree",
 	"thinking",
+	"verbosity",
 	"scoped-models",
 	"export",
 	"import",
@@ -165,6 +173,12 @@ export class InteractiveMode {
 	private initialized = false;
 	private toolExpanded = false;
 	private hideThinkingBlock = false;
+	private verbosity: Verbosity = DEFAULT_VERBOSITY;
+	private currentActivityGroup?: ActivityGroupComponent;
+	private streamingThinkingComponent?: Markdown;
+	private streamingThinkingGroup?: ActivityGroupComponent;
+	private streamingAssistantMounted = false;
+	private rebuildOnSettle = false;
 	private outputPad = 1;
 	private lastCtrlCTime = 0;
 	private lastEscapeTime = 0;
@@ -252,6 +266,8 @@ export class InteractiveMode {
 		const settings = this.session.settingsManager;
 		initTheme(settings.getTheme());
 		this.hideThinkingBlock = settings.getSettings().hideThinkingBlock ?? false;
+		this.verbosity = this.options.verbosity ?? settings.getVerbosity();
+		this.toolExpanded = this.verbosity === "high";
 		this.outputPad = settings.getOutputPad();
 		this.footerData.setCwd(this.session.projectDir);
 
@@ -324,6 +340,123 @@ export class InteractiveMode {
 	private toolExecutionOptions(): { showImages: boolean; imageWidthCells: number } {
 		const settings = this.session.settingsManager;
 		return { showImages: settings.getShowImages(), imageWidthCells: settings.getImageWidthCells() };
+	}
+
+	private createAssistantMessageComponent(message?: AssistantMessage): AssistantMessageComponent {
+		const component = new AssistantMessageComponent(
+			message,
+			this.hideThinkingBlock,
+			getMarkdownTheme(),
+			"Thinking...",
+			this.outputPad,
+		);
+		if (this.verbosity === "low") component.setThinkingMode("omit");
+		return component;
+	}
+
+	private createToolComponent(name: string, toolCallId: string, args: unknown): ToolExecutionComponent {
+		const component = new ToolExecutionComponent(
+			name,
+			toolCallId,
+			args,
+			this.toolExecutionOptions(),
+			undefined,
+			this.tui,
+			this.session.projectDir,
+		);
+		component.setExpanded(this.toolExpanded);
+		return component;
+	}
+
+	private createThinkingComponent(text: string): Markdown {
+		return new Markdown(text, 1, 0, getMarkdownTheme(), {
+			color: (value) => theme.fg("thinkingText", value),
+			italic: true,
+		});
+	}
+
+	private getOrCreateActivityGroup(): ActivityGroupComponent {
+		if (!this.currentActivityGroup) {
+			const group = new ActivityGroupComponent(this.tui, { expanded: this.toolExpanded });
+			this.documentContainer.addChild(group);
+			this.currentActivityGroup = group;
+		}
+		return this.currentActivityGroup;
+	}
+
+	private closeActivityGroup(): void {
+		this.currentActivityGroup = undefined;
+	}
+
+	private addToolComponentToTranscript(
+		component: ToolExecutionComponent,
+		name: string,
+	): ActivityGroupComponent | undefined {
+		if (this.verbosity !== "low") {
+			this.documentContainer.addChild(component);
+			return undefined;
+		}
+		const group = this.getOrCreateActivityGroup();
+		group.addTool(name, component);
+		return group;
+	}
+
+	private thinkingTextOf(message: AssistantMessage): string {
+		return message.content
+			.filter((block) => block.type === "thinking")
+			.map((block) => block.thinking.trim())
+			.filter(Boolean)
+			.join("\n\n");
+	}
+
+	/** Low verbosity 下按内容顺序同步流式 assistant 消息到 activity 组与正文组件。 */
+	private syncStreamingAssistant(
+		message: AssistantMessage,
+		component: AssistantMessageComponent,
+		isStreaming: boolean,
+	): void {
+		let thinkingText = "";
+		for (const block of message.content) {
+			if (block.type === "thinking" && block.thinking.trim()) {
+				thinkingText += `${thinkingText ? "\n\n" : ""}${block.thinking.trim()}`;
+				if (!this.streamingThinkingComponent) {
+					this.streamingThinkingComponent = this.createThinkingComponent(thinkingText);
+					const group = this.getOrCreateActivityGroup();
+					group.addThinking(this.streamingThinkingComponent);
+					this.streamingThinkingGroup = group;
+				}
+			} else if (block.type === "text" && block.text.trim()) {
+				if (!this.streamingAssistantMounted) {
+					this.closeActivityGroup();
+					component.updateContent(message, isStreaming);
+					this.documentContainer.addChild(component);
+					this.streamingAssistantMounted = true;
+				}
+			} else if (block.type === "toolCall" && !this.pendingTools.has(block.id)) {
+				const toolComponent = this.createToolComponent(block.name, block.id, block.arguments);
+				const group = this.addToolComponentToTranscript(toolComponent, block.name);
+				this.pendingTools.set(block.id, { component: toolComponent, ...(group ? { group } : {}) });
+			}
+		}
+		if (thinkingText && this.streamingThinkingComponent) {
+			this.streamingThinkingComponent.setText(thinkingText);
+			this.streamingThinkingGroup?.setThinkingActive(isStreaming);
+		}
+	}
+
+	/** 切换交互界面 verbosity；默认持久化到 settings，并重建当前 transcript。 */
+	setVerbosity(verbosity: Verbosity, options: { persist?: boolean } = {}): void {
+		const normalized = normalizeVerbosity(verbosity);
+		if (options.persist !== false) this.session.settingsManager.setVerbosity(normalized);
+		this.verbosity = normalized;
+		this.toolExpanded = normalized === "high";
+		this.headerComponent?.setExpanded(this.toolExpanded);
+		if (!this.initialized) return;
+		if (this.session.isStreaming) {
+			this.rebuildOnSettle = true;
+			return;
+		}
+		this.rebuildTranscript();
 	}
 
 	private createRenderer(mode: "regular" | "fullscreen", terminal: Terminal): TuiAltScreen | TuiMainScreen {
@@ -700,12 +833,23 @@ export class InteractiveMode {
 		this.headerComponent?.setExpanded(this.toolExpanded);
 		for (const child of this.documentContainer.children) {
 			if (child instanceof ToolExecutionComponent) child.setExpanded(this.toolExpanded);
+			else if (child instanceof ActivityGroupComponent) child.setExpanded(this.toolExpanded);
 		}
 		for (const pending of this.pendingTools.values()) pending.component.setExpanded(this.toolExpanded);
-		this.showStatus(`Tool output: ${this.toolExpanded ? "expanded" : "collapsed"}`);
+		this.showStatus(
+			this.verbosity === "low"
+				? `Activity: ${this.toolExpanded ? "expanded" : "collapsed"}`
+				: `Tool output: ${this.toolExpanded ? "expanded" : "collapsed"}`,
+		);
 	}
 
 	private toggleThinkingBlocks(): void {
+		if (this.verbosity === "low") {
+			this.showStatus(
+				"Thinking is folded into activity rows at low verbosity; use Ctrl+O to expand or /verbosity medium",
+			);
+			return;
+		}
 		this.hideThinkingBlock = !this.hideThinkingBlock;
 		for (const child of this.documentContainer.children) {
 			if (child instanceof AssistantMessageComponent) child.setHideThinkingBlock(this.hideThinkingBlock);
@@ -1111,6 +1255,20 @@ export class InteractiveMode {
 			case "thinking":
 				this.handleThinkingCommand(args || undefined);
 				return;
+			case "verbosity": {
+				const value = args.trim();
+				if (!value) {
+					this.showStatus(`Verbosity: ${this.verbosity}`);
+					return;
+				}
+				if (!isValidVerbosity(value)) {
+					this.showError(`Invalid verbosity "${value}". Available levels: low, medium, high.`);
+					return;
+				}
+				this.setVerbosity(value);
+				this.showStatus(`Verbosity: ${value}`);
+				return;
+			}
 			case "session":
 				this.showSessionInfo();
 				return;
@@ -1564,6 +1722,7 @@ export class InteractiveMode {
 				steeringMode: this.session.steeringMode,
 				followUpMode: this.session.followUpMode,
 				transport: manager.getTransport(),
+				verbosity: this.verbosity,
 				thinkingLevel: manager.getDefaultThinkingLevel() ?? "off",
 				availableThinkingLevels,
 				modelThinkingLevels: settings.modelThinkingLevels ?? {},
@@ -1620,6 +1779,7 @@ export class InteractiveMode {
 					manager.setTransport(transport);
 					this.session.agent.transport = transport;
 				},
+				onVerbosityChange: (verbosity) => this.setVerbosity(verbosity),
 				onModelThinkingLevelChange: (provider, modelId, level) => {
 					manager.setModelThinkingLevel(provider, modelId, level);
 					const current = this.session.model;
@@ -1648,7 +1808,10 @@ export class InteractiveMode {
 					manager.setAgentSetting("hideThinkingBlock", hidden);
 					this.hideThinkingBlock = hidden;
 					for (const child of this.documentContainer.children) {
-						if (child instanceof AssistantMessageComponent) child.setHideThinkingBlock(hidden);
+						if (child instanceof AssistantMessageComponent) {
+							if (this.verbosity === "low") child.setThinkingMode("omit");
+							else child.setHideThinkingBlock(hidden);
+						}
 					}
 				},
 				onMermaidRenderingModeChange: (mode) => updateMarkdown({ mermaid: mode }),
@@ -1827,40 +1990,83 @@ export class InteractiveMode {
 		this.pendingContainer.clear();
 		this.pendingTools.clear();
 		this.streamingComponent = undefined;
+		this.currentActivityGroup = undefined;
+		this.streamingThinkingComponent = undefined;
+		this.streamingThinkingGroup = undefined;
+		this.streamingAssistantMounted = false;
 		this.lastStatusSpacer = undefined;
 		this.lastStatusText = undefined;
 		this.renderSessionItems(this.session.sessionManager.getSelectedEntryPath());
 		this.tui.requestRender();
 	}
 
+	private renderLowAssistantMessage(
+		message: AssistantMessage,
+		renderedPendingTools: Map<string, { component: ToolExecutionComponent; group?: ActivityGroupComponent }>,
+	): void {
+		let assistantComponent: AssistantMessageComponent | undefined;
+		let assistantMounted = false;
+		let thinkingComponent: Markdown | undefined;
+		let hasActivity = false;
+		const mountAssistant = () => {
+			if (assistantMounted) return;
+			this.closeActivityGroup();
+			assistantComponent ??= this.createAssistantMessageComponent(message);
+			this.documentContainer.addChild(assistantComponent);
+			assistantMounted = true;
+		};
+
+		for (const content of message.content) {
+			if (content.type === "thinking" && content.thinking.trim()) {
+				if (!thinkingComponent) {
+					thinkingComponent = this.createThinkingComponent(this.thinkingTextOf(message));
+					const group = this.getOrCreateActivityGroup();
+					group.addThinking(thinkingComponent);
+					hasActivity = true;
+				}
+			} else if (content.type === "text" && content.text.trim()) {
+				mountAssistant();
+			} else if (content.type === "toolCall") {
+				const component = this.createToolComponent(content.name, content.id, content.arguments);
+				const group = this.addToolComponentToTranscript(component, content.name);
+				hasActivity = true;
+				if (message.stopReason === "aborted" || message.stopReason === "error") {
+					component.updateResult({
+						content: [
+							{
+								type: "text",
+								text: message.stopReason === "aborted" ? "Operation aborted" : message.errorMessage || "Error",
+							},
+						],
+						isError: true,
+					});
+				} else {
+					renderedPendingTools.set(content.id, { component, ...(group ? { group } : {}) });
+				}
+			}
+		}
+		if (!assistantMounted && !hasActivity) mountAssistant();
+	}
+
 	private renderSessionItems(entries: readonly SessionEntry[]): void {
-		const renderedPendingTools = new Map<string, ToolExecutionComponent>();
+		this.currentActivityGroup = undefined;
+		const renderedPendingTools = new Map<
+			string,
+			{ component: ToolExecutionComponent; group?: ActivityGroupComponent }
+		>();
 		for (const entry of entries) {
 			if (entry.type === "custom") continue;
 			for (const message of entryToContextMessages(entry)) {
 				switch (message.role) {
 					case "assistant": {
-						this.documentContainer.addChild(
-							new AssistantMessageComponent(
-								message,
-								this.hideThinkingBlock,
-								getMarkdownTheme(),
-								"Thinking...",
-								this.outputPad,
-							),
-						);
+						if (this.verbosity === "low") {
+							this.renderLowAssistantMessage(message, renderedPendingTools);
+							break;
+						}
+						this.documentContainer.addChild(this.createAssistantMessageComponent(message));
 						for (const content of message.content) {
 							if (content.type !== "toolCall") continue;
-							const component = new ToolExecutionComponent(
-								content.name,
-								content.id,
-								content.arguments,
-								this.toolExecutionOptions(),
-								undefined,
-								this.tui,
-								this.session.projectDir,
-							);
-							component.setExpanded(this.toolExpanded);
+							const component = this.createToolComponent(content.name, content.id, content.arguments);
 							this.documentContainer.addChild(component);
 							if (message.stopReason === "aborted" || message.stopReason === "error") {
 								component.updateResult({
@@ -1876,32 +2082,25 @@ export class InteractiveMode {
 									isError: true,
 								});
 							} else {
-								renderedPendingTools.set(content.id, component);
+								renderedPendingTools.set(content.id, { component });
 							}
 						}
 						break;
 					}
 					case "toolResult": {
-						const component = renderedPendingTools.get(message.toolCallId);
-						if (component) {
-							component.updateResult(message);
+						const pending = renderedPendingTools.get(message.toolCallId);
+						if (pending) {
+							pending.component.updateResult(message);
 							renderedPendingTools.delete(message.toolCallId);
 						} else {
-							const fallback = new ToolExecutionComponent(
-								message.toolName,
-								message.toolCallId,
-								{},
-								this.toolExecutionOptions(),
-								undefined,
-								this.tui,
-								this.session.projectDir,
-							);
+							const fallback = this.createToolComponent(message.toolName, message.toolCallId, {});
 							fallback.updateResult(message);
-							this.documentContainer.addChild(fallback);
+							this.addToolComponentToTranscript(fallback, message.toolName);
 						}
 						break;
 					}
 					case "user": {
+						this.closeActivityGroup();
 						const text = textOf(message);
 						if (!text.trim()) break;
 						if (this.documentContainer.children.length > 1) {
@@ -1912,18 +2111,21 @@ export class InteractiveMode {
 						break;
 					}
 					case "compactionSummary":
+						this.closeActivityGroup();
 						this.documentContainer.addChild(new Spacer(1));
 						this.documentContainer.addChild(
 							new Text(`${theme.bold("Compaction summary")}\n\n${message.summary}`, 1, 0),
 						);
 						break;
 					case "branchSummary":
+						this.closeActivityGroup();
 						this.documentContainer.addChild(new Spacer(1));
 						this.documentContainer.addChild(
 							new Text(`${theme.bold("Branch summary")}\n\n${message.summary}`, 1, 0),
 						);
 						break;
 					case "custom": {
+						this.closeActivityGroup();
 						if (!message.display) break;
 						const text = textOf(message);
 						if (!text.trim()) break;
@@ -1937,8 +2139,8 @@ export class InteractiveMode {
 				}
 			}
 		}
-		for (const [toolCallId, component] of renderedPendingTools) {
-			this.pendingTools.set(toolCallId, { component });
+		for (const [toolCallId, pending] of renderedPendingTools) {
+			this.pendingTools.set(toolCallId, pending);
 		}
 	}
 
@@ -1946,6 +2148,7 @@ export class InteractiveMode {
 		switch (event.type) {
 			case "message_start":
 				if (event.message.role === "user") {
+					this.closeActivityGroup();
 					if (this.documentContainer.children.length > 1) {
 						this.documentContainer.addChild(new Spacer(1));
 					}
@@ -1953,60 +2156,54 @@ export class InteractiveMode {
 						new UserMessageComponent(textOf(event.message), getMarkdownTheme(), this.outputPad),
 					);
 				} else if (event.message.role === "assistant") {
-					this.streamingComponent = new AssistantMessageComponent(
-						event.message,
-						this.hideThinkingBlock,
-						getMarkdownTheme(),
-						"Thinking...",
-						this.outputPad,
-					);
-					this.documentContainer.addChild(this.streamingComponent);
+					this.streamingComponent = this.createAssistantMessageComponent(event.message);
+					if (this.verbosity === "low") {
+						this.streamingAssistantMounted = false;
+						this.streamingThinkingComponent = undefined;
+						this.streamingThinkingGroup = undefined;
+					} else {
+						this.documentContainer.addChild(this.streamingComponent);
+					}
 				}
 				break;
 			case "message_update":
 				if (event.message.role === "assistant" && this.streamingComponent) {
 					this.streamingComponent.updateContent(event.message, true);
-					for (const block of event.message.content) {
-						if (block.type !== "toolCall") continue;
-						if (this.pendingTools.has(block.id)) continue;
-						const component = new ToolExecutionComponent(
-							block.name,
-							block.id,
-							block.arguments,
-							this.toolExecutionOptions(),
-							undefined,
-							this.tui,
-							this.session.projectDir,
-						);
-						component.setExpanded(this.toolExpanded);
-						this.documentContainer.addChild(component);
-						this.pendingTools.set(block.id, { component });
+					if (this.verbosity === "low") {
+						this.syncStreamingAssistant(event.message, this.streamingComponent, true);
+					} else {
+						for (const block of event.message.content) {
+							if (block.type !== "toolCall") continue;
+							if (this.pendingTools.has(block.id)) continue;
+							const component = this.createToolComponent(block.name, block.id, block.arguments);
+							this.documentContainer.addChild(component);
+							this.pendingTools.set(block.id, { component });
+						}
 					}
 				}
 				break;
 			case "message_end":
 				if (event.message.role === "assistant" && this.streamingComponent) {
 					this.streamingComponent.updateContent(event.message, false);
+					if (this.verbosity === "low") {
+						this.syncStreamingAssistant(event.message, this.streamingComponent, false);
+						this.streamingThinkingGroup?.setThinkingActive(false);
+						this.streamingThinkingComponent = undefined;
+						this.streamingThinkingGroup = undefined;
+						this.streamingAssistantMounted = false;
+					}
 					this.streamingComponent = undefined;
 				}
 				break;
 			case "tool_execution_start": {
 				let pending = this.pendingTools.get(event.toolCallId);
 				if (!pending) {
-					const component = new ToolExecutionComponent(
-						event.toolName,
-						event.toolCallId,
-						event.args,
-						this.toolExecutionOptions(),
-						undefined,
-						this.tui,
-						this.session.projectDir,
-					);
-					component.setExpanded(this.toolExpanded);
-					this.documentContainer.addChild(component);
-					pending = { component };
+					const component = this.createToolComponent(event.toolName, event.toolCallId, event.args);
+					const group = this.addToolComponentToTranscript(component, event.toolName);
+					pending = { component, ...(group ? { group } : {}) };
 					this.pendingTools.set(event.toolCallId, pending);
 				}
+				pending.group?.setToolActive(event.toolCallId, event.toolName);
 				pending.component.markExecutionStarted();
 				break;
 			}
@@ -2031,6 +2228,7 @@ export class InteractiveMode {
 						details: result.details,
 						isError: event.isError,
 					});
+					pending.group?.setToolActive(event.toolCallId, undefined);
 					this.pendingTools.delete(event.toolCallId);
 				}
 				break;
@@ -2044,10 +2242,18 @@ export class InteractiveMode {
 			case "agent_end":
 				this.pendingTools.clear();
 				this.streamingComponent = undefined;
+				this.currentActivityGroup = undefined;
+				this.streamingThinkingComponent = undefined;
+				this.streamingThinkingGroup = undefined;
+				this.streamingAssistantMounted = false;
 				if (this.session.settingsManager.getShowTerminalProgress()) this.tui.terminal.setProgress(false);
 				break;
 			case "agent_settled":
 				this.editor.setText("");
+				if (this.rebuildOnSettle && !this.session.isStreaming) {
+					this.rebuildOnSettle = false;
+					this.rebuildTranscript();
+				}
 				if (this.session.settingsManager.getShowTerminalProgress() && !this.session.isCompacting) {
 					this.tui.terminal.setProgress(false);
 				}

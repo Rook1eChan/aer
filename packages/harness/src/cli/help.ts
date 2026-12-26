@@ -44,6 +44,7 @@ Options:
   --no-prompt-templates, -np     Disable prompt template discovery
   --no-context-files, -nc        Disable AGENTS.md discovery
   --tui-mode <mode>              fullscreen (default) or regular
+  --verbosity <level>            Interactive transcript detail: low, medium, high
   --approve, -a                  Trust project-local files for this run
   --no-approve, -na              Ignore project-local files for this run
   --offline                      Disable startup network operations
