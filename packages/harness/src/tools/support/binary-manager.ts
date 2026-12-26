@@ -43,8 +43,26 @@ export function getToolPath(tool: "rg" | "fd"): string | null {
 }
 
 async function latestRelease(repo: string): Promise<string> {
+	// GitHub 的 releases/latest 页面会 302 到 /releases/tag/<tag>，不走有匿名限流的 API。
+	try {
+		const page = await fetch(`https://github.com/${repo}/releases/latest`, {
+			redirect: "manual",
+			headers: { "User-Agent": "aer-harness" },
+		});
+		const location = page.headers.get("location") ?? "";
+		const match = location.match(/\/releases\/tag\/([^/?#]+)/) ?? page.url.match(/\/releases\/tag\/([^/?#]+)/);
+		if (match?.[1]) return decodeURIComponent(match[1]);
+		await page.body?.cancel().catch(() => {});
+	} catch {
+		// fall through to the API fallback
+	}
+
+	const token = process.env.GITHUB_TOKEN;
 	const response = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-		headers: { "User-Agent": "aer-harness" },
+		headers: {
+			"User-Agent": "aer-harness",
+			...(token ? { Authorization: `Bearer ${token}` } : {}),
+		},
 	});
 	if (!response.ok) throw new Error(`GitHub API ${response.status}`);
 	const data = (await response.json()) as { tag_name?: string };

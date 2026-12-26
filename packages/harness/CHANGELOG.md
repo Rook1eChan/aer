@@ -11,6 +11,10 @@
 - 移除 pi.dev 远程模型目录依赖；模型目录改为仓库静态快照加启动时 models.dev 刷新。
 - 刷新失败或超时时输出错误并保留本地缓存或静态模型，继续使用旧数据。
 
+### Fixed
+
+- `grep` / `find` 工具下载 ripgrep / fd 时改用 GitHub `releases/latest` 重定向获取版本，避免匿名 GitHub API 限流导致下载失败。
+
 ## [0.1.0] - 2026-12-21
 
 ### Breaking Changes
