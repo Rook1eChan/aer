@@ -32,7 +32,7 @@ aer
 curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh
 ```
 
-`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、检测已有 aer 安装、创建启动器并配置 PATH。
+`install.sh` 会自动准备 Node.js 运行时（缺少 `>= 22.19.0` 时安装独立 Node.js）、下载并校验 GitHub Release 归档、创建启动器并配置 PATH。已经有 `install.sh` 安装的 aer 时，再次执行会检查版本，有新版本时自动更新，已是最新则跳过。
 
 安装到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer`，启动器默认位于 `~/.local/bin/aer`。安装指定版本或重装：
 
@@ -40,6 +40,19 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh -s -- 0.1.0
 curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh | sh -s -- --force
 ```
+
+## Update
+
+使用 `install.sh` 安装的 aer 会自己更新 Release 副本；使用 npm（或 pnpm / yarn / bun）全局安装的 aer 由对应包管理器更新。`aer update` 会自动识别当前安装来源并处理：
+
+```bash
+aer update
+aer update --check
+```
+
+交互模式启动时如果发现新版本，会在对话区域提示运行 `aer update`。
+
+详细用法和更新逻辑见 [docs/UPDATE.md](docs/UPDATE.md)。
 
 ## Build and run
 
@@ -70,6 +83,8 @@ Configure provider credentials with `/login` in interactive mode, or through the
 
 ## Documentation
 
+- Install, update, and upgrade behavior: [docs/UPDATE.md](docs/UPDATE.md)
+- Supported models, refresh, cache, and custom models: [docs/MODEL_LIST.md](docs/MODEL_LIST.md)
 - Build, release, checks, and evals: [docs/RELEASE.md](docs/RELEASE.md)
 - Archived course material: [docs/lecture/](docs/lecture/)
 

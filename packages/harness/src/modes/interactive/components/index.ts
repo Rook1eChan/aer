@@ -19,4 +19,5 @@ export {
 	type ToolExecutionResult,
 	type ToolRenderers,
 } from "./tool-execution.ts";
+export { UpdateNoticeComponent } from "./update-notice.ts";
 export { UserMessageComponent } from "./user-message.ts";

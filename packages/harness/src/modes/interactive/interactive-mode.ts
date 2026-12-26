@@ -47,6 +47,7 @@ import { getDefaultSessionDir } from "../../session/manager.ts";
 import type { SessionEntry, SessionMessageEntry } from "../../session/types.ts";
 import { ProjectTrustStore } from "../../settings/trust.ts";
 import type { Settings } from "../../settings/types.ts";
+import { checkForNewAerVersion, type LatestAerRelease } from "../../update/version.ts";
 import { copyToClipboard, readClipboardText } from "../../utils/clipboard.ts";
 import { execCommand } from "../../utils/exec.ts";
 import { parseFrontmatter } from "../../utils/frontmatter.ts";
@@ -58,6 +59,7 @@ import {
 	ExpandableText,
 	FooterComponent,
 	ToolExecutionComponent,
+	UpdateNoticeComponent,
 	UserMessageComponent,
 } from "./components/index.ts";
 import { editInExternalEditor } from "./external-editor.ts";
@@ -92,6 +94,8 @@ export interface InteractiveModeOptions {
 	tuiMode?: "regular" | "fullscreen";
 	/** 测试注入；省略时使用 ProcessTerminal。 */
 	terminal?: Terminal;
+	/** 测试注入；省略时查询 GitHub/npm 最新版本。 */
+	checkForUpdate?: (currentVersion: string) => Promise<LatestAerRelease | undefined>;
 }
 
 interface PendingTool {
@@ -158,6 +162,7 @@ export class InteractiveMode {
 	private lastStatusText?: Text;
 	private activeOverlay?: OverlayHandle;
 	private activeSelectorDispose?: () => void;
+	private updateCheckController?: AbortController;
 
 	constructor(runtimeHost: AgentSessionRuntime, options: InteractiveModeOptions = {}) {
 		this.runtimeHost = runtimeHost;
@@ -205,6 +210,29 @@ export class InteractiveMode {
 			const message = [...result.errors].map(([provider, error]) => `${provider}: ${error.message}`).join("; ");
 			this.showError(`Model catalog refresh failed; using cached models: ${message}`);
 		}
+		this.tui.requestRender();
+	}
+
+	private async checkForUpdateInBackground(): Promise<void> {
+		const controller = new AbortController();
+		this.updateCheckController = controller;
+		try {
+			const check =
+				this.options.checkForUpdate ??
+				((currentVersion: string) => checkForNewAerVersion(currentVersion, { signal: controller.signal }));
+			const release = await check(VERSION);
+			if (!release || this.quit || controller.signal.aborted) return;
+			this.showNewVersionNotification(release);
+		} catch {
+			// 启动版本检查失败不影响交互模式。
+		} finally {
+			if (this.updateCheckController === controller) this.updateCheckController = undefined;
+		}
+	}
+
+	showNewVersionNotification(release: LatestAerRelease): void {
+		this.documentContainer.addChild(new Spacer(1));
+		this.documentContainer.addChild(new UpdateNoticeComponent(release));
 		this.tui.requestRender();
 	}
 
@@ -269,6 +297,9 @@ export class InteractiveMode {
 		this.tui.requestRender();
 		if (process.env.AER_OFFLINE === undefined) {
 			void this.refreshModelCatalogsInBackground();
+			if (process.env.AER_SKIP_VERSION_CHECK === undefined) {
+				void this.checkForUpdateInBackground();
+			}
 		}
 
 		if (this.options.initialMessage) {
@@ -2024,6 +2055,8 @@ export class InteractiveMode {
 
 	stop(): void {
 		this.quit = true;
+		this.updateCheckController?.abort();
+		this.updateCheckController = undefined;
 		this.unsubscribe?.();
 		this.activeSelectorDispose?.();
 		this.activeSelectorDispose = undefined;

@@ -5,9 +5,13 @@
 ### Added
 
 - 交互模式启动时后台从 models.dev 刷新 OpenAI、DeepSeek 模型目录，支持 `/model` 和 `/login` 刷新以及 4 小时本地缓存。
+- 新增 `aer update` 命令：自动识别 `install.sh` 管理的 Release 副本与 npm / pnpm / yarn / bun 全局安装，支持 `--check`、`--force`、`--version`；Release 副本更新带更新锁、SHA256 校验、staging 启动验证、原子切换和旧版本清理。
+- 交互模式启动时后台检查新版本，有新版本时在对话区域显示 `Update Available` 提示，引导运行 `aer update`；支持 `AER_OFFLINE` 与 `AER_SKIP_VERSION_CHECK`。
+- 新增 `docs/UPDATE.md`，说明安装、更新逻辑和 `aer update` 用法。
 
 ### Changed
 
+- `install.sh` 改为自动判断安装/更新：已有 `install.sh` 安装时比较版本，有新版本自动更新，已是最新跳过，默认不降级；显式指定版本时允许切换版本，`--force` 强制重装；更新前在 staging 完成 SHA256 与版本验证，成功后清理旧版本并保留更新前版本。
 - 移除 pi.dev 远程模型目录依赖；模型目录改为仓库静态快照加启动时 models.dev 刷新。
 - 刷新失败或超时时输出错误并保留本地缓存或静态模型，继续使用旧数据。
 

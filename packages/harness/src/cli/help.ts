@@ -12,6 +12,7 @@ export function formatHelp(): string {
 
 Usage:
   ${APP_NAME} [options] [--] [@files...] [messages...]
+  ${APP_NAME} update [--check] [--force] [--version <x.y.z>]
 
 Options:
   --provider <name>              Provider to search for --model
@@ -51,11 +52,14 @@ Options:
   --help, -h                     Show this help
 
 Commands:
+  update                         Update ${APP_NAME} itself
   /model /thinking /session /tree /compact /new /reload /name /export /quit
 
 Examples:
   ${APP_NAME}
   ${APP_NAME} "Explain this repository"
+  ${APP_NAME} update
+  ${APP_NAME} update --check
   ${APP_NAME} -p @README.md "Summarize this file"
   ${APP_NAME} --model openai/gpt-4o-mini "Refactor src/index.ts"
 `;

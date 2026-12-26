@@ -12,6 +12,7 @@ import { runRpcMode } from "./modes/rpc/rpc-mode.ts";
 import { restoreStdout, takeOverStdout } from "./output-guard.ts";
 import { SessionManager } from "./session/manager.ts";
 import { resolveStartup } from "./startup.ts";
+import { runUpdateCommand } from "./update/cli.ts";
 import { resolvePath } from "./utils/paths.ts";
 
 export type AppMode = "interactive" | "print" | "json" | "rpc";
@@ -30,6 +31,10 @@ function isPlainRuntimeMetadataCommand(args: Args): boolean {
 
 /** 从启动结果与参数创建会话容器，然后按模式运行。 */
 export async function runCli(argv: string[] = process.argv.slice(2)): Promise<number> {
+	if (argv[0] === "update") {
+		return runUpdateCommand(argv.slice(1));
+	}
+
 	const startup = await resolveStartup({ args: argv });
 	const { args, projectDir, agentDir, settingsManager } = startup;
 

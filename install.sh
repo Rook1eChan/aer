@@ -3,6 +3,7 @@ set -eu
 
 AER_GITHUB_REPO="${AER_GITHUB_REPO:-Rook1eChan/aer}"
 AER_VERSION="${AER_VERSION:-}"
+AER_VERSION_EXPLICIT=0
 AER_FORCE="${AER_FORCE:-0}"
 AER_INSTALL_DIR="${AER_INSTALL_DIR:-}"
 AER_NODE_DIR="${AER_NODE_DIR:-}"
@@ -25,6 +26,7 @@ AER_NODE_HOME=""
 AER_MANAGED_NODE_BIN=""
 PREVIOUS_VERSION=""
 ALREADY_INSTALLED=0
+SKIP_DOWNGRADE=0
 PATH_UPDATED_PROFILE=""
 ON_PATH=0
 
@@ -66,9 +68,12 @@ print_help() {
 	cat <<EOF
 Usage: install.sh [version] [options]
 
-Install aer from GitHub Releases on Linux. When Node.js >= 22.19.0 is not
-available, a standalone Node.js runtime is downloaded into the user data
+Install or update aer from GitHub Releases on Linux. When Node.js >= 22.19.0 is
+not available, a standalone Node.js runtime is downloaded into the user data
 directory and used by the aer launcher.
+
+If aer is already installed by this installer, rerunning install.sh checks the
+latest version and downloads an update only when a newer release is available.
 
 Arguments:
   version                  Install a specific version (for example 0.1.0 or v0.1.0)
@@ -255,16 +260,49 @@ check_required_commands() {
 	fi
 }
 
-resolve_release_version() {
-	release_raw="$AER_VERSION"
-	if [ -z "$release_raw" ]; then
+fetch_latest_release_from_api() {
+	if [ -n "${GITHUB_TOKEN:-}" ]; then
 		release_json=$(curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
 			-H "Accept: application/vnd.github+json" \
 			-H "User-Agent: aer-install.sh" \
-			"$AER_GITHUB_API/repos/$AER_GITHUB_REPO/releases/latest") || error "Could not fetch the latest aer release from GitHub"
-		release_raw=$(printf '%s\n' "$release_json" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)
-		if [ -z "$release_raw" ]; then
-			error "Could not determine the latest aer release tag"
+			-H "Authorization: Bearer $GITHUB_TOKEN" \
+			"$AER_GITHUB_API/repos/$AER_GITHUB_REPO/releases/latest") || return 1
+	else
+		release_json=$(curl -fsSL --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
+			-H "Accept: application/vnd.github+json" \
+			-H "User-Agent: aer-install.sh" \
+			"$AER_GITHUB_API/repos/$AER_GITHUB_REPO/releases/latest") || return 1
+	fi
+	printf '%s\n' "$release_json" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1
+}
+
+resolve_release_version() {
+	release_raw="$AER_VERSION"
+	if [ -z "$release_raw" ]; then
+		# 优先跟随 releases/latest 的 302 重定向，避开匿名 GitHub API 限流。
+		# 显式覆盖 AER_GITHUB_API 时（例如测试或镜像）先走该 API。
+		if [ "$AER_GITHUB_API" != "https://api.github.com" ]; then
+			release_raw=$(fetch_latest_release_from_api || true)
+			if [ -z "$release_raw" ]; then
+				error "Could not fetch the latest aer release from GitHub"
+			fi
+		else
+			latest_location=$(curl -sS --connect-timeout 15 --retry 5 --retry-delay 2 --retry-all-errors \
+				-H "User-Agent: aer-install.sh" \
+				-o /dev/null -w '%{redirect_url}' \
+				"https://github.com/$AER_GITHUB_REPO/releases/latest" 2>/dev/null || true)
+			case "$latest_location" in
+				*/releases/tag/*)
+					release_raw="${latest_location##*/releases/tag/}"
+					release_raw="${release_raw%%[/?#]*}"
+					;;
+			esac
+			if [ -z "$release_raw" ]; then
+				release_raw=$(fetch_latest_release_from_api || true)
+			fi
+			if [ -z "$release_raw" ]; then
+				error "Could not determine the latest aer release tag"
+			fi
 		fi
 	fi
 	AER_VERSION="${release_raw#v}"
@@ -278,11 +316,42 @@ resolve_release_version() {
 	ARCHIVE_NAME="aer-$AER_VERSION.tar.gz"
 }
 
+compare_versions() {
+	awk -v left="${1#v}" -v right="${2#v}" 'BEGIN {
+		sub(/\+.*$/, "", left)
+		sub(/\+.*$/, "", right)
+		left_pre = ""
+		right_pre = ""
+		if (index(left, "-") > 0) {
+			left_pre = substr(left, index(left, "-") + 1)
+			left = substr(left, 1, index(left, "-") - 1)
+		}
+		if (index(right, "-") > 0) {
+			right_pre = substr(right, index(right, "-") + 1)
+			right = substr(right, 1, index(right, "-") - 1)
+		}
+		split(left, l, ".")
+		split(right, r, ".")
+		for (i = 1; i <= 3; i++) {
+			ln = l[i] + 0
+			rn = r[i] + 0
+			if (ln != rn) {
+				print (ln > rn ? 1 : -1)
+				exit
+			}
+		}
+		if (left_pre == right_pre) print 0
+		else if (left_pre == "") print 1
+		else if (right_pre == "") print -1
+		else print (left_pre > right_pre ? 1 : -1)
+	}'
+}
+
 check_existing_install() {
 	existing_path=$(command -v aer 2>/dev/null || true)
 	if [ -n "$existing_path" ] && ! is_our_launcher "$existing_path"; then
 		if [ "$AER_FORCE" != "1" ]; then
-			error "Found an existing aer at $existing_path that was not installed by this installer. Remove it or rerun with --force"
+			error "Found an existing aer at $existing_path that was not installed by this installer. Update it with its package manager or 'aer update', or rerun with --force to replace it"
 		fi
 		PREVIOUS_VERSION=""
 		return 0
@@ -290,8 +359,14 @@ check_existing_install() {
 	if [ -f "$AER_HOME/current-version" ]; then
 		PREVIOUS_VERSION=$(head -n 1 "$AER_HOME/current-version" 2>/dev/null || true)
 	fi
-	if [ "$PREVIOUS_VERSION" = "$AER_VERSION" ] && [ "$AER_FORCE" != "1" ] && [ -x "$AER_HOME/bin/aer" ]; then
+	if [ -z "$PREVIOUS_VERSION" ]; then
+		return 0
+	fi
+	version_cmp=$(compare_versions "$AER_VERSION" "$PREVIOUS_VERSION")
+	if [ "$version_cmp" -eq 0 ] && [ "$AER_FORCE" != "1" ] && [ -x "$AER_HOME/bin/aer" ]; then
 		ALREADY_INSTALLED=1
+	elif [ "$version_cmp" -lt 0 ] && [ "$AER_VERSION_EXPLICIT" != "1" ] && [ "$AER_FORCE" != "1" ]; then
+		SKIP_DOWNGRADE=1
 	fi
 }
 
@@ -397,6 +472,20 @@ verify_release() {
 		"$ARCHIVE_NAME"
 }
 
+cleanup_old_releases() {
+	[ -d "$AER_HOME/releases" ] || return 0
+	for release_dir in "$AER_HOME/releases"/*; do
+		[ -d "$release_dir" ] || continue
+		release_name=${release_dir##*/}
+		case "$release_name" in
+			"$AER_VERSION"|"$PREVIOUS_VERSION") continue ;;
+		esac
+		if printf '%s' "$release_name" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-.+][0-9A-Za-z.-]+)?$'; then
+			rm -rf "$release_dir" 2>/dev/null || true
+		fi
+	done
+}
+
 install_release() {
 	mkdir -p "$AER_HOME/releases" "$AER_HOME/bin"
 	install_staging="$AER_HOME/.staging.$$"
@@ -411,15 +500,48 @@ install_release() {
 		rm -rf "$install_staging"
 		error "Release archive is missing bin/aer"
 	fi
+
+	smoke_home="$TMP_DIR/smoke-home"
+	rm -rf "$smoke_home"
+	mkdir -p "$smoke_home"
+	smoke_failed=0
+	smoke_output=$(HOME="$smoke_home" \
+		XDG_CONFIG_HOME="$smoke_home/.config" \
+		XDG_CACHE_HOME="$smoke_home/.cache" \
+		AER_CODING_AGENT_DIR="$smoke_home/.aer/agent" \
+		AER_OFFLINE="1" \
+		"$install_extracted/bin/aer" --version 2>&1) || smoke_failed=1
+	if [ "$smoke_failed" = "1" ]; then
+		rm -rf "$install_staging"
+		error "Staged aer failed its smoke test: $smoke_output"
+	fi
+	if [ "$smoke_output" != "$AER_VERSION" ]; then
+		rm -rf "$install_staging"
+		error "Staged aer reported version '$smoke_output'; expected '$AER_VERSION'"
+	fi
+
 	install_target="$AER_HOME/releases/$AER_VERSION"
-	rm -rf "$install_target"
+	install_backup=""
+	if [ -e "$install_target" ]; then
+		install_backup="$install_staging/previous-release"
+		if ! mv "$install_target" "$install_backup"; then
+			rm -rf "$install_staging"
+			error "Failed to prepare existing release directory $install_target"
+		fi
+	fi
 	if ! mv "$install_extracted" "$install_target"; then
+		if [ -n "$install_backup" ] && [ -e "$install_backup" ]; then
+			mv "$install_backup" "$install_target" 2>/dev/null || true
+		fi
 		rm -rf "$install_staging"
 		error "Failed to move release into $install_target"
 	fi
 	rm -rf "$install_staging"
+
 	ln -sfn "releases/$AER_VERSION" "$AER_HOME/current" || error "Failed to update aer current symlink"
-	printf '%s\n' "$AER_VERSION" >"$AER_HOME/current-version"
+	version_tmp="$AER_HOME/current-version.tmp.$$"
+	printf '%s\n' "$AER_VERSION" >"$version_tmp"
+	mv -f "$version_tmp" "$AER_HOME/current-version" || error "Failed to update aer version file"
 	if [ -n "$AER_MANAGED_NODE_BIN" ]; then
 		printf '%s\n' "$AER_MANAGED_NODE_BIN" >"$AER_HOME/node-bin-path"
 	else
@@ -440,6 +562,8 @@ while [ -L "$self" ]; do
 done
 bin_dir=$(CDPATH= cd -- "$(dirname -- "$self")" && pwd)
 install_root=$(CDPATH= cd -- "$bin_dir/.." && pwd)
+AER_INSTALL_ROOT=$install_root
+export AER_INSTALL_ROOT
 if [ -f "$install_root/node-bin-path" ]; then
 	IFS= read -r managed_node_bin < "$install_root/node-bin-path" || managed_node_bin=
 	if [ -n "$managed_node_bin" ] && [ -x "$managed_node_bin/node" ]; then
@@ -452,17 +576,25 @@ LAUNCHER
 	chmod 755 "$launcher_tmp"
 	mv -f "$launcher_tmp" "$AER_HOME/bin/aer"
 
-	smoke_home="$TMP_DIR/smoke-home"
-	mkdir -p "$smoke_home"
+	smoke_failed=0
 	smoke_output=$(HOME="$smoke_home" \
 		XDG_CONFIG_HOME="$smoke_home/.config" \
 		XDG_CACHE_HOME="$smoke_home/.cache" \
 		AER_CODING_AGENT_DIR="$smoke_home/.aer/agent" \
 		AER_OFFLINE="1" \
-		"$AER_HOME/bin/aer" --version 2>&1) || error "Installed aer failed its smoke test: $smoke_output"
-	if [ "$smoke_output" != "$AER_VERSION" ]; then
+		"$AER_HOME/bin/aer" --version 2>&1) || smoke_failed=1
+	if [ "$smoke_failed" = "1" ] || [ "$smoke_output" != "$AER_VERSION" ]; then
+		if [ -n "$PREVIOUS_VERSION" ] && [ "$PREVIOUS_VERSION" != "$AER_VERSION" ] && [ -d "$AER_HOME/releases/$PREVIOUS_VERSION" ]; then
+			ln -sfn "releases/$PREVIOUS_VERSION" "$AER_HOME/current" 2>/dev/null || true
+			printf '%s\n' "$PREVIOUS_VERSION" >"$AER_HOME/current-version" 2>/dev/null || true
+		fi
+		if [ "$smoke_failed" = "1" ]; then
+			error "Installed aer failed its smoke test: $smoke_output"
+		fi
 		error "Installed aer reported version '$smoke_output'; expected '$AER_VERSION'"
 	fi
+
+	cleanup_old_releases
 }
 
 bin_entry_is_usable() {
@@ -594,6 +726,7 @@ parse_args() {
 					error "Multiple versions specified"
 				fi
 				AER_VERSION="$1"
+				AER_VERSION_EXPLICIT=1
 				;;
 		esac
 		shift
@@ -604,6 +737,9 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+if [ -n "$AER_VERSION" ]; then
+	AER_VERSION_EXPLICIT=1
+fi
 parse_args "$@"
 print_logo
 detect_platform
@@ -634,6 +770,14 @@ if [ "$ALREADY_INSTALLED" = "1" ]; then
 	printf 'Use --force to reinstall.\n'
 	exit 0
 fi
+if [ "$SKIP_DOWNGRADE" = "1" ]; then
+	printf '\naer %s is already installed at %s (latest release is %s)\n' "$PREVIOUS_VERSION" "$AER_HOME" "$AER_VERSION"
+	if [ -x "$AER_HOME/bin/aer" ]; then
+		printf 'Run: %s\n' "$AER_HOME/bin/aer"
+	fi
+	printf 'Not downgrading. Use --force or specify a version to reinstall.\n'
+	exit 0
+fi
 if [ -n "$PREVIOUS_VERSION" ] && [ "$PREVIOUS_VERSION" != "$AER_VERSION" ]; then
 	printf '  Updating aer %s -> %s\n' "$PREVIOUS_VERSION" "$AER_VERSION"
 fi
@@ -650,7 +794,12 @@ run_step "Verify SHA256 checksum" verify_release
 run_step "Install aer and run smoke test" install_release
 run_step "Configure launcher and PATH" finish_install
 
-printf '\n%s%s aer %s installed successfully!%s\n' "$GREEN" "$BOLD" "$AER_VERSION" "$RESET"
+if [ -n "$PREVIOUS_VERSION" ] && [ "$PREVIOUS_VERSION" != "$AER_VERSION" ]; then
+	install_verb="updated"
+else
+	install_verb="installed"
+fi
+printf '\n%s%s aer %s %s successfully!%s\n' "$GREEN" "$BOLD" "$AER_VERSION" "$install_verb" "$RESET"
 printf '  Install: %s\n' "$AER_HOME"
 if [ "$ON_PATH" = "1" ]; then
 	printf '  Run:     aer\n'

@@ -1,138 +1,60 @@
 # 模型列表与刷新
 
-本文说明 aer 的模型列表来源、构建时刷新、运行时刷新、缓存和用户覆盖规则。
+本文说明 aer 如何获取模型列表、什么时候刷新、缓存和离线行为，以及如何自定义模型。
 
-## 1. 数据来源
+## 1. 支持范围
 
-模型目录的唯一上游是 [models.dev](https://models.dev) 的 v2 JSON：
+aer 的内置模型来自 [models.dev](https://models.dev)，当前只包含两个 provider：
 
-```text
-https://models.dev/experimental/v2.0/api.json
-```
+- OpenAI
+- DeepSeek
 
-当前只接入两个内置 provider：
+内置目录只列出满足以下条件的模型：
 
-- `openai`
-- `deepseek`
+- 属于 chat 模型
+- 支持工具调用
+- 使用 chat-completions 协议
 
-只保留满足以下条件的模型：
+因此，只提供 Responses 协议的 OpenAI 模型不会出现在 aer 的内置列表中。aer 当前没有 Anthropic 的内置模型目录。
 
-- `type` 为 `chat`
-- `capabilities.tools.supported` 为 `true`
-- `api` 中支持 `chat-completions` 协议
+## 2. 查看可用模型
 
-models.dev 的 `chat-completions` 映射到 aer 内部的 `openai-completions` API。只有 `responses` 协议、没有 `chat-completions` 的 OpenAI 模型不会出现在 aer 中。
-
-## 2. 文件位置
-
-| 路径 | 作用 |
-| --- | --- |
-| `packages/llm/src/models-dev.ts` | 请求 models.dev、过滤模型、映射字段；构建脚本和运行时共用 |
-| `packages/llm/scripts/generate-models.ts` | 构建时拉取 models.dev，写入静态 JSON 并生成 `models.generated.ts` |
-| `packages/llm/src/providers/data/openai.json` | OpenAI 模型静态快照 |
-| `packages/llm/src/providers/data/deepseek.json` | DeepSeek 模型静态快照 |
-| `packages/llm/src/models.generated.ts` | 由静态 JSON 生成的强类型模型常量，不手工修改 |
-| `packages/llm/src/providers/openai.ts` | OpenAI provider，使用 `OPENAI_MODELS` |
-| `packages/llm/src/providers/deepseek.ts` | DeepSeek provider，使用 `DEEPSEEK_MODELS` |
-| `packages/harness/src/model-runtime/remote-catalog.ts` | 启动刷新包装、共享 models.dev 请求、4 小时本地缓存 |
-| `packages/harness/src/model-runtime/runtime.ts` | 组合内置模型、启动刷新、models.json 与扩展 provider |
-| `~/.aer/agent/models-store.json` | 运行时模型缓存 |
-
-## 3. 构建时刷新
+命令行：
 
 ```bash
-npm run generate:models
+aer --list-models
+aer --list-models deepseek
 ```
 
-实际执行：
+交互模式中：
 
 ```text
-packages/llm/scripts/generate-models.ts
+/model
 ```
 
-流程：
+`/model` 会列出当前可用模型。只有配置了可用认证的 provider，其模型才会出现在可用列表中。
 
-```text
-请求 models.dev v2 api.json
-→ 转换 openai / deepseek 模型
-→ 写入 src/providers/data/openai.json / deepseek.json
-→ 校验静态数据
-→ 生成 src/models.generated.ts
-```
+## 3. 模型数据从哪里来
 
-字段映射：
+aer 安装包自带一份内置模型快照，所以刚安装、离线或使用非交互模式时，也可以直接查看和选择模型。
 
-| models.dev | aer |
+联网后，交互模式会从 models.dev 获取较新的 OpenAI / DeepSeek 模型目录，并在本地缓存。模型名称、上下文窗口、最大输出、价格和能力信息都来自 models.dev。
+
+## 4. 什么时候刷新
+
+| 场景 | 行为 |
 | --- | --- |
-| `id` | `id` |
-| `name` | `name` |
-| `provider` | `provider` |
-| `chat-completions` | `api: "openai-completions"` |
-| provider 固定配置 | `baseUrl` |
-| `modalities.input` 含 `image` | `input: ["text", "image"]` |
-| `reasoning.supported`、`reasoning.effort` | `reasoning`、`thinkingLevelMap` |
-| `limit.context`、`limit.output` | `contextWindow`、`maxTokens` |
-| `cost.text` | `cost`（含 context tier override） |
+| 交互模式启动 | 后台刷新一次，不阻塞界面；15 秒超时 |
+| 打开 `/model` | 先显示当前模型列表，同时在后台刷新，完成后更新列表 |
+| `/login` 登录成功 | 刷新对应 provider 的模型目录 |
+| print / JSON / RPC 模式 | 不主动联网，使用缓存或内置快照 |
+| 设置 `AER_OFFLINE` | 禁用所有模型目录网络刷新 |
 
-固定 provider 配置：
+OpenAI 和 DeepSeek 共用同一次 models.dev 请求，不会重复下载完整目录。
 
-- OpenAI：`https://api.openai.com/v1`
-- DeepSeek：`https://api.deepseek.com`
-  - 使用 DeepSeek compat：`supportsStore: false`、`supportsDeveloperRole: false`、`maxTokensField: "max_tokens"`、`requiresReasoningContentOnAssistantMessages: true`、`thinkingFormat: "deepseek"`
+## 5. 本地缓存
 
-### 失败处理
-
-`npm run generate:models` 从 models.dev 抓取失败时：
-
-- 输出错误信息
-- 不覆盖已有静态 JSON 和 `models.generated.ts`
-- 继续使用仓库现有静态模型数据
-
-如果 models.dev 返回空模型集合，也按刷新失败处理，不覆盖旧数据。
-
-### 构建命令
-
-```text
-npm run build
-  → llm: generate:models（联网刷新） → build:offline（校验并编译）
-  → 其他包正常构建
-
-npm run build:offline
-  → 不联网
-  → 使用仓库现有静态 JSON 校验并编译
-```
-
-## 4. 运行时刷新
-
-交互模式启动时按 pi 的方式后台刷新，不阻塞界面启动。
-
-触发时机：
-
-- 交互模式启动后：后台刷新一次，15 秒超时
-- 打开 `/model` 时：选择器先显示当前快照，后台刷新后更新列表
-- `/login` 成功后：刷新对应 provider 的模型目录
-- print / JSON / RPC 模式：不主动联网，使用静态模型或本地缓存
-- 设置 `AER_OFFLINE`：禁用所有网络刷新
-
-刷新流程：
-
-```text
-ModelRuntime.create
-  → 读取 auth.json、models.json、models-store.json
-  → 恢复每个 provider 的缓存模型（如果有）
-  → 注册 OpenAI / DeepSeek 启动刷新包装
-
-交互模式启动 / 打开 /model / /login
-  → runtime.refresh({ allowNetwork: true })
-  → 命中 4 小时缓存则直接使用缓存
-  → 否则抓取 models.dev（OpenAI 和 DeepSeek 共享一次请求）
-  → 成功：替换该 provider 的模型列表并写入 models-store.json
-  → 失败或超时：输出错误，继续使用本地缓存或静态模型
-```
-
-### 本地缓存
-
-缓存位置：
+缓存文件：
 
 ```text
 ~/.aer/agent/models-store.json
@@ -140,45 +62,46 @@ ModelRuntime.create
 
 缓存规则：
 
-- 每个 provider 保存 `models`、`checkedAt`、marker `etag: "models.dev:v2"`
-- 上次成功刷新距今不足 4 小时：跳过网络请求
-- 超过 4 小时：重新拉取 models.dev
-- 拉取成功：更新缓存
-- 拉取失败：保留旧缓存（没有缓存时使用仓库静态模型），并记录失败检查时间
-- 旧的 pi.dev 远程目录缓存不会用于内置 provider
+- 按 provider 保存模型列表和上次检查时间
+- 上次成功刷新距今不足 4 小时：直接使用缓存，不再请求网络
+- 超过 4 小时：重新从 models.dev 拉取
+- 拉取成功：替换该 provider 的模型列表并更新缓存
+- 拉取失败或超时：保留旧缓存，并记录检查时间；没有缓存时使用内置快照
 
-### 刷新失败
+缓存文件可以安全删除。删除后下次刷新会重新从 models.dev 获取；离线时则使用安装包内置的模型快照。
 
-刷新失败不会清空模型列表，也不会阻止 agent 启动：
+## 6. 刷新失败时
 
-- 有本地缓存：使用缓存模型
-- 无本地缓存：使用 `models.generated.ts` 里的静态模型
-- 交互模式在 transcript 中显示错误提示
+刷新失败不会清空模型列表，也不会阻止 aer 启动：
 
-## 5. 模型优先级与用户覆盖
+- 有本地缓存：继续使用缓存模型
+- 没有本地缓存：继续使用内置模型快照
+- 交互模式会在对话区域显示刷新失败提示，但不会中断会话
+
+## 7. 自定义模型和覆盖
+
+除了内置模型，你还可以通过 `~/.aer/agent/models.json` 添加自定义 provider、模型或覆盖内置字段。
 
 最终模型列表按以下优先级组合：
 
 ```text
-内置 provider（静态快照 + 启动刷新结果）
-  → models.json 中新增的 models / provider 配置
-  → 扩展 provider（含 refreshModels 的动态 provider）
-  → models.json 的 modelOverrides 顶层覆盖
+内置模型（内置快照 + 刷新结果）
+  → models.json 中新增的模型或 provider
+  → 扩展提供的 provider
+  → models.json 中的 modelOverrides 覆盖
 ```
 
 要点：
 
-- `models.json` 的模型和 override 始终覆盖内置模型或刷新结果
-- `modelOverrides` 可以覆盖 contextWindow、maxTokens、cost、reasoning、input、compat、headers 等字段
-- 只有配置了可用认证的 provider 的模型会出现在可用模型列表中
-- 扩展 provider 仍可使用自己的 `refreshModels` 和 `ModelsStore`
-- 不再使用 pi.dev 远程模型目录，也不发布 R2 模型目录
+- `models.json` 中的自定义模型和覆盖优先于内置模型及刷新结果
+- `modelOverrides` 可以覆盖上下文窗口、最大输出、价格、推理能力、输入类型、兼容选项、请求头等字段
+- 扩展 provider 仍然可以使用自己的动态模型刷新逻辑
+- 自定义 endpoint、兼容 OpenAI 协议的服务可以通过 `models.json` 或扩展接入
 
-## 6. 已知限制
+## 8. 已知限制
 
-- 模型数据只来自 models.dev；models.dev 在国内可能较慢或不稳定
-- 首次安装/首次启动需要下载完整的 models.dev v2 目录（约 14MB）
-- 当前只实现 `openai` 和 `deepseek` 两个内置 provider
-- 当前只支持 `chat-completions` 协议的 OpenAI 模型；仅支持 `responses` 的模型不会列出
-- 当前没有 Anthropic 模型目录与 provider
-- 没有独立的强制刷新 CLI 命令；交互启动、`/model` 和 `/login` 会触发刷新
+- 内置模型只来自 models.dev，models.dev 在当前网络环境下可能较慢或不稳定
+- 首次联网刷新需要下载完整目录，约 14 MB
+- 内置 provider 目前只有 OpenAI 和 DeepSeek，没有 Anthropic
+- 仅支持 chat-completions 协议的 OpenAI 模型；仅支持 Responses 的模型不会列出
+- 目前没有单独的强制刷新命令；可以通过重新进入交互模式、打开 `/model` 或登录触发刷新

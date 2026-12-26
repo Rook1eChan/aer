@@ -3,12 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Terminal } from "@rook1echan/aer-tui";
 import { Spacer, Text } from "@rook1echan/aer-tui";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAgentSession } from "../../src/agent-session/factory.ts";
 import { AgentSessionRuntime } from "../../src/agent-session/runtime.ts";
 import type { AgentModelRuntime } from "../../src/agent-session/types.ts";
+import { VERSION } from "../../src/config.ts";
 import { AssistantMessageComponent } from "../../src/modes/interactive/components/assistant-message.ts";
 import type { CustomEditor } from "../../src/modes/interactive/components/custom-editor.ts";
+import { UpdateNoticeComponent } from "../../src/modes/interactive/components/update-notice.ts";
 import { UserMessageComponent } from "../../src/modes/interactive/components/user-message.ts";
 import { InteractiveMode } from "../../src/modes/interactive/interactive-mode.ts";
 import { SessionManager } from "../../src/session/manager.ts";
@@ -462,5 +464,76 @@ describe("InteractiveMode", () => {
 		await mode.init();
 		expect(titles.at(-1)).toContain("aer");
 		mode.stop();
+	});
+
+	it("shows a new version notice from the startup check", async () => {
+		const projectDir = await tempDir();
+		const agentDir = await tempDir();
+		const modelRuntime = fakeRuntime();
+		const sessionManager = SessionManager.inMemory(projectDir);
+		const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+		const host = new AgentSessionRuntime(created.session, created.services, async (options) =>
+			createAgentSession({ ...options, modelRuntime }),
+		);
+		let resolveCheck: (release: { version: string; releaseUrl?: string } | undefined) => void = () => {};
+		const checkForUpdate = vi.fn(
+			() =>
+				new Promise<{ version: string; releaseUrl?: string } | undefined>((resolve) => {
+					resolveCheck = resolve;
+				}),
+		);
+		const mode = new InteractiveMode(host, {
+			terminal: fakeTerminal(),
+			tuiMode: "regular",
+			checkForUpdate,
+		});
+		await mode.init();
+		expect(checkForUpdate).toHaveBeenCalledWith(VERSION);
+
+		resolveCheck({ version: "9.9.9", releaseUrl: "https://github.com/Rook1eChan/aer/releases/tag/v9.9.9" });
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		const children = (mode as unknown as { documentContainer: { children: unknown[] } }).documentContainer.children;
+		const notice = children.find((child) => child instanceof UpdateNoticeComponent) as
+			| UpdateNoticeComponent
+			| undefined;
+		expect(notice).toBeDefined();
+		const rendered = notice?.render(80).join("\n") ?? "";
+		expect(rendered).toContain("Update Available");
+		expect(rendered).toContain("9.9.9");
+		expect(rendered).toContain("aer update");
+		mode.stop();
+	});
+
+	it("skips the startup version check when disabled", async () => {
+		const previousOffline = process.env.AER_OFFLINE;
+		const previousSkip = process.env.AER_SKIP_VERSION_CHECK;
+		delete process.env.AER_OFFLINE;
+		process.env.AER_SKIP_VERSION_CHECK = "1";
+		try {
+			const projectDir = await tempDir();
+			const agentDir = await tempDir();
+			const modelRuntime = fakeRuntime();
+			const sessionManager = SessionManager.inMemory(projectDir);
+			const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+			const host = new AgentSessionRuntime(created.session, created.services, async (options) =>
+				createAgentSession({ ...options, modelRuntime }),
+			);
+			const checkForUpdate = vi.fn(async () => ({ version: "9.9.9" }));
+			const mode = new InteractiveMode(host, {
+				terminal: fakeTerminal(),
+				tuiMode: "regular",
+				checkForUpdate,
+			});
+			await mode.init();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			expect(checkForUpdate).not.toHaveBeenCalled();
+			mode.stop();
+		} finally {
+			if (previousOffline === undefined) delete process.env.AER_OFFLINE;
+			else process.env.AER_OFFLINE = previousOffline;
+			if (previousSkip === undefined) delete process.env.AER_SKIP_VERSION_CHECK;
+			else process.env.AER_SKIP_VERSION_CHECK = previousSkip;
+		}
 	});
 });

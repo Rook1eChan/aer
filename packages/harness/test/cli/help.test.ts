@@ -15,6 +15,7 @@ describe("CLI metadata", () => {
 		expect(help).toContain("Usage:");
 		expect(help).toContain("--list-models");
 		expect(help).toContain("--tui-mode");
+		expect(help).toContain("aer update");
 	});
 
 	it("filters and formats models", () => {

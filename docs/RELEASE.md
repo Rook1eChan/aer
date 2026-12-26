@@ -249,13 +249,15 @@ curl -fsSL https://github.com/Rook1eChan/aer/releases/latest/download/install.sh
 
 脚本会：
 
-1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `AER_VERSION=0.1.0`）。
-2. 检测已有 aer：同版本跳过，自有旧版本升级，未识别的已有 `aer` 命令默认报错（`--force` 可覆盖重装）。
+1. 解析最新 GitHub Release 或指定版本（`sh -s -- 0.1.0` / `AER_VERSION=0.1.0`）；优先跟随 `releases/latest` 重定向，失败时回退 GitHub API。
+2. 检测已有 aer：同版本跳过，自有旧版本升级，当前版本高于最新版本且未显式指定版本时不降级；未识别的已有 `aer` 命令默认报错（`--force` 可覆盖重装）。
 3. 检查 Node.js `>= 22.19.0`；不满足时从 nodejs.org 下载并校验独立 Node.js 到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer-node`。
 4. 下载 `aer-<version>.tar.gz` 与 `SHA256SUMS` 并校验 SHA256。
-5. 解压到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer/releases/<version>`，更新 `current` 链接并运行 `--version` smoke。
-6. 创建启动器（默认 `~/.local/bin/aer`），必要时把该目录写入 shell profile 的 PATH 配置。
+5. 解压到 staging、验证 `bin/aer --version` 后再移动到 `${XDG_DATA_HOME:-$HOME/.local/share}/aer/releases/<version>`，更新 `current` 与 `current-version`。
+6. 创建启动器（默认 `~/.local/bin/aer`），必要时把该目录写入 shell profile 的 PATH 配置；成功后清理旧版本目录，保留新版本和更新前版本。
 7. 显示 logo 与编号进度。
+
+用户侧的安装、更新说明见 `docs/UPDATE.md`；`aer update` 命令用于更新当前安装（由 `install.sh` 管理的 Release 副本或包管理器全局安装）。
 
 ## 5. GitHub 发布 workflow
 
