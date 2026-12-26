@@ -23,9 +23,13 @@ aer 的交互模式支持三档 transcript verbosity，用来控制工具调用�
 
 ## 配置方式
 
+### `/settings`
+
+打开 `/settings`，找到 **Verbosity** 项，按 Enter / Space 在 `low`、`medium`、`high` 三档之间切换；修改后会立即重建当前 transcript，并保存到用户设置。
+
 ### 设置文件
 
-在 `~/.aer/agent/settings.json` 中设置：
+也可以在 `~/.aer/agent/settings.json` 中直接设置：
 
 ```json
 {
@@ -33,34 +37,7 @@ aer 的交互模式支持三档 transcript verbosity，用来控制工具调用�
 }
 ```
 
-也可以在项目设置 `.aer/settings.json` 中覆盖。
-
-### `/verbosity` 命令
-
-在交互模式中：
-
-```text
-/verbosity
-/verbosity low
-/verbosity medium
-/verbosity high
-```
-
-不带参数时显示当前档位；带参数时切换并保存到用户设置。
-
-### `/settings`
-
-打开 `/settings`，找到 **Verbosity** 项，可以在 `low`、`medium`、`high` 之间切换；修改后会立即重建当前 transcript。
-
-### 命令行参数
-
-```bash
-aer --verbosity low
-aer --verbosity medium
-aer --verbosity high
-```
-
-命令行参数只覆盖本次运行，不写入 settings 文件。
+项目设置 `.aer/settings.json` 中的 `verbosity` 会覆盖用户设置。
 
 ## 范围
 

@@ -77,7 +77,6 @@ aer -p "explain this repository"         # one-shot prompt
 aer --model deepseek/deepseek-v4-flash   # choose a model
 aer --session <path>                     # open an existing session
 aer --list-models                        # show available models
-aer --verbosity medium                   # transcript detail: low, medium, high
 ```
 
 Configure provider credentials with `/login` in interactive mode, or through the provider's environment variables.

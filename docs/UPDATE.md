@@ -133,7 +133,8 @@ aer update
   → 判断当前运行的是哪份 aer
   ├─ install.sh 安装的 Release 副本
   │    → 加更新锁
-  │    → 下载对应版本的归档与 SHA256SUMS
+  │    → 测速 GitHub 原站和镜像站（默认 https://gh-proxy.com）
+  │    → 按速度顺序尝试下载对应版本的归档与 SHA256SUMS
   │    → 校验 SHA256
   │    → staging 解压
   │    → 运行 --version 验证
@@ -148,6 +149,10 @@ aer update
 ```
 
 `install.sh` 管理的 aer 更新过程中如果任意一步失败（下载失败、校验失败、解压失败、启动验证失败），当前版本都不会被替换。多个 `aer update` 同时运行时，后一个会因为拿不到更新锁而退出。
+
+下载阶段会测速 GitHub 原站和镜像站，选择较快的源；如果该源下载或校验失败，会继续尝试下一个候选源。错误信息会包含实际下载 URL 和底层网络原因（例如 `UND_ERR_SOCKET`）。镜像前缀可以通过 `AER_RELEASE_MIRRORS` 覆盖。
+
+运行 `aer update` 时会显示 AER 标志，并输出分阶段进度和下载状态：下载归档时在交互终端动态显示已下载大小、总大小和速率；非交互终端输出下载源、完成摘要和阶段结果。包管理器安装的更新会显示检测到的包管理器和即将运行的命令。
 
 ### 选项
 
@@ -165,6 +170,7 @@ aer update --help         # 查看帮助
 | --- | --- |
 | `AER_OFFLINE` | 设置后禁用启动阶段的自动网络请求；`aer update` 需要联网，设置时直接报错退出 |
 | `AER_SKIP_VERSION_CHECK` | 只关闭交互模式启动时的新版本提醒，不影响 `aer update` |
+| `AER_RELEASE_MIRRORS` | 空格分隔的镜像前缀列表，`install.sh` 和 `aer update` 下载 Release 时使用；默认 `https://gh-proxy.com` |
 | `GITHUB_TOKEN` | 可选；GitHub API 回退请求时附带，用于避免限流 |
 
 ### 输出示例
@@ -175,10 +181,25 @@ aer update --help         # 查看帮助
 aer is already up to date (v0.2.0)
 ```
 
-更新成功：
+更新成功（`install.sh` 安装的 Release 副本）：
 
 ```text
+   █████╗  ███████╗ ██████╗
+  ██╔══██╗ ██╔════╝ ██╔══██╗
+  ███████║ █████╗   ██████╔╝
+  ██╔══██║ ██╔══╝   ██╔══██╗
+  ██║  ██║ ███████╗ ██║  ██║
+  ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝
+  aer update
+
 Updating aer 0.2.0 -> 0.3.0...
+  Download source: GitHub origin
+  aer-0.3.0.tar.gz  2.4 MB / 2.4 MB  4.5 MB/s
+  ✓ Verified SHA256 checksum
+  ✓ Extracted release archive
+  ✓ Verified release executable
+  ✓ Activated v0.3.0
+  ✓ Cleaned old releases
 Updated aer from 0.2.0 to 0.3.0.
 ```
 

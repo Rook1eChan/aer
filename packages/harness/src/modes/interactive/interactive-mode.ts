@@ -37,7 +37,6 @@ import type { AgentSessionEvent } from "../../agent-session/events.ts";
 import type { ExtensionHost } from "../../agent-session/extension-host.ts";
 import type { AgentSessionRuntime } from "../../agent-session/runtime.ts";
 import type { AgentSession } from "../../agent-session/session.ts";
-import { isValidVerbosity } from "../../cli/args.ts";
 import { processFileArguments } from "../../cli/file-processor.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../commands/slash-commands.ts";
 import { APP_NAME, VERSION } from "../../config.ts";
@@ -51,6 +50,7 @@ import type { SessionEntry, SessionMessageEntry } from "../../session/types.ts";
 import { ProjectTrustStore } from "../../settings/trust.ts";
 import { DEFAULT_VERBOSITY, normalizeVerbosity, type Settings, type Verbosity } from "../../settings/types.ts";
 import { checkForNewAerVersion, type LatestAerRelease } from "../../update/version.ts";
+import { AER_ASCII_LOGO } from "../../utils/ascii-logo.ts";
 import { copyToClipboard, readClipboardText } from "../../utils/clipboard.ts";
 import { execCommand } from "../../utils/exec.ts";
 import { parseFrontmatter } from "../../utils/frontmatter.ts";
@@ -96,8 +96,6 @@ export interface InteractiveModeOptions {
 	initialImages?: ImageContent[];
 	initialMessages?: string[];
 	tuiMode?: "regular" | "fullscreen";
-	/** CLI 单次运行的 verbosity 覆盖；未提供时读取 settings。 */
-	verbosity?: Verbosity;
 	/** 测试注入；省略时使用 ProcessTerminal。 */
 	terminal?: Terminal;
 	/** 测试注入；省略时查询 GitHub/npm 最新版本。 */
@@ -109,23 +107,12 @@ interface PendingTool {
 	group?: ActivityGroupComponent;
 }
 
-/** 与安装脚本共用的 AER ASCII 标志。 */
-const AER_ASCII_LOGO = [
-	"   █████╗  ███████╗ ██████╗",
-	"  ██╔══██╗ ██╔════╝ ██╔══██╗",
-	"  ███████║ █████╗   ██████╔╝",
-	"  ██╔══██║ ██╔══╝   ██╔══██╗",
-	"  ██║  ██║ ███████╗ ██║  ██║",
-	"  ╚═╝  ╚═╝ ╚══════╝ ╚═╝  ╚═╝",
-].join("\n");
-
 /** 交互模式真正实现的命令名；自动补全只列出可执行的命令。 */
 const IMPLEMENTED_COMMANDS = new Set([
 	"settings",
 	"model",
 	"tree",
 	"thinking",
-	"verbosity",
 	"scoped-models",
 	"export",
 	"import",
@@ -172,6 +159,7 @@ export class InteractiveMode {
 	private quit = false;
 	private initialized = false;
 	private toolExpanded = false;
+	private startupHelpExpanded = false;
 	private hideThinkingBlock = false;
 	private verbosity: Verbosity = DEFAULT_VERBOSITY;
 	private currentActivityGroup?: ActivityGroupComponent;
@@ -266,7 +254,7 @@ export class InteractiveMode {
 		const settings = this.session.settingsManager;
 		initTheme(settings.getTheme());
 		this.hideThinkingBlock = settings.getSettings().hideThinkingBlock ?? false;
-		this.verbosity = this.options.verbosity ?? settings.getVerbosity();
+		this.verbosity = settings.getVerbosity();
 		this.toolExpanded = this.verbosity === "high";
 		this.outputPad = settings.getOutputPad();
 		this.footerData.setCwd(this.session.projectDir);
@@ -444,13 +432,12 @@ export class InteractiveMode {
 		}
 	}
 
-	/** 切换交互界面 verbosity；默认持久化到 settings，并重建当前 transcript。 */
-	setVerbosity(verbosity: Verbosity, options: { persist?: boolean } = {}): void {
+	/** 切换交互界面 verbosity，持久化到 settings 并重建当前 transcript。 */
+	setVerbosity(verbosity: Verbosity): void {
 		const normalized = normalizeVerbosity(verbosity);
-		if (options.persist !== false) this.session.settingsManager.setVerbosity(normalized);
+		this.session.settingsManager.setVerbosity(normalized);
 		this.verbosity = normalized;
 		this.toolExpanded = normalized === "high";
-		this.headerComponent?.setExpanded(this.toolExpanded);
 		if (!this.initialized) return;
 		if (this.session.isStreaming) {
 			this.rebuildOnSettle = true;
@@ -614,7 +601,7 @@ export class InteractiveMode {
 		const header = new ExpandableText(
 			() => collapsed,
 			() => expanded,
-			this.toolExpanded,
+			this.startupHelpExpanded,
 			1,
 			0,
 		);
@@ -830,7 +817,8 @@ export class InteractiveMode {
 
 	private toggleToolExpansion(): void {
 		this.toolExpanded = !this.toolExpanded;
-		this.headerComponent?.setExpanded(this.toolExpanded);
+		this.startupHelpExpanded = !this.startupHelpExpanded;
+		this.headerComponent?.setExpanded(this.startupHelpExpanded);
 		for (const child of this.documentContainer.children) {
 			if (child instanceof ToolExecutionComponent) child.setExpanded(this.toolExpanded);
 			else if (child instanceof ActivityGroupComponent) child.setExpanded(this.toolExpanded);
@@ -846,7 +834,7 @@ export class InteractiveMode {
 	private toggleThinkingBlocks(): void {
 		if (this.verbosity === "low") {
 			this.showStatus(
-				"Thinking is folded into activity rows at low verbosity; use Ctrl+O to expand or /verbosity medium",
+				"Thinking is folded into activity rows at low verbosity; use Ctrl+O to expand or change Verbosity in /settings",
 			);
 			return;
 		}
@@ -1255,20 +1243,6 @@ export class InteractiveMode {
 			case "thinking":
 				this.handleThinkingCommand(args || undefined);
 				return;
-			case "verbosity": {
-				const value = args.trim();
-				if (!value) {
-					this.showStatus(`Verbosity: ${this.verbosity}`);
-					return;
-				}
-				if (!isValidVerbosity(value)) {
-					this.showError(`Invalid verbosity "${value}". Available levels: low, medium, high.`);
-					return;
-				}
-				this.setVerbosity(value);
-				this.showStatus(`Verbosity: ${value}`);
-				return;
-			}
 			case "session":
 				this.showSessionInfo();
 				return;

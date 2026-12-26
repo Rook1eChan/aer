@@ -98,16 +98,6 @@ describe("parseArgs", () => {
 		expect(args.messages).toEqual(["hello"]);
 	});
 
-	it("parses verbosity levels and reports invalid values", () => {
-		expect(parseArgs(["--verbosity", "low"]).verbosity).toBe("low");
-		expect(parseArgs(["--verbosity=medium"]).verbosity).toBe("medium");
-		expect(parseArgs(["--verbosity", "high"]).verbosity).toBe("high");
-		expect(parseArgs(["--verbosity", "loud"]).diagnostics).toEqual([
-			{ type: "error", message: 'Invalid verbosity "loud". Valid values: low, medium, high' },
-		]);
-		expect(parseArgs(["--verbosity"]).diagnostics[0]?.message).toContain("--verbosity requires a value");
-	});
-
 	it("normalizes session names", () => {
 		expect(normalizeSessionName("  name  ")).toBe("name");
 		expect(normalizeSessionName("   ")).toBeUndefined();

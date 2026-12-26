@@ -69,7 +69,11 @@ function stubReleaseFetch(archive: { name: string; data: Buffer; checksum: strin
 		"fetch",
 		vi.fn(async (input: string | URL | Request) => {
 			const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-			if (url.endsWith(`/${archive.name}`)) return new Response(new Uint8Array(archive.data));
+			if (url.endsWith(`/${archive.name}`)) {
+				return new Response(new Uint8Array(archive.data), {
+					headers: { "content-length": String(archive.data.length) },
+				});
+			}
 			if (url.endsWith("/SHA256SUMS")) return new Response(`${archive.checksum}  ${archive.name}\n`);
 			return new Response("not found", { status: 404 });
 		}),
@@ -90,6 +94,77 @@ describe("updateManagedInstall", () => {
 		expect(readlinkSync(join(root, "current"))).toBe(join("releases", "0.2.0"));
 		expect(readFileSync(join(root, "releases", "0.2.0", "bin", "aer"), "utf8")).toContain("0.2.0");
 		expect(readFileSync(join(root, "releases", "0.1.0", "bin", "aer"), "utf8")).toContain("0.1.0");
+	});
+
+	it("falls back to a mirror when the GitHub origin fails", async () => {
+		const root = tempDir();
+		setupInstall(root);
+		const archive = makeArchive("0.2.0");
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: string | URL | Request) => {
+				const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+				if (!url.includes("gh-proxy.com")) throw new Error("fetch failed");
+				if (url.endsWith(`/${archive.name}`)) return new Response(new Uint8Array(archive.data));
+				if (url.endsWith("/SHA256SUMS")) return new Response(`${archive.checksum}  ${archive.name}\n`);
+				return new Response("not found", { status: 404 });
+			}),
+		);
+
+		const result = await updateManagedInstall({ root, currentVersion: "0.1.0", targetVersion: "0.2.0" });
+
+		expect(result).toEqual({ previousVersion: "0.1.0", version: "0.2.0", reused: false });
+		expect(readFileSync(join(root, "current-version"), "utf8").trim()).toBe("0.2.0");
+	});
+
+	it("includes source URLs and fetch causes when all downloads fail", async () => {
+		const root = tempDir();
+		setupInstall(root);
+		const cause = Object.assign(new Error("socket closed"), { code: "UND_ERR_SOCKET" });
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async () => {
+				throw new Error("fetch failed", { cause });
+			}),
+		);
+
+		await expect(updateManagedInstall({ root, currentVersion: "0.1.0", targetVersion: "0.2.0" })).rejects.toThrow(
+			/Failed to download aer v0\.2\.0 from all release sources.*https:\/\/github\.com\/.*UND_ERR_SOCKET/,
+		);
+	});
+
+	it("reports download progress and update stages", async () => {
+		const root = tempDir();
+		setupInstall(root);
+		const archive = makeArchive("0.2.0");
+		stubReleaseFetch(archive);
+		const events: string[] = [];
+		let downloaded = 0;
+
+		await updateManagedInstall({
+			root,
+			currentVersion: "0.1.0",
+			targetVersion: "0.2.0",
+			progress: {
+				onDownloadStart: (asset, total) => events.push(`start:${asset}:${total}`),
+				onDownloadProgress: (_asset, bytes, total) => {
+					downloaded = bytes;
+					events.push(`progress:${bytes}:${total}`);
+				},
+				onDownloadEnd: (asset, bytes) => events.push(`end:${asset}:${bytes}`),
+				onStage: (stage) => events.push(`stage:${stage.type}`),
+			},
+		});
+
+		expect(events[0]).toBe(`start:${archive.name}:${archive.data.length}`);
+		expect(events.some((event) => event.startsWith("progress:"))).toBe(true);
+		expect(downloaded).toBe(archive.data.length);
+		expect(events).toContain(`end:${archive.name}:${archive.data.length}`);
+		expect(events).toContain("stage:verified-checksum");
+		expect(events).toContain("stage:extracted");
+		expect(events).toContain("stage:verified-release");
+		expect(events).toContain("stage:activated");
+		expect(events).toContain("stage:cleaned");
 	});
 
 	it("prunes older releases after switching and keeps the running version", async () => {

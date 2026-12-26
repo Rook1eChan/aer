@@ -1,5 +1,5 @@
 import type { ThinkingLevel } from "@rook1echan/aer-llm";
-import type { TuiMode, Verbosity } from "../settings/types.ts";
+import type { TuiMode } from "../settings/types.ts";
 
 /** 非交互输出模式；不传时由 CLI 根据 TTY 判断。 */
 export type Mode = "text" | "json" | "rpc";
@@ -41,7 +41,6 @@ export interface Args {
 	listModels?: string | true;
 	offline?: boolean;
 	tuiMode?: TuiMode;
-	verbosity?: Verbosity;
 	verbose?: boolean;
 	projectTrustOverride?: boolean;
 	messages: string[]; // 参数后面跟着的文本
@@ -51,14 +50,9 @@ export interface Args {
 }
 
 const VALID_THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
-const VALID_VERBOSITY_LEVELS = ["low", "medium", "high"] as const;
 
 export function isValidThinkingLevel(level: string): level is ThinkingLevel {
 	return VALID_THINKING_LEVELS.includes(level as ThinkingLevel);
-}
-
-export function isValidVerbosity(level: string): level is Verbosity {
-	return VALID_VERBOSITY_LEVELS.includes(level as Verbosity);
 }
 
 export function normalizeSessionName(value: string): string | undefined {
@@ -200,18 +194,6 @@ export function parseArgs(args: string[]): Args {
 					type: "error",
 					message: `Invalid TUI mode "${mode}". Valid values: regular, fullscreen`,
 				});
-			}
-		} else if (arg === "--verbosity" || arg.startsWith("--verbosity=")) {
-			const value = arg === "--verbosity" ? args[++i] : arg.slice("--verbosity=".length);
-			if (value === undefined || value === "" || value.startsWith("-")) {
-				result.diagnostics.push({ type: "error", message: "--verbosity requires a value (low, medium, high)" });
-			} else if (!isValidVerbosity(value)) {
-				result.diagnostics.push({
-					type: "error",
-					message: `Invalid verbosity "${value}". Valid values: low, medium, high`,
-				});
-			} else {
-				result.verbosity = value;
 			}
 		} else if (arg === "--verbose") {
 			result.verbose = true;

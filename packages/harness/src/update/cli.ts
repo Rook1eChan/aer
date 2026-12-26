@@ -2,7 +2,8 @@ import { valid } from "semver";
 import { APP_NAME, VERSION } from "../config.ts";
 import { detectInstallation, type Installation } from "./detect.ts";
 import { updateManagedInstall } from "./managed.ts";
-import { updateWithPackageManager } from "./package-manager.ts";
+import { buildPackageManagerUpdateCommand, updateWithPackageManager } from "./package-manager.ts";
+import { printUpdateLogo, UpdateProgress } from "./progress.ts";
 import { compareAerVersions, getLatestAerRelease, normalizeAerVersion } from "./version.ts";
 
 export interface ParsedUpdateArgs {
@@ -18,6 +19,10 @@ export interface UpdateCliOptions {
 	currentVersion?: string;
 	stdout?: (message: string) => void;
 	stderr?: (message: string) => void;
+	/** 是否使用彩色输出与行内动态进度；默认根据 process.stdout 是否为 TTY 判断。 */
+	interactive?: boolean;
+	/** 原始输出写入；用于行内动态进度。 */
+	write?: (chunk: string) => void;
 	detect?: () => Installation;
 	getLatestRelease?: typeof getLatestAerRelease;
 	updateManaged?: typeof updateManagedInstall;
@@ -94,6 +99,11 @@ export async function runUpdateCommand(argv: string[], options: UpdateCliOptions
 	}
 
 	const env = options.env ?? process.env;
+	const interactive = options.interactive ?? Boolean(process.stdout.isTTY && process.env.TERM !== "dumb");
+	const write = options.write ?? ((chunk: string) => process.stdout.write(chunk));
+	const progress = new UpdateProgress({ out, write, interactive });
+	printUpdateLogo(out, interactive);
+
 	if (env.AER_OFFLINE !== undefined) {
 		err(`Error: ${APP_NAME} update requires network access, but AER_OFFLINE is set.`);
 		return 1;
@@ -164,7 +174,7 @@ export async function runUpdateCommand(argv: string[], options: UpdateCliOptions
 
 	if (installation.type === "managed") {
 		const reinstalling = targetVersion === currentVersion;
-		out(
+		progress.line(
 			reinstalling
 				? `Reinstalling ${APP_NAME} v${targetVersion}...`
 				: `Updating ${APP_NAME} ${currentVersion} -> ${targetVersion}...`,
@@ -175,25 +185,32 @@ export async function runUpdateCommand(argv: string[], options: UpdateCliOptions
 				currentVersion,
 				targetVersion,
 				force: parsed.force,
+				progress,
 			});
 			if (result.previousVersion === result.version) {
-				out(`Reinstalled ${APP_NAME} v${result.version}.`);
+				progress.line(`Reinstalled ${APP_NAME} v${result.version}.`);
 			} else {
-				out(`Updated ${APP_NAME} from ${result.previousVersion} to ${result.version}.`);
+				progress.line(`Updated ${APP_NAME} from ${result.previousVersion} to ${result.version}.`);
 			}
 			return 0;
 		} catch (error) {
+			progress.clearProgressLine();
 			err(`Error: ${errorMessage(error)}`);
 			return 1;
 		}
 	}
 
 	const reinstalling = targetVersion === currentVersion;
-	out(
+	progress.line(
 		reinstalling
 			? `Reinstalling ${APP_NAME} v${targetVersion} with ${installation.manager}...`
 			: `Updating ${APP_NAME} with ${installation.manager}...`,
 	);
+	progress.line(`  ✓ Detected ${installation.manager} global installation`);
+	const command = buildPackageManagerUpdateCommand(installation.manager, targetVersion, {
+		...(installation.prefix ? { prefix: installation.prefix } : {}),
+	});
+	progress.line(`  → Running ${command.display}`);
 	try {
 		await (options.updatePackageManager ?? updateWithPackageManager)({
 			manager: installation.manager,
@@ -202,12 +219,13 @@ export async function runUpdateCommand(argv: string[], options: UpdateCliOptions
 			...(installation.prefix ? { prefix: installation.prefix } : {}),
 		});
 		if (reinstalling) {
-			out(`Reinstalled ${APP_NAME} v${targetVersion}.`);
+			progress.line(`Reinstalled ${APP_NAME} v${targetVersion}.`);
 		} else {
-			out(`Updated ${APP_NAME} from ${currentVersion} to ${targetVersion}.`);
+			progress.line(`Updated ${APP_NAME} from ${currentVersion} to ${targetVersion}.`);
 		}
 		return 0;
 	} catch (error) {
+		progress.clearProgressLine();
 		err(`Error: ${errorMessage(error)}`);
 		return 1;
 	}

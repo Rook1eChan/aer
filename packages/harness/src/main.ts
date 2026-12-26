@@ -159,7 +159,6 @@ export async function runCli(argv: string[] = process.argv.slice(2)): Promise<nu
 			initialImages,
 			initialMessages: args.messages.slice(1),
 			tuiMode: args.tuiMode,
-			verbosity: args.verbosity,
 		});
 		try {
 			await mode.run();

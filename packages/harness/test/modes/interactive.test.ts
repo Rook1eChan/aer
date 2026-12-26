@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Terminal } from "@rook1echan/aer-tui";
@@ -94,13 +94,13 @@ async function createModeWithToolConversation(options: { verbosity?: Verbosity; 
 	});
 	sessionManager.appendMessage(assistantMessage("final answer", { timestamp: 5 }));
 	const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+	if (options.verbosity) created.session.settingsManager.setVerbosity(options.verbosity);
 	const host = new AgentSessionRuntime(created.session, created.services, async (runtimeOptions) =>
 		createAgentSession({ ...runtimeOptions, modelRuntime }),
 	);
 	const mode = new InteractiveMode(host, {
 		terminal: fakeTerminal(),
 		tuiMode: "regular",
-		...(options.verbosity ? { verbosity: options.verbosity } : {}),
 	});
 	await mode.init();
 	(mode as unknown as { rebuildTranscript(): void }).rebuildTranscript();
@@ -219,7 +219,6 @@ describe("InteractiveMode", () => {
 			"model",
 			"tree",
 			"thinking",
-			"verbosity",
 			"scoped-models",
 			"export",
 			"import",
@@ -509,6 +508,22 @@ describe("InteractiveMode", () => {
 		mode.stop();
 	});
 
+	it("keeps the startup header independent of verbosity", async () => {
+		const { mode } = await createModeWithToolConversation({ verbosity: "high" });
+		const internals = mode as unknown as {
+			headerComponent?: { render(width: number): string[] };
+		};
+		const collapsed = internals.headerComponent?.render(120).join("\n") ?? "";
+		expect(collapsed).toContain("startup help");
+		expect(collapsed).not.toContain("to interrupt");
+
+		mode.setVerbosity("low");
+		mode.setVerbosity("high");
+		const afterSwitch = internals.headerComponent?.render(120).join("\n") ?? "";
+		expect(afterSwitch).toBe(collapsed);
+		mode.stop();
+	});
+
 	it("folds thinking and tools into an expandable activity group at low verbosity", async () => {
 		const { mode } = await createModeWithToolConversation();
 		const children = screenChildren(mode);
@@ -563,26 +578,50 @@ describe("InteractiveMode", () => {
 		high.mode.stop();
 	});
 
-	it("switches verbosity with /verbosity and persists it", async () => {
+	it("switches verbosity across three levels in /settings and persists it", async () => {
 		const { mode, host } = await createModeWithToolConversation();
-		const internals = mode as unknown as { handleCommand(command: string): Promise<void> };
-		await internals.handleCommand("verbosity medium");
+		const internals = mode as unknown as {
+			openSettingsSelector(): void;
+			editorSlot: {
+				children: Array<{ getSettingsList(): { selectItem(id: string): void } }>;
+			};
+			tui: { getFocusedComponent(): { handleInput?(data: string): void } | null };
+		};
+		internals.openSettingsSelector();
+		internals.editorSlot.children[0]?.getSettingsList().selectItem("verbosity");
+		const input = internals.tui.getFocusedComponent();
 
+		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(true);
+
+		input?.handleInput?.("\r");
 		expect(host.session.settingsManager.getVerbosity()).toBe("medium");
-		const children = screenChildren(mode);
+		let children = screenChildren(mode);
 		expect(children.some((child) => child instanceof ActivityGroupComponent)).toBe(false);
-		const assistantText = children
+		let assistantText = children
 			.filter((child): child is AssistantMessageComponent => child instanceof AssistantMessageComponent)
 			.map((child) => child.render(120).join("\n"))
 			.join("\n");
 		expect(assistantText).toContain("secret thoughts");
-		mode.stop();
-	});
 
-	it("applies --verbosity as a session-only override", async () => {
-		const { mode, host } = await createModeWithToolConversation({ verbosity: "high" });
-		expect(host.session.settingsManager.getVerbosity()).toBe("low");
+		input?.handleInput?.("\r");
+		expect(host.session.settingsManager.getVerbosity()).toBe("high");
 		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(false);
+
+		input?.handleInput?.("\r");
+		expect(host.session.settingsManager.getVerbosity()).toBe("low");
+		children = screenChildren(mode);
+		expect(children.some((child) => child instanceof ActivityGroupComponent)).toBe(true);
+		assistantText = children
+			.filter((child): child is AssistantMessageComponent => child instanceof AssistantMessageComponent)
+			.map((child) => child.render(120).join("\n"))
+			.join("\n");
+		expect(assistantText).not.toContain("secret thoughts");
+
+		await host.session.settingsManager.flush();
+		const saved = JSON.parse(await readFile(join(host.services.agentDir, "settings.json"), "utf-8")) as {
+			verbosity?: string;
+		};
+		expect(saved.verbosity).toBe("low");
 		mode.stop();
 	});
 

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- `aer update` 增加 AER ASCII 标志、分阶段进度说明以及 managed 安装归档下载的实时大小/总大小/速率显示；包管理器更新会显示检测结果和执行命令。
+- `aer update` 下载 Release 归档时支持 GitHub 原站与镜像站测速和失败回退（默认镜像 `https://gh-proxy.com`，可用 `AER_RELEASE_MIRRORS` 覆盖），错误信息包含下载 URL 和底层网络原因。
+
+### Fixed
+
+- 启动 banner 的折叠状态与 verbosity 解耦，默认始终折叠；切换 verbosity 不再影响 banner，仅由 `Ctrl+O` 手动展开或收起。
+
+### Removed
+
+- 移除 `/verbosity` 交互命令和 `--verbosity` 命令行参数；verbosity 统一通过 `/settings` 的 **Verbosity** 项或 `settings.json` 的 `verbosity` 字段配置。
+
 ## [0.1.2] - 2026-12-26
 
 ### Added

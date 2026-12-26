@@ -88,12 +88,49 @@ describe("runUpdateCommand", () => {
 			updateManaged,
 		});
 		expect(code).toBe(0);
-		expect(updateManaged).toHaveBeenCalledWith({
-			root: "/tmp/aer",
-			currentVersion: "0.1.0",
-			targetVersion: "0.2.0",
-			force: undefined,
+		expect(updateManaged).toHaveBeenCalledWith(
+			expect.objectContaining({
+				root: "/tmp/aer",
+				currentVersion: "0.1.0",
+				targetVersion: "0.2.0",
+				force: undefined,
+			}),
+		);
+		expect(messages.join("\n")).toContain("Updated aer from 0.1.0 to 0.2.0");
+		expect(messages.join("\n")).toContain("█████╗");
+	});
+
+	it("prints download and stage progress for managed updates", async () => {
+		const messages: string[] = [];
+		const writes: string[] = [];
+		const updateManaged = vi.fn(async ({ progress }) => {
+			progress?.onDownloadStart?.("aer-0.2.0.tar.gz", 2097152);
+			progress?.onDownloadProgress?.("aer-0.2.0.tar.gz", 1024, 2097152);
+			progress?.onDownloadEnd?.("aer-0.2.0.tar.gz", 2097152, 2097152, 1048576);
+			progress?.onStage?.({ type: "verified-checksum", version: "0.2.0" });
+			progress?.onStage?.({ type: "extracted", version: "0.2.0" });
+			progress?.onStage?.({ type: "verified-release", version: "0.2.0" });
+			progress?.onStage?.({ type: "activated", version: "0.2.0" });
+			progress?.onStage?.({ type: "cleaned", version: "0.2.0" });
+			return { previousVersion: "0.1.0", version: "0.2.0", reused: false };
 		});
+		const code = await runUpdateCommand([], {
+			env: {},
+			currentVersion: "0.1.0",
+			stdout: (message) => messages.push(message),
+			write: (chunk) => writes.push(chunk),
+			interactive: true,
+			getLatestRelease: async () => ({ version: "0.2.0" }),
+			detect: () => ({ type: "managed", root: "/tmp/aer", currentVersion: "0.1.0" }),
+			updateManaged,
+		});
+		expect(code).toBe(0);
+		expect(messages.join("\n")).toContain("█████╗");
+		expect(messages.join("\n")).toContain("Verified SHA256 checksum");
+		expect(messages.join("\n")).toContain("Activated v0.2.0");
+		expect(messages.join("\n")).toContain("Cleaned old releases");
+		expect(writes.join("")).toContain("2.0 MB / 2.0 MB");
+		expect(writes.join("")).toContain("MB/s");
 		expect(messages.join("\n")).toContain("Updated aer from 0.1.0 to 0.2.0");
 	});
 
@@ -138,12 +175,14 @@ describe("runUpdateCommand", () => {
 			updateManaged,
 		});
 		expect(code).toBe(0);
-		expect(updateManaged).toHaveBeenCalledWith({
-			root: "/tmp/aer",
-			currentVersion: "0.1.0",
-			targetVersion: "0.1.0",
-			force: true,
-		});
+		expect(updateManaged).toHaveBeenCalledWith(
+			expect.objectContaining({
+				root: "/tmp/aer",
+				currentVersion: "0.1.0",
+				targetVersion: "0.1.0",
+				force: true,
+			}),
+		);
 		expect(messages.join("\n")).toContain("Reinstalling aer v0.1.0");
 	});
 
