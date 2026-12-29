@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `TuiAltScreen` 新增组件级鼠标悬停追踪：指针移动时通知实现 `setHovered` 的组件进入/离开，并在状态变化时触发重绘。
+- `TuiAltScreen` 新增可点击的吸顶 header（`pinnedHeader` 选项），滚动时固定显示在主滚动区顶部。
+
 ## [0.1.2] - 2026-12-26
 
 ## [0.1.1] - 2026-12-26

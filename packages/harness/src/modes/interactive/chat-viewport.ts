@@ -2,6 +2,7 @@ import { type Component, ScrollView, type ScrollViewScrollbar, VStack } from "@r
 
 export interface ChatViewportOptions {
 	readonly document: Component;
+	readonly banner?: Component;
 	readonly pendingMessages: Component;
 	readonly status: Component;
 	readonly editor: Component;
@@ -39,6 +40,9 @@ export function createChatViewport(options: ChatViewportOptions): ChatViewport {
 	return {
 		transcript,
 		root: new VStack([
+			...(options.banner === undefined
+				? []
+				: [{ component: options.banner, basis: "auto" as const, grow: 0, shrink: 0, minSize: 3 }]),
 			{ component: transcript, basis: 0, grow: 1, shrink: 1, minSize: 1 },
 			{ component: dock, basis: "auto", grow: 0, shrink: 1, minSize: 1 },
 		]),

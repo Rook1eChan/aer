@@ -33,6 +33,7 @@ export interface SessionSelectorOptions {
 	onExit?: () => void;
 	requestRender?: () => void;
 	renameSession?: (sessionPath: string, nextName: string) => Promise<void>;
+	onDeleteCurrentSession?: () => void | Promise<void>;
 	showRenameHint?: boolean;
 	currentSessionFilePath?: string;
 }
@@ -164,7 +165,8 @@ class SessionSelectorHeader implements Component {
 		let hintLine1: string;
 		let hintLine2: string;
 		if (this.confirmingDeletePath !== null) {
-			const confirmHint = `Delete session? ${rawKeyHint("Enter", "confirm")} · ${rawKeyHint("Esc", "cancel")}`;
+			const kb = getKeybindings();
+			const confirmHint = `Press ${appKeyText(kb, "app.session.delete")} again to delete this session · Esc to cancel`;
 			hintLine1 = theme.fg("error", truncateToWidth(confirmHint, width, "…"));
 			hintLine2 = "";
 		} else if (this.statusMessage) {
@@ -363,10 +365,6 @@ class SessionList implements Component, Focusable {
 	private startDeleteConfirmationForSelectedSession(): void {
 		const selected = this.filteredSessions[this.selectedIndex];
 		if (!selected) return;
-		if (this.isCurrentSessionPath(selected.session.path)) {
-			this.onError?.("Cannot delete the currently active session");
-			return;
-		}
 		this.setConfirmingDeletePath(selected.session.path);
 	}
 
@@ -412,7 +410,6 @@ class SessionList implements Component, Focusable {
 			const isCurrent = this.isCurrentSessionPath(session.path);
 			const prefix = this.buildTreePrefix(node);
 
-			const hasName = Boolean(session.name);
 			const displayText = session.name ?? session.firstMessage;
 			const normalizedMessage = displayText.replace(/[\x00-\x1f\x7f]/g, " ").trim();
 
@@ -427,10 +424,9 @@ class SessionList implements Component, Focusable {
 			const availableForMessage = width - 2 - prefixWidth - rightWidth;
 			const truncatedMessage = truncateToWidth(normalizedMessage, Math.max(10, availableForMessage), "…");
 
-			let messageColor: "error" | "warning" | "accent" | null = null;
+			let messageColor: "error" | "accent" | null = null;
 			if (isConfirmingDelete) messageColor = "error";
 			else if (isCurrent) messageColor = "accent";
-			else if (hasName) messageColor = "warning";
 			let styledMessage = messageColor ? theme.fg(messageColor, truncatedMessage) : truncatedMessage;
 			if (isSelected) styledMessage = theme.bold(styledMessage);
 
@@ -440,7 +436,8 @@ class SessionList implements Component, Focusable {
 			const styledRight = theme.fg(isConfirmingDelete ? "error" : "dim", rightPart);
 
 			let line = leftPart + " ".repeat(spacing) + styledRight;
-			if (isSelected) line = theme.bg("selectedBg", line);
+			if (isConfirmingDelete) line = theme.bg("toolErrorBg", line);
+			else if (isSelected) line = theme.bg("selectedBg", line);
 			lines.push(truncateToWidth(line, width));
 		}
 
@@ -462,7 +459,7 @@ class SessionList implements Component, Focusable {
 		const kb = getKeybindings();
 
 		if (this.confirmingDeletePath !== null) {
-			if (kb.matches(keyData, "tui.select.confirm")) {
+			if (matchesAppKey(kb, keyData, "app.session.delete")) {
 				const path = this.confirmingDeletePath;
 				this.setConfirmingDeletePath(null);
 				void this.onDeleteSession?.(path);
@@ -647,8 +644,16 @@ export class SessionSelectorComponent extends Container implements Focusable {
 			this.enterRenameMode(sessionPath, session?.name);
 		};
 		this.sessionList.onDeleteSession = async (sessionPath) => {
+			const currentFile = options.currentSessionFilePath;
+			const wasCurrent =
+				currentFile !== undefined &&
+				(canonicalize(sessionPath) ?? sessionPath) === (canonicalize(currentFile) ?? currentFile);
 			const result = await deleteSessionFile(sessionPath);
 			if (result.ok) {
+				if (wasCurrent && options.onDeleteCurrentSession) {
+					await options.onDeleteCurrentSession();
+					return;
+				}
 				this.currentSessions = this.currentSessions?.filter((session) => session.path !== sessionPath) ?? null;
 				this.allSessions = this.allSessions?.filter((session) => session.path !== sessionPath) ?? null;
 				const sessions = this.scope === "all" ? (this.allSessions ?? []) : (this.currentSessions ?? []);

@@ -452,7 +452,7 @@ export class SettingsSelectorComponent extends Container {
 			{
 				id: "fullscreen-exit-output",
 				label: "Fullscreen exit output",
-				description: "Print the transcript or only a session resume hint when exiting fullscreen mode",
+				description: "Print the transcript or exit cleanly when quitting fullscreen mode",
 				currentValue: config.fullscreenExitOutput,
 				values: ["transcript", "resume-hint"],
 			},

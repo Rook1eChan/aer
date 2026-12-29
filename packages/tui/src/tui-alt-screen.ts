@@ -162,6 +162,12 @@ interface SearchHighlightRange {
 	current: boolean;
 }
 
+/** A header row pinned below the primary scroll view's top edge (e.g. an out-of-view expanded group header). */
+export interface TuiPinnedHeader {
+	text: string;
+	onPress?: () => void;
+}
+
 export interface TuiAltScreenOptions {
 	/** Number of logical lines moved for each mouse-wheel event. */
 	wheelScrollLines?: number;
@@ -178,6 +184,11 @@ export interface TuiAltScreenOptions {
 	 * primary scroll view while that view is scrolled away from its end.
 	 */
 	scrollToEndIndicator?: () => string;
+	/**
+	 * Render a clickable header pinned to the top row of the primary scroll view while scrolled.
+	 * Receives the current scroll offset (content row at viewport top) and viewport height.
+	 */
+	pinnedHeader?: (scrollTop: number, viewportHeight: number) => TuiPinnedHeader | undefined;
 	/** Open an OSC 8 hyperlink activated with a primary-button click. */
 	openUrl?: (url: string) => void;
 	/** Handle an unmodified secondary-button press for clipboard paste. Currently enabled on Windows only. */
@@ -219,7 +230,10 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private selectionPressActive = false;
 	private scrollbarDrag?: ScrollbarDrag;
 	private scrollbarHover?: ScrollView;
+	private hoveredComponent?: Component & { setHovered(hovered: boolean): boolean };
 	private scrollToEndIndicatorRect?: ScrollToEndIndicatorRect;
+	private pinnedHeaderRect?: { row: number; column: number; width: number };
+	private pinnedHeaderPress?: () => void;
 	private activeSearch?: ActiveSearch;
 	private pressedUrl?: string;
 	private selectionDragged = false;
@@ -240,6 +254,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private readonly searchCurrentMatchStyle: (text: string) => string;
 	private readonly searchNavigationButtonStyle: (text: string, hovered: boolean) => string;
 	private readonly scrollToEndIndicator?: () => string;
+	private readonly pinnedHeader?: (scrollTop: number, viewportHeight: number) => TuiPinnedHeader | undefined;
 	private readonly openUrl?: (url: string) => void;
 	private readonly onRightClickPaste?: () => void;
 	private copyOnSelect: boolean;
@@ -267,6 +282,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		this.searchCurrentMatchStyle = options.searchCurrentMatchStyle ?? ((text) => `\x1b[1;7m${text}\x1b[22;27m`);
 		this.searchNavigationButtonStyle = options.searchNavigationButtonStyle ?? ((text) => text);
 		this.scrollToEndIndicator = options.scrollToEndIndicator;
+		this.pinnedHeader = options.pinnedHeader;
 		this.openUrl = options.openUrl;
 		this.onRightClickPaste = options.onRightClickPaste;
 		this.copyOnSelect = options.copyOnSelect ?? true;
@@ -325,6 +341,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		this.stopSelectionAutoScroll();
 		this.selectionPressActive = false;
 		this.stopScrollbarHover();
+		this.stopComponentHover();
 		this.stopScrollbarDrag();
 		this.flashes.dispose();
 		this.altScreenActive = true;
@@ -368,6 +385,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		this.stopSelectionAutoScroll();
 		this.selectionPressActive = false;
 		this.stopScrollbarHover();
+		this.stopComponentHover();
 		this.stopScrollbarDrag();
 		this.clearComponentMouseGesture();
 		this.flashes.dispose();
@@ -660,6 +678,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 			this.selectionPressActive = false;
 			this.stopSelectionAutoScroll();
 			this.stopScrollbarHover();
+			this.stopComponentHover();
 			if (this.activeSearch?.component.setHoveredNavigationDirection(undefined)) this.requestRender();
 			this.stopScrollbarDrag();
 			this.pressedUrl = undefined;
@@ -911,6 +930,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 
 		const overlay = this.dispatchMouseToOverlay(event);
 		if (!overlay.hit) {
+			if (this.handlePinnedHeaderMouseEvent(raw)) return;
 			if (this.handleScrollToEndIndicatorMouseEvent(raw)) return;
 			const scrollbarHandled = this.handleScrollbarMouseEvent(raw);
 			if (!this.scrollbarDrag) this.updateScrollbarHover(raw.x, raw.y);
@@ -920,6 +940,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		}
 
 		const result = overlay.result ?? (overlay.hit ? undefined : this.dispatchMouseToLayout(event));
+		if (type === "move") this.updateHoverTarget(result?.target.component);
 		if (result) {
 			const render = this.applyMouseDispatchResult(event, result);
 			if (type === "press") {
@@ -1013,6 +1034,14 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		return true;
 	}
 
+	private handlePinnedHeaderMouseEvent(event: SgrMouseEvent): boolean {
+		const rect = this.pinnedHeaderRect;
+		if (!rect || event.release || (event.button & 32) !== 0 || (event.button & 3) !== 0) return false;
+		if (event.y !== rect.row || event.x < rect.column || event.x >= rect.column + rect.width) return false;
+		this.pinnedHeaderPress?.();
+		return true;
+	}
+
 	private handleScrollToEndIndicatorMouseEvent(event: SgrMouseEvent): boolean {
 		const rect = this.scrollToEndIndicatorRect;
 		if (!rect || event.release || (event.button & 32) !== 0 || (event.button & 3) !== 0) return false;
@@ -1051,6 +1080,27 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 
 	private stopScrollbarHover(): void {
 		this.setScrollbarHover(undefined);
+	}
+
+	private updateHoverTarget(component: Component | undefined): void {
+		const candidate = component as (Component & { setHovered?(hovered: boolean): boolean }) | undefined;
+		const next =
+			candidate && typeof candidate.setHovered === "function"
+				? (candidate as Component & { setHovered(hovered: boolean): boolean })
+				: undefined;
+		if (next === this.hoveredComponent) return;
+		const previous = this.hoveredComponent;
+		this.hoveredComponent = next;
+		const previousChanged = previous?.setHovered(false) ?? false;
+		const nextChanged = next?.setHovered(true) ?? false;
+		if (previousChanged || nextChanged) this.requestRender();
+	}
+
+	private stopComponentHover(): void {
+		if (!this.hoveredComponent) return;
+		const previous = this.hoveredComponent;
+		this.hoveredComponent = undefined;
+		if (previous.setHovered(false)) this.requestRender();
 	}
 
 	private scrollScrollbarToPointer(
@@ -1635,6 +1685,32 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		return result;
 	}
 
+	private compositePinnedHeader(screen: string[], layout: LayoutFrame, width: number): string[] {
+		this.pinnedHeaderRect = undefined;
+		this.pinnedHeaderPress = undefined;
+		if (!this.pinnedHeader) return screen;
+		const scrollView = layout.primaryScrollView ?? this.implicitScrollView;
+		const box = getScrollViewBox(layout, scrollView);
+		const clip = box?.clip;
+		if (!clip || clip.width <= 0 || clip.height <= 0) return screen;
+		const header = this.pinnedHeader(scrollView.scrollTop, clip.height);
+		if (!header || header.text.length === 0) return screen;
+		const row = clip.y;
+		if (row < 0 || row >= screen.length || isImageLine(screen[row] ?? "")) return screen;
+		const scrollbarColumn = box ? getScrollbarGeometry(box)?.column : undefined;
+		const availableWidth = Math.max(0, (scrollbarColumn ?? clip.x + clip.width) - clip.x);
+		if (availableWidth <= 0) return screen;
+		const text = truncateToWidth(header.text, availableWidth, "");
+		const used = visibleWidth(text);
+		const padded = text + " ".repeat(Math.max(0, availableWidth - used));
+		if (visibleWidth(padded) === 0) return screen;
+		const result = [...screen];
+		result[row] = compositeTuiLine(result[row] ?? "", padded, clip.x, availableWidth, width);
+		this.pinnedHeaderRect = { row, column: clip.x, width: availableWidth };
+		this.pinnedHeaderPress = header.onPress;
+		return result;
+	}
+
 	private compositeFlashes(screen: string[], width: number, height: number): string[] {
 		const flashLines = this.flashes.render(width).slice(-height);
 		if (flashLines.length === 0) return screen;
@@ -1661,6 +1737,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		let screen = nextLayout.lines.map((line) => line.replace(OSC133_ZONE_PREFIX, ""));
 		screen = this.applySearchHighlights(screen, nextLayout);
 		screen = this.compositeScrollToEndIndicator(screen, nextLayout, width);
+		screen = this.compositePinnedHeader(screen, nextLayout, width);
 		screen = this.compositeOverlays(screen, width, height);
 		if (screen.length > height) screen = screen.slice(screen.length - height);
 		screen = this.applySelection(screen, nextLayout);

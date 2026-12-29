@@ -234,7 +234,7 @@ describe("settings getters and setters", () => {
 		expect(manager.getMermaidRenderingMode()).toBe("streaming");
 		expect(manager.getFullscreenScrollbar()).toBe("auto");
 		expect(manager.getFullscreenCopyOnSelect()).toBe(true);
-		expect(manager.getFullscreenExitOutput()).toBe("transcript");
+		expect(manager.getFullscreenExitOutput()).toBe("resume-hint");
 
 		manager.setTuiMode("regular");
 		await manager.flush();

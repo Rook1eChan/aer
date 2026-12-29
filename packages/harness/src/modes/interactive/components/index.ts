@@ -1,9 +1,11 @@
 export { ActivityGroupComponent } from "./activity-group.ts";
 export { AssistantMessageComponent } from "./assistant-message.ts";
+export { BannerComponent } from "./banner.ts";
 export { BashExecutionComponent } from "./bash-execution.ts";
 export { CustomEditor, type CustomEditorOptions } from "./custom-editor.ts";
 export { ExpandableText } from "./expandable-text.ts";
 export { FooterComponent, formatCwdForFooter, formatTokens } from "./footer.ts";
+export { QueuedFollowUpRow } from "./queued-followup.ts";
 export {
 	BranchSummaryStatusIndicator,
 	CompactionStatusIndicator,

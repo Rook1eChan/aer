@@ -397,8 +397,11 @@ export interface ThemeInfo {
 export function getAvailableThemesWithPaths(): ThemeInfo[] {
 	const themes = new Map<string, string | undefined>();
 	const builtinDir = getBuiltinThemesDir();
-	for (const name of ["dark", "light"]) {
-		if (existsSync(path.join(builtinDir, `${name}.json`))) themes.set(name, path.join(builtinDir, `${name}.json`));
+	if (existsSync(builtinDir)) {
+		for (const entry of readdirSync(builtinDir, { withFileTypes: true })) {
+			if (!entry.isFile() || !entry.name.endsWith(".json")) continue;
+			themes.set(entry.name.slice(0, -".json".length), path.join(builtinDir, entry.name));
+		}
 	}
 	const userDir = getUserThemesDir();
 	if (existsSync(userDir)) {

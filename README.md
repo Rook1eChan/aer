@@ -86,6 +86,7 @@ Configure provider credentials with `/login` in interactive mode, or through the
 - Install, update, and upgrade behavior: [docs/UPDATE.md](docs/UPDATE.md)
 - Supported models, refresh, cache, and custom models: [docs/MODEL_LIST.md](docs/MODEL_LIST.md)
 - Interactive transcript verbosity: [docs/VERBOSITY.md](docs/VERBOSITY.md)
+- Automatic session titles: [docs/SESSION_TITLE.md](docs/SESSION_TITLE.md)
 - Build, release, checks, and evals: [docs/RELEASE.md](docs/RELEASE.md)
 - Archived course material: [docs/lecture/](docs/lecture/)
 

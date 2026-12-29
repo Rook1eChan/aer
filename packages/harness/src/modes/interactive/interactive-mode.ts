@@ -3,7 +3,7 @@
  */
 
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, resolve } from "node:path";
 import {
 	type AssistantMessage,
 	getSupportedThinkingLevels,
@@ -45,7 +45,7 @@ import { ModelRuntime } from "../../model-runtime/runtime.ts";
 import { expandPromptTemplate } from "../../resources/prompt-templates.ts";
 import { entryToContextMessages } from "../../session/context.ts";
 import { listSessions } from "../../session/discovery.ts";
-import { getDefaultSessionDir } from "../../session/manager.ts";
+import { getDefaultSessionDir, SessionManager } from "../../session/manager.ts";
 import type { SessionEntry, SessionMessageEntry } from "../../session/types.ts";
 import { ProjectTrustStore } from "../../settings/trust.ts";
 import { DEFAULT_VERBOSITY, normalizeVerbosity, type Settings, type Verbosity } from "../../settings/types.ts";
@@ -58,10 +58,12 @@ import { createChatViewport } from "./chat-viewport.ts";
 import {
 	ActivityGroupComponent,
 	AssistantMessageComponent,
+	BannerComponent,
 	BashExecutionComponent,
 	CustomEditor,
 	ExpandableText,
 	FooterComponent,
+	QueuedFollowUpRow,
 	ToolExecutionComponent,
 	UpdateNoticeComponent,
 	UserMessageComponent,
@@ -89,6 +91,7 @@ import {
 	initTheme,
 	theme,
 } from "./theme/theme.ts";
+import { TranscriptDocumentContainer } from "./transcript-document.ts";
 import { createTuiReference } from "./tui-reference.ts";
 
 export interface InteractiveModeOptions {
@@ -145,7 +148,8 @@ export class InteractiveMode {
 	private footer!: FooterComponent;
 	private editorSlot!: Container;
 	private footerSlot!: Container;
-	private documentContainer!: Container;
+	private documentContainer!: TranscriptDocumentContainer;
+	private banner?: BannerComponent;
 	private headerContainer!: Container;
 	private headerComponent?: ExpandableText;
 	private pendingContainer!: Container;
@@ -172,6 +176,9 @@ export class InteractiveMode {
 	private lastEscapeTime = 0;
 	private lastStatusSpacer?: Spacer;
 	private lastStatusText?: Text;
+	private lastSteeringQueue: string[] = [];
+	private pendingSteerMessages: Array<{ text: string; spacer?: Spacer; component: UserMessageComponent }> = [];
+	private pendingFollowUps: string[] = [];
 	private activeOverlay?: OverlayHandle;
 	private activeSelectorDispose?: () => void;
 	private updateCheckController?: AbortController;
@@ -265,7 +272,7 @@ export class InteractiveMode {
 		this.tui = createTuiReference(() => this.renderer);
 		this.renderer.setClearOnShrink(settings.getClearOnShrink());
 
-		this.documentContainer = new Container();
+		this.documentContainer = new TranscriptDocumentContainer();
 		this.headerContainer = new Container();
 		this.documentContainer.addChild(this.headerContainer);
 		this.pendingContainer = new Container();
@@ -281,6 +288,10 @@ export class InteractiveMode {
 		this.bindEditorKeybindings();
 		this.editorSlot = new Container();
 		this.editorSlot.addChild(this.editor);
+		this.banner = new BannerComponent(this.tui, {
+			getTitle: () => this.getSessionTitle(),
+			running: this.session.isStreaming || this.session.isCompacting,
+		});
 		this.footer = new FooterComponent(this.session, this.footerData);
 		this.footerSlot = new Container();
 		this.footerSlot.addChild(this.footer);
@@ -289,6 +300,7 @@ export class InteractiveMode {
 
 		const viewport = createChatViewport({
 			document: this.documentContainer,
+			banner: this.banner,
 			pendingMessages: this.pendingContainer,
 			status: this.statusContainer,
 			editor: this.editorSlot,
@@ -420,10 +432,15 @@ export class InteractiveMode {
 					this.documentContainer.addChild(component);
 					this.streamingAssistantMounted = true;
 				}
-			} else if (block.type === "toolCall" && !this.pendingTools.has(block.id)) {
-				const toolComponent = this.createToolComponent(block.name, block.id, block.arguments);
-				const group = this.addToolComponentToTranscript(toolComponent, block.name);
-				this.pendingTools.set(block.id, { component: toolComponent, ...(group ? { group } : {}) });
+			} else if (block.type === "toolCall") {
+				const pending = this.pendingTools.get(block.id);
+				if (pending) {
+					pending.component.updateArgs(block.arguments);
+				} else {
+					const toolComponent = this.createToolComponent(block.name, block.id, block.arguments);
+					const group = this.addToolComponentToTranscript(toolComponent, block.name);
+					this.pendingTools.set(block.id, { component: toolComponent, ...(group ? { group } : {}) });
+				}
 			}
 		}
 		if (thinkingText && this.streamingThinkingComponent) {
@@ -452,11 +469,8 @@ export class InteractiveMode {
 		if (mode === "fullscreen") {
 			return new TuiAltScreen(terminal, showHardwareCursor, undefined, {
 				copyOnSelect: settings.getFullscreenCopyOnSelect(),
-				scrollToEndIndicator: () => {
-					const [key] = this.keybindings.getKeys("tui.altScreen.bottom");
-					const hint = key ? ` · ${formatKeyText(key)}` : "";
-					return theme.bg("selectedBg", theme.fg("text", ` ↓ Jump to latest message${hint} `));
-				},
+				scrollToEndIndicator: () => theme.bg("selectedBg", theme.fg("text", " ↓ Jump ")),
+				pinnedHeader: (scrollTop, viewportHeight) => this.getPinnedActivityHeader(scrollTop, viewportHeight),
 			});
 		}
 		return new TuiMainScreen(terminal, showHardwareCursor);
@@ -521,6 +535,34 @@ export class InteractiveMode {
 		const cwd = basename(this.session.projectDir);
 		const name = this.session.sessionName;
 		this.tui?.terminal.setTitle(name ? `${APP_NAME} - ${name} - ${cwd}` : `${APP_NAME} - ${cwd}`);
+	}
+
+	/** 会话标题：优先使用 `/name` 设定的名称，未命名时回退到首条用户消息。 */
+	private getSessionTitle(): string | undefined {
+		const name = this.session.sessionName;
+		if (name) return name;
+		for (const entry of this.session.sessionManager.getEntries()) {
+			if (entry.type !== "message") continue;
+			const message = entry.message;
+			if (message.role !== "user") continue;
+			let text = "";
+			if (typeof message.content === "string") {
+				text = message.content;
+			} else {
+				for (const block of message.content) {
+					if (block.type === "text") {
+						text = block.text;
+						break;
+					}
+				}
+			}
+			const normalized = text
+				.replace(/[\x00-\x1f\x7f]+/g, " ")
+				.replace(/\s+/g, " ")
+				.trim();
+			if (normalized) return normalized;
+		}
+		return undefined;
 	}
 
 	private keyText(binding: Keybinding): string {
@@ -645,6 +687,7 @@ export class InteractiveMode {
 	private bindSession(): void {
 		this.unsubscribe?.();
 		this.unsubscribe = this.session.subscribe((event) => void this.handleEvent(event));
+		this.updateBannerRunning();
 	}
 
 	private setupAutocompleteProvider(): void {
@@ -741,7 +784,6 @@ export class InteractiveMode {
 		if (this.quit) return;
 		this.quit = true;
 		void this.session.abort().catch(() => {});
-		this.tui.stop();
 		this.inputResolver?.("");
 	}
 
@@ -860,6 +902,7 @@ export class InteractiveMode {
 
 	private async restoreQueuedMessages(): Promise<void> {
 		const { steering, followUp } = await this.session.clearQueue();
+		this.discardPendingSteeringMessages();
 		const queued = [...steering, ...followUp].join("\n\n");
 		if (!queued.trim()) {
 			this.showStatus("No queued messages to restore");
@@ -1174,7 +1217,7 @@ export class InteractiveMode {
 			if (skillExpanded !== trimmed) {
 				await this.session.prompt(skillExpanded, {
 					source: "interactive",
-					...(this.session.isStreaming ? { streamingBehavior: "followUp" as const } : {}),
+					...(this.session.isStreaming ? { streamingBehavior: "steer" as const } : {}),
 				});
 				return;
 			}
@@ -1182,7 +1225,7 @@ export class InteractiveMode {
 			if (expanded !== trimmed) {
 				await this.session.prompt(expanded, {
 					source: "interactive",
-					...(this.session.isStreaming ? { streamingBehavior: "followUp" as const } : {}),
+					...(this.session.isStreaming ? { streamingBehavior: "steer" as const } : {}),
 				});
 				return;
 			}
@@ -1198,7 +1241,7 @@ export class InteractiveMode {
 		}
 		const { prompt, images } = await this.expandFiles(trimmed);
 		if (this.session.isStreaming) {
-			await this.session.prompt(prompt, { images, source: "interactive", streamingBehavior: "followUp" });
+			await this.session.prompt(prompt, { images, source: "interactive", streamingBehavior: "steer" });
 			return;
 		}
 		await this.session.prompt(prompt, { images, source: "interactive" });
@@ -1230,9 +1273,7 @@ export class InteractiveMode {
 		switch (name) {
 			case "quit":
 			case "exit":
-				this.quit = true;
-				this.tui.stop();
-				this.inputResolver?.("");
+				this.requestQuit();
 				return;
 			case "settings":
 				this.openSettingsSelector();
@@ -1900,6 +1941,24 @@ export class InteractiveMode {
 			loadAllSessions: async () => listSessions(getDefaultSessionDir(projectDir)),
 			currentSessionFilePath: this.session.sessionFile,
 			requestRender: () => this.tui.requestRender(),
+			renameSession: async (sessionPath, nextName) => {
+				const currentFile = this.session.sessionFile;
+				if (currentFile && resolve(sessionPath) === resolve(currentFile)) {
+					this.session.setSessionName(nextName);
+					return;
+				}
+				SessionManager.open(projectDir, sessionPath).appendSessionInfo(nextName);
+			},
+			onDeleteCurrentSession: () => {
+				this.closeSelector();
+				void this.runtimeHost
+					.newSession()
+					.then(async (result) => {
+						if (result.cancelled) return;
+						await this.rebind();
+					})
+					.catch((error: unknown) => this.showError(error instanceof Error ? error.message : String(error)));
+			},
 			onSelect: (path) => {
 				this.closeSelector();
 				void this.runtimeHost
@@ -1962,6 +2021,9 @@ export class InteractiveMode {
 		this.documentContainer.clear();
 		this.documentContainer.addChild(this.headerContainer);
 		this.pendingContainer.clear();
+		this.lastSteeringQueue = [];
+		this.pendingSteerMessages = [];
+		this.pendingFollowUps = [];
 		this.pendingTools.clear();
 		this.streamingComponent = undefined;
 		this.currentActivityGroup = undefined;
@@ -1971,6 +2033,7 @@ export class InteractiveMode {
 		this.lastStatusSpacer = undefined;
 		this.lastStatusText = undefined;
 		this.renderSessionItems(this.session.sessionManager.getSelectedEntryPath());
+		this.updateBannerRunning();
 		this.tui.requestRender();
 	}
 
@@ -2118,17 +2181,92 @@ export class InteractiveMode {
 		}
 	}
 
+	/** 追加一条用户消息（与 message_start 共享排版）；返回可回滚的组件引用。 */
+	private appendUserMessage(text: string): { spacer?: Spacer; component: UserMessageComponent } {
+		this.closeActivityGroup();
+		let spacer: Spacer | undefined;
+		if (this.documentContainer.children.length > 1) {
+			spacer = new Spacer(1);
+			this.documentContainer.addChild(spacer);
+		}
+		const component = new UserMessageComponent(text, getMarkdownTheme(), this.outputPad);
+		this.documentContainer.addChild(component);
+		return { ...(spacer ? { spacer } : {}), component };
+	}
+
+	/** steer 已即时展示到 transcript；若在投递前被撤回，移除这些临时组件。 */
+	private discardPendingSteeringMessages(): void {
+		for (const entry of this.pendingSteerMessages) {
+			if (entry.spacer) this.documentContainer.removeChild(entry.spacer);
+			this.documentContainer.removeChild(entry.component);
+		}
+		this.pendingSteerMessages = [];
+	}
+
+	private updatePendingFollowUps(): void {
+		this.pendingContainer.clear();
+		for (const text of this.pendingFollowUps) this.pendingContainer.addChild(new QueuedFollowUpRow(text));
+	}
+
+	/**
+	 * 同步队列显示：steer 立即作为用户消息加入 transcript；followUp 渲染在底部待处理区。
+	 */
+	private handleQueueUpdate(steering: readonly string[], followUp: readonly string[]): void {
+		const remaining = new Map<string, number>();
+		for (const text of this.lastSteeringQueue) remaining.set(text, (remaining.get(text) ?? 0) + 1);
+		const additions: string[] = [];
+		for (const text of steering) {
+			const count = remaining.get(text) ?? 0;
+			if (count > 0) remaining.set(text, count - 1);
+			else additions.push(text);
+		}
+		this.lastSteeringQueue = [...steering];
+		for (const text of additions) {
+			const entry = this.appendUserMessage(text);
+			this.pendingSteerMessages.push({ text, ...entry });
+		}
+		this.pendingFollowUps = [...followUp];
+		this.updatePendingFollowUps();
+	}
+
+	private updateBannerRunning(): void {
+		this.banner?.setRunning(this.session.isStreaming || this.session.isCompacting);
+	}
+
+	/** 展开的活动组头部滚出视口时，把头部吸顶到 banner 下方，便于点击收起。 */
+	private getPinnedActivityHeader(
+		scrollTop: number,
+		_viewportHeight: number,
+	): { text: string; onPress: () => void } | undefined {
+		let target: ActivityGroupComponent | undefined;
+		for (const [group, offset] of this.documentContainer.getActivityGroups()) {
+			if (!group.isExpanded) continue;
+			const headerTop = offset.top + 1; // 组内先渲染 1 行 spacer，再是头部
+			const bottom = offset.top + offset.height;
+			if (headerTop < scrollTop && bottom > scrollTop) target = group;
+		}
+		if (!target) return undefined;
+		const group = target;
+		return {
+			text: ` ${group.getHeaderLine()}`,
+			onPress: () => {
+				group.setExpanded(false);
+				this.tui.requestRender();
+			},
+		};
+	}
+
 	private async handleEvent(event: AgentSessionEvent): Promise<void> {
 		switch (event.type) {
 			case "message_start":
 				if (event.message.role === "user") {
-					this.closeActivityGroup();
-					if (this.documentContainer.children.length > 1) {
-						this.documentContainer.addChild(new Spacer(1));
+					const text = textOf(event.message);
+					const pendingIndex = this.pendingSteerMessages.findIndex((entry) => entry.text === text);
+					if (pendingIndex !== -1) {
+						this.pendingSteerMessages.splice(pendingIndex, 1);
+					} else {
+						this.appendUserMessage(text);
 					}
-					this.documentContainer.addChild(
-						new UserMessageComponent(textOf(event.message), getMarkdownTheme(), this.outputPad),
-					);
 				} else if (event.message.role === "assistant") {
 					this.streamingComponent = this.createAssistantMessageComponent(event.message);
 					if (this.verbosity === "low") {
@@ -2148,7 +2286,11 @@ export class InteractiveMode {
 					} else {
 						for (const block of event.message.content) {
 							if (block.type !== "toolCall") continue;
-							if (this.pendingTools.has(block.id)) continue;
+							const pending = this.pendingTools.get(block.id);
+							if (pending) {
+								pending.component.updateArgs(block.arguments);
+								continue;
+							}
 							const component = this.createToolComponent(block.name, block.id, block.arguments);
 							this.documentContainer.addChild(component);
 							this.pendingTools.set(block.id, { component });
@@ -2176,6 +2318,8 @@ export class InteractiveMode {
 					const group = this.addToolComponentToTranscript(component, event.toolName);
 					pending = { component, ...(group ? { group } : {}) };
 					this.pendingTools.set(event.toolCallId, pending);
+				} else {
+					pending.component.updateArgs(event.args);
 				}
 				pending.group?.setToolActive(event.toolCallId, event.toolName);
 				pending.component.markExecutionStarted();
@@ -2210,6 +2354,9 @@ export class InteractiveMode {
 			case "session_info_changed":
 				this.updateTerminalTitle();
 				break;
+			case "queue_update":
+				this.handleQueueUpdate(event.steering, event.followUp);
+				break;
 			case "agent_start":
 				if (this.session.settingsManager.getShowTerminalProgress()) this.tui.terminal.setProgress(true);
 				break;
@@ -2243,6 +2390,7 @@ export class InteractiveMode {
 			default:
 				break;
 		}
+		this.updateBannerRunning();
 		this.tui.requestRender();
 	}
 
@@ -2256,6 +2404,7 @@ export class InteractiveMode {
 		this.activeOverlay?.hide();
 		this.activeOverlay = undefined;
 		this.footer?.dispose?.();
+		this.banner?.dispose();
 		this.footerData.dispose();
 		if (this.session.settingsManager.getShowTerminalProgress()) this.tui?.terminal.setProgress(false);
 		if (

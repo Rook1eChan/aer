@@ -39,6 +39,7 @@ import { type ToolDefinition, wrapToolDefinition } from "../tools/definition.ts"
 import { createToolDefinitions, type ToolName } from "../tools/index.ts";
 import { addUsageToTotals, createUsageTotals } from "../usage-totals.ts";
 import type { AgentSessionEvent, AgentSessionEventListener, AgentSessionHostEvent } from "./events.ts";
+import { generateSessionTitle } from "./title.ts";
 import type { AgentSessionConfig } from "./types.ts";
 
 const DEFAULT_TOOL_NAMES: ToolName[] = ["read", "bash", "edit", "write"];
@@ -159,6 +160,8 @@ export class AgentSession {
 	private autoCompactionAbortController?: AbortController;
 	private branchSummaryAbortController?: AbortController;
 	private retryAbortController?: AbortController;
+	private titleGeneration?: AbortController;
+	private sessionNameRevision = 0;
 
 	private pendingSteering: string[] = [];
 	private pendingFollowUp: string[] = [];
@@ -446,6 +449,7 @@ export class AgentSession {
 				} as unknown as AgentMessage);
 			}
 
+			if (options.source === "interactive") this.startTitleGeneration(currentText);
 			await this.agent.prompt(messages);
 			while (await this.handlePostAgentRun()) {
 				await this.agent.continue();
@@ -576,6 +580,8 @@ export class AgentSession {
 
 	/** 取消订阅并中止后台任务；不会删除会话文件。 */
 	dispose(): void {
+		this.titleGeneration?.abort();
+		this.titleGeneration = undefined;
 		this.abortRetry();
 		this.abortCompaction();
 		this.abortBranchSummary();
@@ -1430,8 +1436,41 @@ export class AgentSession {
 	}
 
 	setSessionName(name: string): void {
+		this.sessionNameRevision += 1;
+		this.titleGeneration?.abort();
 		this.sessionManager.appendSessionInfo(name);
 		void this.emit({ type: "session_info_changed", name: this.sessionManager.getSessionName() });
+	}
+
+	private firstUserMessageText(): string | undefined {
+		for (const entry of this.sessionManager.getEntries()) {
+			if (entry.type !== "message" || entry.message.role !== "user") continue;
+			const text = contentText(entry.message.content, "");
+			if (text) return text;
+		}
+		return undefined;
+	}
+
+	/** 首次新一轮对话时并行生成会话标题；生成期间的手动重命名优先。 */
+	private startTitleGeneration(fallbackText: string): void {
+		if (this.sessionName !== undefined || this.titleGeneration) return;
+		const text = this.firstUserMessageText() ?? fallbackText;
+		if (!text.trim()) return;
+		const model = this.model;
+		if (!model || !this._modelRuntime.hasConfiguredAuth(model.provider)) return;
+		const controller = new AbortController();
+		const revision = this.sessionNameRevision;
+		this.titleGeneration = controller;
+		void generateSessionTitle({ model, modelRuntime: this._modelRuntime, text, signal: controller.signal })
+			.then((title) => {
+				if (!title || controller.signal.aborted) return;
+				if (this.sessionNameRevision !== revision || this.sessionName !== undefined) return;
+				this.setSessionName(title);
+			})
+			.catch(() => {})
+			.finally(() => {
+				if (this.titleGeneration === controller) this.titleGeneration = undefined;
+			});
 	}
 
 	/** 统计整个会话的用量；包含被压缩掉的历史。 */

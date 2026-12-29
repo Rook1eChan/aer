@@ -38,22 +38,34 @@ export class ActivityGroupComponent extends Container {
 	private readonly activeTools = new Map<string, string>();
 	private thinkingActive = false;
 	private expanded: boolean;
+	private hovered = false;
+	private headerLine = "";
 
 	constructor(ui: TUI, options: { expanded?: boolean } = {}) {
 		super();
 		this.ui = ui;
 		this.expanded = options.expanded ?? false;
 		this.header = new Text("", 1, 0);
-		this.headerRegion = new MouseRegion(this.header, (event) => {
-			if (event.type !== "click" || event.button !== "left") return undefined;
-			this.setExpanded(!this.expanded);
-			return { handled: true };
-		});
+		this.headerRegion = new MouseRegion(
+			this.header,
+			(event) => {
+				if (event.type === "move") return { handled: true };
+				if (event.type !== "click" || event.button !== "left") return undefined;
+				this.setExpanded(!this.expanded);
+				return { handled: true };
+			},
+			(hovered) => this.setHovered(hovered),
+		);
 		this.updateDisplay();
 	}
 
 	get isExpanded(): boolean {
 		return this.expanded;
+	}
+
+	/** 当前摘要行（含 ANSI 颜色），用于滚出视口时吸顶显示。 */
+	getHeaderLine(): string {
+		return this.headerLine;
 	}
 
 	addTool(toolName: string, component: Component): void {
@@ -75,6 +87,14 @@ export class ActivityGroupComponent extends Container {
 		for (const child of this.body.children) this.setChildExpanded(child, expanded);
 		this.updateDisplay();
 		this.ui.requestRender();
+	}
+
+	/** 鼠标悬停在摘要行时高亮（折叠与展开态均生效）。 */
+	setHovered(hovered: boolean): boolean {
+		if (this.hovered === hovered) return false;
+		this.hovered = hovered;
+		this.updateDisplay();
+		return true;
 	}
 
 	setToolActive(toolCallId: string, toolName: string | undefined): void {
@@ -106,7 +126,10 @@ export class ActivityGroupComponent extends Container {
 		const active = activeTool ? `Running ${activeTool}…` : this.thinkingActive ? "Thinking…" : undefined;
 		const summary = [...parts, ...(active ? [active] : [])].join(", ") || "Activity";
 		const marker = this.expanded ? "▾" : "▸";
-		this.header.setText(`${theme.fg("accent", marker)} ${theme.fg("muted", summary)}`);
+		this.headerLine = this.hovered
+			? `${theme.fg("accent", marker)} ${theme.fg("text", summary)}`
+			: `${theme.fg("accent", marker)} ${theme.fg("muted", summary)}`;
+		this.header.setText(this.headerLine);
 
 		this.clear();
 		this.addChild(this.spacer);
