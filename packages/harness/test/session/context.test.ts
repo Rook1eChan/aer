@@ -155,4 +155,59 @@ describe("context messages", () => {
 		expect((llm[1].content as { text: string }[])[0].text).toContain("<summary>\nsum\n</summary>");
 		expect(buildSessionContext([])).toEqual({ messages: [], thinkingLevel: "off", model: null });
 	});
+
+	it("removes dangling tool calls and orphan tool results before sending to the model", () => {
+		const usage = {
+			input: 0,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		};
+		const danglingAssistant: AssistantMessage = {
+			role: "assistant",
+			content: [{ type: "toolCall", id: "dangling", name: "bash", arguments: { command: "true" } }],
+			api: "openai-completions",
+			provider: "faux",
+			model: "m1",
+			usage,
+			stopReason: "toolUse",
+			timestamp: 1,
+		};
+		const orphanResult: Message = {
+			role: "toolResult",
+			toolCallId: "orphan",
+			toolName: "bash",
+			content: [{ type: "text", text: "orphan" }],
+			isError: false,
+			timestamp: 2,
+		};
+		const settledAssistant: AssistantMessage = {
+			role: "assistant",
+			content: [{ type: "toolCall", id: "settled", name: "bash", arguments: { command: "true" } }],
+			api: "openai-completions",
+			provider: "faux",
+			model: "m1",
+			usage,
+			stopReason: "toolUse",
+			timestamp: 3,
+		};
+		const settledResult: Message = {
+			role: "toolResult",
+			toolCallId: "settled",
+			toolName: "bash",
+			content: [{ type: "text", text: "done" }],
+			isError: false,
+			timestamp: 4,
+		};
+
+		const llm = convertToLlm([danglingAssistant, user("continue"), orphanResult, settledAssistant, settledResult]);
+
+		expect(llm[0]).toMatchObject({ role: "assistant", content: [] });
+		expect(llm[1]).toMatchObject({ role: "user" });
+		expect(llm[2]).toMatchObject({ role: "assistant" });
+		expect((llm[2].content as Array<{ type: string }>)[0]).toMatchObject({ type: "toolCall", id: "settled" });
+		expect(llm[3]).toMatchObject({ role: "toolResult", toolCallId: "settled" });
+	});
 });

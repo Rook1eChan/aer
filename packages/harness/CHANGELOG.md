@@ -32,6 +32,7 @@
 - 流式工具调用参数会在 `message_update` 与 `tool_execution_start` 时回填到已有工具组件，修复工具卡片只显示 `{}`（残缺 JSON）的问题。
 - `/quit`、`/exit`、Ctrl+C 双击与 Ctrl+D 退出统一走 `InteractiveMode.stop()` 的清理路径，不再把全屏界面（含顶部 banner 与底部输入区/footer）打印留在主屏。
 - 启动 banner 的折叠状态与 verbosity 解耦，默认始终折叠；切换 verbosity 不再影响 banner，仅由 `Ctrl+O` 手动展开或收起。
+- 发送给模型前移除进程被强杀留下的悬空 toolCall 与孤立 toolResult，避免后续请求因缺 tool 消息被 provider 拒绝。
 
 ### Removed
 

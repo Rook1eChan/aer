@@ -1,5 +1,5 @@
 import type { AgentMessage } from "@rook1echan/aer-agent";
-import type { ImageContent, Message, TextContent } from "@rook1echan/aer-llm";
+import type { ImageContent, Message, TextContent, ToolCall } from "@rook1echan/aer-llm";
 
 export const COMPACTION_SUMMARY_PREFIX = `The conversation history before this point was compacted into the following summary:
 
@@ -81,10 +81,45 @@ export function createCompactionSummaryMessage(
 	return { role: "compactionSummary", summary, tokensBefore, timestamp: new Date(timestamp).getTime() };
 }
 
+/** 移除进程被强杀留下的悬空 toolCall 与孤立 toolResult，避免 provider 拒绝请求。 */
+function settleDanglingToolCalls(messages: AgentMessage[]): AgentMessage[] {
+	// 收集被“紧跟的 toolResult”覆盖的 tool_call_id
+	const settled = new Set<string>();
+	for (let index = 0; index < messages.length; index++) {
+		const message = messages[index];
+		if (message.role !== "assistant") continue;
+		const toolCalls = message.content.filter((block): block is ToolCall => block.type === "toolCall");
+		if (toolCalls.length === 0) continue;
+		const covered = new Set<string>();
+		for (let next = index + 1; next < messages.length; next++) {
+			const nextMessage = messages[next];
+			if (nextMessage.role !== "toolResult") break;
+			covered.add(nextMessage.toolCallId);
+		}
+		for (const toolCall of toolCalls) {
+			if (covered.has(toolCall.id)) settled.add(toolCall.id);
+		}
+	}
+
+	// 悬空的 toolCall 从 assistant 内容里移除；孤立的 toolResult 直接丢弃
+	const result: AgentMessage[] = [];
+	for (const message of messages) {
+		if (message.role === "assistant") {
+			const content = message.content.filter((block) => block.type !== "toolCall" || settled.has(block.id));
+			result.push(content.length === message.content.length ? message : { ...message, content });
+		} else if (message.role === "toolResult") {
+			if (settled.has(message.toolCallId)) result.push(message);
+		} else {
+			result.push(message);
+		}
+	}
+	return result;
+}
+
 /** 把内部消息（含自定义角色）转成 LLM 能接收的消息。 */
 export function convertToLlm(messages: AgentMessage[]): Message[] {
 	const result: Message[] = [];
-	for (const message of messages) {
+	for (const message of settleDanglingToolCalls(messages)) {
 		switch (message.role) {
 			case "custom": {
 				const content =

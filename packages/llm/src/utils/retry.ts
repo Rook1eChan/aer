@@ -123,6 +123,7 @@ const NON_RETRYABLE_PROVIDER_LIMIT_ERROR_PATTERN = buildProviderErrorPattern([
 	"FreeUsageLimitError",
 	"Monthly usage limit reached",
 	"available balance",
+	"insufficient balance",
 	"insufficient_quota",
 	"out of budget",
 	"quota exceeded",
