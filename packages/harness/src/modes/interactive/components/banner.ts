@@ -53,15 +53,20 @@ export class BannerComponent implements Component {
 
 	render(width: number): string[] {
 		const safeWidth = Math.max(1, Math.floor(width));
-		const border = theme.fg("borderMuted", "─".repeat(safeWidth));
+		const innerWidth = Math.max(0, safeWidth - 2);
+		const border = (text: string) => theme.fg("borderMuted", text);
 		const icon = this.running
 			? theme.fg("accent", SPINNER_FRAMES[this.frameIndex % SPINNER_FRAMES.length] ?? "⠋")
 			: theme.fg("muted", IDLE_ICON);
 		const title = this.getTitle()?.trim();
 		const content = title ? ` ${icon} ${theme.fg("text", title)}` : ` ${icon} ${theme.fg("dim", PLACEHOLDER_TITLE)}`;
-		const truncated = truncateToWidth(content, safeWidth, "");
-		const padded = truncated + " ".repeat(Math.max(0, safeWidth - visibleWidth(truncated)));
-		return [border, padded, border];
+		const truncated = truncateToWidth(content, innerWidth, "");
+		const padded = truncated + " ".repeat(Math.max(0, innerWidth - visibleWidth(truncated)));
+		return [
+			truncateToWidth(border(`╭${"─".repeat(innerWidth)}╮`), safeWidth, ""),
+			truncateToWidth(`${border("│")}${padded}${border("│")}`, safeWidth, ""),
+			truncateToWidth(border(`╰${"─".repeat(innerWidth)}╯`), safeWidth, ""),
+		];
 	}
 
 	private startAnimation(): void {

@@ -12,6 +12,7 @@ import {
 } from "../tui.ts";
 import { UndoStack } from "../undo-stack.ts";
 import {
+	applyBackgroundToLine,
 	cjkBreakRegex,
 	getGraphemeSegmenter,
 	getWordSegmenter,
@@ -240,6 +241,10 @@ export interface EditorTheme {
 export interface EditorOptions {
 	paddingX?: number;
 	autocompleteMaxVisible?: number;
+	/** Render the editor as a closed box with left/right borders. */
+	boxed?: boolean;
+	/** Background applied to the boxed editor rows. */
+	background?: (text: string) => string;
 }
 
 const SLASH_COMMAND_SELECT_LIST_LAYOUT: SelectListLayoutOptions = {
@@ -294,6 +299,8 @@ export class Editor implements Component, Focusable {
 	protected tui: TUI;
 	private theme: EditorTheme;
 	private paddingX: number = 0;
+	private boxed: boolean = false;
+	private background?: (text: string) => string;
 
 	// Store last render geometry for cursor navigation and mouse hit-testing.
 	private lastWidth: number = 80;
@@ -364,6 +371,8 @@ export class Editor implements Component, Focusable {
 		this.borderColor = theme.borderColor;
 		const paddingX = options.paddingX ?? 0;
 		this.paddingX = Number.isFinite(paddingX) ? Math.max(0, Math.floor(paddingX)) : 0;
+		this.boxed = options.boxed ?? false;
+		this.background = options.background;
 		const maxVisible = options.autocompleteMaxVisible ?? 5;
 		this.autocompleteMaxVisible = Number.isFinite(maxVisible) ? Math.max(3, Math.min(20, Math.floor(maxVisible))) : 5;
 	}
@@ -506,9 +515,10 @@ export class Editor implements Component, Focusable {
 	}
 
 	render(width: number): string[] {
-		const maxPadding = Math.max(0, Math.floor((width - 1) / 2));
+		const innerWidth = this.boxed ? Math.max(1, width - 2) : width;
+		const maxPadding = Math.max(0, Math.floor((innerWidth - 1) / 2));
 		const paddingX = Math.min(this.paddingX, maxPadding);
-		const contentWidth = Math.max(1, width - paddingX * 2);
+		const contentWidth = Math.max(1, innerWidth - paddingX * 2);
 
 		// Layout width: with padding the cursor can overflow into it,
 		// without padding we reserve 1 column for the cursor.
@@ -543,12 +553,14 @@ export class Editor implements Component, Focusable {
 		const visibleLines = layoutLines.slice(this.scrollOffset, this.scrollOffset + maxVisibleLines);
 		this.renderedVisibleLineCount = visibleLines.length;
 
+		const boxed = this.boxed;
 		const result: string[] = [];
 		const leftPadding = " ".repeat(paddingX);
 		const rightPadding = leftPadding;
+		const boxLines: Array<{ kind: "top" | "content" | "bottom"; line: string }> = [];
 
 		// Render top border (with scroll indicator if scrolled down)
-		result.push(this.renderTopBorder(width, this.scrollOffset));
+		boxLines.push({ kind: "top", line: this.renderTopBorder(innerWidth, this.scrollOffset) });
 
 		// Render each visible layout line
 		// Emit hardware cursor marker when focused so TUI can position the
@@ -575,12 +587,12 @@ export class Editor implements Component, Focusable {
 					const afterGraphemes = [...this.segment(after, "grapheme")];
 					const firstGrapheme = afterGraphemes[0]?.segment || "";
 					const restAfter = after.slice(firstGrapheme.length);
-					const cursor = `\x1b[7m${firstGrapheme}\x1b[0m`;
+					const cursor = `\x1b[7m${firstGrapheme}\x1b[27m`;
 					displayText = before + marker + cursor + restAfter;
 					// lineVisibleWidth stays the same - we're replacing, not adding
 				} else {
 					// Cursor is at the end - add highlighted space
-					const cursor = "\x1b[7m \x1b[0m";
+					const cursor = "\x1b[7m \x1b[27m";
 					displayText = before + marker + cursor;
 					lineVisibleWidth = lineVisibleWidth + 1;
 					// If cursor overflows content width into the padding, flag it
@@ -594,22 +606,37 @@ export class Editor implements Component, Focusable {
 			const padding = " ".repeat(Math.max(0, contentWidth - lineVisibleWidth));
 			const lineRightPadding = cursorInPadding ? rightPadding.slice(1) : rightPadding;
 
-			// Render the line (no side borders, just horizontal lines above and below)
-			result.push(`${leftPadding}${displayText}${padding}${lineRightPadding}`);
+			boxLines.push({ kind: "content", line: `${leftPadding}${displayText}${padding}${lineRightPadding}` });
 		}
 
 		// Render bottom border (with scroll indicator if more content below)
 		const linesBelow = layoutLines.length - (this.scrollOffset + visibleLines.length);
-		result.push(this.renderBottomBorder(width, linesBelow));
+		boxLines.push({ kind: "bottom", line: this.renderBottomBorder(innerWidth, linesBelow) });
+
+		if (boxed) {
+			for (const entry of boxLines) {
+				let row =
+					entry.kind === "content"
+						? `${this.borderColor("│")}${entry.line}${this.borderColor("│")}`
+						: entry.kind === "top"
+							? `${this.borderColor("╭")}${entry.line}${this.borderColor("╮")}`
+							: `${this.borderColor("╰")}${entry.line}${this.borderColor("╯")}`;
+				if (this.background) row = applyBackgroundToLine(row, width, this.background);
+				result.push(row);
+			}
+		} else {
+			for (const entry of boxLines) result.push(entry.line);
+		}
 
 		// Add autocomplete list if active
 		this.renderedAutocompleteHeight = 0;
 		if (this.autocompleteState && this.autocompleteList) {
-			const autocompleteResult = this.autocompleteList.render(contentWidth);
+			const autocompleteWidth = boxed ? Math.max(1, width - paddingX * 2) : contentWidth;
+			const autocompleteResult = this.autocompleteList.render(autocompleteWidth);
 			this.renderedAutocompleteHeight = autocompleteResult.length;
 			for (const line of autocompleteResult) {
 				const lineWidth = visibleWidth(line);
-				const linePadding = " ".repeat(Math.max(0, contentWidth - lineWidth));
+				const linePadding = " ".repeat(Math.max(0, autocompleteWidth - lineWidth));
 				result.push(`${leftPadding}${line}${linePadding}${rightPadding}`);
 			}
 		}
@@ -645,6 +672,8 @@ export class Editor implements Component, Focusable {
 		if (event.type !== "click" || event.button !== "left") return undefined;
 		if (event.y <= 0 || event.y > this.renderedVisibleLineCount) return { handled: true, focus: true };
 
+		const offsetX = this.boxed ? 1 : 0;
+		const contentBoxWidth = this.boxed ? Math.max(1, event.width - 2) : event.width;
 		const visualLines = this.buildVisualLineMap(this.lastWidth);
 		const visualLineIndex = this.scrollOffset + event.y - 1;
 		const visualLine = visualLines[visualLineIndex];
@@ -652,9 +681,9 @@ export class Editor implements Component, Focusable {
 		const logicalLine = this.state.lines[visualLine.logicalLine] ?? "";
 		const chunkEnd = visualLine.startCol + visualLine.length;
 		const chunk = logicalLine.slice(visualLine.startCol, chunkEnd);
-		const maxPadding = Math.max(0, Math.floor((event.width - 1) / 2));
+		const maxPadding = Math.max(0, Math.floor((contentBoxWidth - 1) / 2));
 		const paddingX = Math.min(this.paddingX, maxPadding);
-		const targetColumn = Math.max(0, event.x - paddingX);
+		const targetColumn = Math.max(0, event.x - offsetX - paddingX);
 		let visibleColumn = 0;
 		let targetIndex = chunk.length;
 		let lastGraphemeIndex = 0;

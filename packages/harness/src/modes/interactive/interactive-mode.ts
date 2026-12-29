@@ -10,6 +10,7 @@ import {
 	type ImageContent,
 	type Model,
 	type ModelsRefreshResult,
+	type Usage,
 } from "@rook1echan/aer-llm";
 import {
 	Box,
@@ -65,6 +66,7 @@ import {
 	FooterComponent,
 	QueuedFollowUpRow,
 	ToolExecutionComponent,
+	TurnTokenUsageComponent,
 	UpdateNoticeComponent,
 	UserMessageComponent,
 } from "./components/index.ts";
@@ -179,6 +181,7 @@ export class InteractiveMode {
 	private lastSteeringQueue: string[] = [];
 	private pendingSteerMessages: Array<{ text: string; spacer?: Spacer; component: UserMessageComponent }> = [];
 	private pendingFollowUps: string[] = [];
+	private turnUsages: Usage[] = [];
 	private activeOverlay?: OverlayHandle;
 	private activeSelectorDispose?: () => void;
 	private updateCheckController?: AbortController;
@@ -283,6 +286,8 @@ export class InteractiveMode {
 		this.editor = new CustomEditor(this.tui, getEditorTheme(), this.keybindings, {
 			paddingX: settings.getEditorPaddingX(),
 			autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
+			boxed: true,
+			background: (text) => theme.bg("userMessageBg", text),
 		});
 		this.editor.onSubmit = (text) => this.onSubmit(text);
 		this.bindEditorKeybindings();
@@ -2024,6 +2029,7 @@ export class InteractiveMode {
 		this.lastSteeringQueue = [];
 		this.pendingSteerMessages = [];
 		this.pendingFollowUps = [];
+		this.turnUsages = [];
 		this.pendingTools.clear();
 		this.streamingComponent = undefined;
 		this.currentActivityGroup = undefined;
@@ -2087,6 +2093,13 @@ export class InteractiveMode {
 
 	private renderSessionItems(entries: readonly SessionEntry[]): void {
 		this.currentActivityGroup = undefined;
+		let turnUsages: Usage[] = [];
+		const flushTurnUsage = (): void => {
+			if (turnUsages.length === 0) return;
+			this.closeActivityGroup();
+			this.documentContainer.addChild(new TurnTokenUsageComponent(turnUsages));
+			turnUsages = [];
+		};
 		const renderedPendingTools = new Map<
 			string,
 			{ component: ToolExecutionComponent; group?: ActivityGroupComponent }
@@ -2096,6 +2109,7 @@ export class InteractiveMode {
 			for (const message of entryToContextMessages(entry)) {
 				switch (message.role) {
 					case "assistant": {
+						if (message.usage.totalTokens > 0) turnUsages.push(message.usage);
 						if (this.verbosity === "low") {
 							this.renderLowAssistantMessage(message, renderedPendingTools);
 							break;
@@ -2137,6 +2151,7 @@ export class InteractiveMode {
 						break;
 					}
 					case "user": {
+						flushTurnUsage();
 						this.closeActivityGroup();
 						const text = textOf(message);
 						if (!text.trim()) break;
@@ -2148,6 +2163,7 @@ export class InteractiveMode {
 						break;
 					}
 					case "compactionSummary":
+						flushTurnUsage();
 						this.closeActivityGroup();
 						this.documentContainer.addChild(new Spacer(1));
 						this.documentContainer.addChild(
@@ -2155,6 +2171,7 @@ export class InteractiveMode {
 						);
 						break;
 					case "branchSummary":
+						flushTurnUsage();
 						this.closeActivityGroup();
 						this.documentContainer.addChild(new Spacer(1));
 						this.documentContainer.addChild(
@@ -2176,6 +2193,7 @@ export class InteractiveMode {
 				}
 			}
 		}
+		flushTurnUsage();
 		for (const [toolCallId, pending] of renderedPendingTools) {
 			this.pendingTools.set(toolCallId, pending);
 		}
@@ -2299,16 +2317,19 @@ export class InteractiveMode {
 				}
 				break;
 			case "message_end":
-				if (event.message.role === "assistant" && this.streamingComponent) {
-					this.streamingComponent.updateContent(event.message, false);
-					if (this.verbosity === "low") {
-						this.syncStreamingAssistant(event.message, this.streamingComponent, false);
-						this.streamingThinkingGroup?.setThinkingActive(false);
-						this.streamingThinkingComponent = undefined;
-						this.streamingThinkingGroup = undefined;
-						this.streamingAssistantMounted = false;
+				if (event.message.role === "assistant") {
+					if (event.message.usage.totalTokens > 0) this.turnUsages.push(event.message.usage);
+					if (this.streamingComponent) {
+						this.streamingComponent.updateContent(event.message, false);
+						if (this.verbosity === "low") {
+							this.syncStreamingAssistant(event.message, this.streamingComponent, false);
+							this.streamingThinkingGroup?.setThinkingActive(false);
+							this.streamingThinkingComponent = undefined;
+							this.streamingThinkingGroup = undefined;
+							this.streamingAssistantMounted = false;
+						}
+						this.streamingComponent = undefined;
 					}
-					this.streamingComponent = undefined;
 				}
 				break;
 			case "tool_execution_start": {
@@ -2374,6 +2395,10 @@ export class InteractiveMode {
 				if (this.rebuildOnSettle && !this.session.isStreaming) {
 					this.rebuildOnSettle = false;
 					this.rebuildTranscript();
+				} else if (this.turnUsages.length > 0) {
+					this.closeActivityGroup();
+					this.documentContainer.addChild(new TurnTokenUsageComponent(this.turnUsages));
+					this.turnUsages = [];
 				}
 				if (this.session.settingsManager.getShowTerminalProgress() && !this.session.isCompacting) {
 					this.tui.terminal.setProgress(false);

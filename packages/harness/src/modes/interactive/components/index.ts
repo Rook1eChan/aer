@@ -22,5 +22,6 @@ export {
 	type ToolExecutionResult,
 	type ToolRenderers,
 } from "./tool-execution.ts";
+export { TurnTokenUsageComponent } from "./turn-token-usage.ts";
 export { UpdateNoticeComponent } from "./update-notice.ts";
 export { UserMessageComponent } from "./user-message.ts";

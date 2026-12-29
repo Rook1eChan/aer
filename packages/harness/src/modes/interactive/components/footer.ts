@@ -6,23 +6,15 @@ import type { ReadonlyFooterDataProvider } from "../footer-data-provider.ts";
 import { theme } from "../theme/theme.ts";
 
 interface UsageTotals {
-	input: number;
-	output: number;
-	cacheRead: number;
-	cacheWrite: number;
-	cost: number;
+	tokens: number;
 }
 
 function createUsageTotals(): UsageTotals {
-	return { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
+	return { tokens: 0 };
 }
 
 function addUsage(totals: UsageTotals, usage: Usage): void {
-	totals.input += usage.input;
-	totals.output += usage.output;
-	totals.cacheRead += usage.cacheRead;
-	totals.cacheWrite += usage.cacheWrite;
-	totals.cost += usage.cost.total;
+	totals.tokens += usage.totalTokens || usage.input + usage.output + usage.cacheRead + usage.cacheWrite;
 }
 
 /**
@@ -61,16 +53,12 @@ export function formatCwdForFooter(cwd: string, home: string | undefined): strin
 }
 
 /**
- * Footer component that shows pwd, token stats, and context usage.
- * Computes token/context stats from the session, and gets git branch and extension
- * statuses from the footer data provider.
+ * Footer component that shows pwd/model on the left and session token/context stats on the right.
  */
 export class FooterComponent implements Component {
-	private autoCompactEnabled = true;
 	private session: AgentSession;
 	private footerData: ReadonlyFooterDataProvider;
-	private usageCache?: { revision: number; totals: UsageTotals; latestCacheHitRate: number | undefined };
-	private nameCache?: { revision: number; name: string | undefined };
+	private usageCache?: { revision: number; totals: UsageTotals };
 
 	constructor(session: AgentSession, footerData: ReadonlyFooterDataProvider) {
 		this.session = session;
@@ -80,12 +68,9 @@ export class FooterComponent implements Component {
 	setSession(session: AgentSession): void {
 		this.session = session;
 		this.usageCache = undefined;
-		this.nameCache = undefined;
 	}
 
-	setAutoCompactEnabled(enabled: boolean): void {
-		this.autoCompactEnabled = enabled;
-	}
+	setAutoCompactEnabled(_enabled: boolean): void {}
 
 	/**
 	 * No-op: git branch caching is handled by the provider.
@@ -107,127 +92,50 @@ export class FooterComponent implements Component {
 		let usageCache = this.usageCache;
 		if (!usageCache || usageCache.revision !== revision) {
 			const totals = createUsageTotals();
-			let latestCacheHitRate: number | undefined;
 			for (const entry of this.session.sessionManager.getEntries()) {
 				if (entry.type === "message" && entry.message.role === "assistant") {
 					addUsage(totals, entry.message.usage);
-
-					const latestPromptTokens =
-						entry.message.usage.input + entry.message.usage.cacheRead + entry.message.usage.cacheWrite;
-					latestCacheHitRate =
-						latestPromptTokens > 0 ? (entry.message.usage.cacheRead / latestPromptTokens) * 100 : undefined;
 				} else if (entry.type === "message" && entry.message.role === "toolResult" && entry.message.usage) {
 					addUsage(totals, entry.message.usage);
 				} else if ((entry.type === "branch_summary" || entry.type === "compaction") && entry.usage) {
 					addUsage(totals, entry.usage);
 				}
 			}
-			usageCache = this.usageCache = { revision, totals, latestCacheHitRate };
+			usageCache = this.usageCache = { revision, totals };
 		}
-		const usageTotals = usageCache.totals;
-		const latestCacheHitRate = usageCache.latestCacheHitRate;
 
 		const contextUsage = this.session.getContextUsage();
 		const contextWindow = contextUsage?.contextWindow ?? state.model?.contextWindow ?? 0;
-		const contextPercentValue = contextUsage?.percent ?? 0;
-		const contextPercent = contextUsage?.percent !== null ? contextPercentValue.toFixed(1) : "?";
+		const contextPercent = contextUsage?.percent !== null ? (contextUsage?.percent ?? 0).toFixed(1) : "?";
 
 		let pwd = formatCwdForFooter(this.session.projectDir, process.env.HOME || process.env.USERPROFILE);
-
 		const branch = this.footerData.getGitBranch();
-		if (branch) {
-			pwd = `${pwd} (${branch})`;
-		}
+		if (branch) pwd = `${pwd} (${branch})`;
 
-		let nameCache = this.nameCache;
-		if (!nameCache || nameCache.revision !== revision) {
-			nameCache = this.nameCache = { revision, name: this.session.sessionManager.getSessionName() };
-		}
-		const sessionName = nameCache.name;
-		if (sessionName) {
-			pwd = `${pwd} • ${sessionName}`;
-		}
-
-		const statsParts: string[] = [];
-		if (usageTotals.input) statsParts.push(`↑${formatTokens(usageTotals.input)}`);
-		if (usageTotals.output) statsParts.push(`↓${formatTokens(usageTotals.output)}`);
-		if (usageTotals.cacheRead) statsParts.push(`R${formatTokens(usageTotals.cacheRead)}`);
-		if (usageTotals.cacheWrite) statsParts.push(`W${formatTokens(usageTotals.cacheWrite)}`);
-		if ((usageTotals.cacheRead > 0 || usageTotals.cacheWrite > 0) && latestCacheHitRate !== undefined) {
-			statsParts.push(`CH${latestCacheHitRate.toFixed(1)}%`);
-		}
-
-		if (usageTotals.cost) {
-			statsParts.push(`$${usageTotals.cost.toFixed(3)}`);
-		}
-
-		let contextPercentStr: string;
-		const autoIndicator = this.autoCompactEnabled ? " (auto)" : "";
-		const contextPercentDisplay =
-			contextPercent === "?"
-				? `?/${formatTokens(contextWindow)}${autoIndicator}`
-				: `${contextPercent}%/${formatTokens(contextWindow)}${autoIndicator}`;
-		if (contextPercentValue > 90) {
-			contextPercentStr = theme.fg("error", contextPercentDisplay);
-		} else if (contextPercentValue > 70) {
-			contextPercentStr = theme.fg("warning", contextPercentDisplay);
-		} else {
-			contextPercentStr = contextPercentDisplay;
-		}
-		statsParts.push(contextPercentStr);
-
-		let statsLeft = statsParts.join(" ");
-		let statsLeftWidth = visibleWidth(statsLeft);
-
-		if (statsLeftWidth > width) {
-			statsLeft = truncateToWidth(statsLeft, width, "...");
-			statsLeftWidth = visibleWidth(statsLeft);
-		}
-
-		const minPadding = 2;
 		const modelName = state.model?.id || "no-model";
+		const thinkingLevel = state.thinkingLevel || "off";
+		const modelInfo = state.model?.reasoning ? `${modelName} (${thinkingLevel})` : modelName;
+		const leftPlain = `${pwd} · ${modelInfo}`;
 
-		let rightSideWithoutProvider = modelName;
-		if (state.model?.reasoning) {
-			const thinkingLevel = state.thinkingLevel || "off";
-			rightSideWithoutProvider =
-				thinkingLevel === "off" ? `${modelName} • thinking off` : `${modelName} • ${thinkingLevel}`;
-		}
+		const totalTokens = formatTokens(usageCache.totals.tokens);
+		const contextDisplay = `${contextPercent}%/${formatTokens(contextWindow)}`;
+		const rightPlain = `${totalTokens} · ${contextDisplay}`;
+		const rightStyled = theme.fg("muted", rightPlain);
 
-		let rightSide = rightSideWithoutProvider;
-		if (this.footerData.getAvailableProviderCount() > 1 && state.model) {
-			rightSide = `(${state.model.provider}) ${rightSideWithoutProvider}`;
-			if (statsLeftWidth + minPadding + visibleWidth(rightSide) > width) {
-				rightSide = rightSideWithoutProvider;
-			}
-		}
-
-		const rightSideWidth = visibleWidth(rightSide);
-		const totalNeeded = statsLeftWidth + minPadding + rightSideWidth;
-
-		let statsLine: string;
-		if (totalNeeded <= width) {
-			const padding = " ".repeat(width - statsLeftWidth - rightSideWidth);
-			statsLine = statsLeft + padding + rightSide;
+		const leftWidth = visibleWidth(leftPlain);
+		const rightWidth = visibleWidth(rightPlain);
+		let line: string;
+		if (leftWidth + 2 + rightWidth <= width) {
+			line = `${theme.fg("muted", leftPlain)}${" ".repeat(width - leftWidth - rightWidth)}${rightStyled}`;
 		} else {
-			const availableForRight = width - statsLeftWidth - minPadding;
-			if (availableForRight > 0) {
-				const truncatedRight = truncateToWidth(rightSide, availableForRight, "");
-				const truncatedRightWidth = visibleWidth(truncatedRight);
-				const padding = " ".repeat(Math.max(0, width - statsLeftWidth - truncatedRightWidth));
-				statsLine = statsLeft + padding + truncatedRight;
-			} else {
-				statsLine = statsLeft;
-			}
+			const availableLeft = Math.max(0, width - rightWidth - 2);
+			const truncatedLeft = truncateToWidth(leftPlain, availableLeft, "…");
+			const gap = Math.max(2, width - visibleWidth(truncatedLeft) - rightWidth);
+			line = `${theme.fg("muted", truncatedLeft)}${" ".repeat(gap)}${rightStyled}`;
+			line = truncateToWidth(line, width, "");
 		}
 
-		const dimStatsLeft = theme.fg("dim", statsLeft);
-		const remainder = statsLine.slice(statsLeft.length);
-		const dimRemainder = theme.fg("dim", remainder);
-
-		const pwdLine = truncateToWidth(theme.fg("dim", pwd), width, theme.fg("dim", "..."));
-		const lines = [pwdLine, dimStatsLeft + dimRemainder];
-
+		const lines = [line];
 		const extensionStatuses = this.footerData.getExtensionStatuses();
 		if (extensionStatuses.size > 0) {
 			const sortedStatuses = Array.from(extensionStatuses.entries())
