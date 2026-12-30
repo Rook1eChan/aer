@@ -1,31 +1,33 @@
 #!/usr/bin/env node
 /**
- * 从 packages/harness/CHANGELOG.md 提取指定版本的说明，作为 GitHub Release body。
+ * 从所有公开包的 CHANGELOG.md 提取指定版本的说明，作为 GitHub Release body。
+ * 每个包一个一级标题，包内分节（Added / Changed / Fixed / …）为二级标题。
  *
  * Usage:
  *   node scripts/release-notes.mjs --version <x.y.z> [--tag vX.Y.Z]
- *     [--changelog packages/harness/CHANGELOG.md] [--repo Rook1eChan/aer]
- *     [--previous-tag vX.Y.Z] [--out RELEASE_NOTES.md]
+ *     [--previous-tag vX.Y.Z] [--repo Rook1eChan/aer] [--out RELEASE_NOTES.md]
  */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { getPublicWorkspacePackages } from "./release-packages.mjs";
 
-const DEFAULT_CHANGELOG = "packages/harness/CHANGELOG.md";
 const DEFAULT_REPO = "Rook1eChan/aer";
+/** 展示顺序：面向用户的 harness 在最前，其余按依赖层次排列。 */
+const PACKAGE_ORDER = ["harness", "tui", "llm", "agent"];
 
 function parseOptions(argv) {
-	const options = { changelog: DEFAULT_CHANGELOG, repo: DEFAULT_REPO };
+	const options = { repo: DEFAULT_REPO };
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === "--help" || arg === "-h") {
 			console.log(
-				"Usage: node scripts/release-notes.mjs --version <x.y.z> [--tag vX.Y.Z] [--previous-tag vX.Y.Z] [--changelog path] [--repo owner/repo] [--out path]",
+				"Usage: node scripts/release-notes.mjs --version <x.y.z> [--tag vX.Y.Z] [--previous-tag vX.Y.Z] [--repo owner/repo] [--out path]",
 			);
 			process.exit(0);
 		}
-		if (!["--version", "--tag", "--previous-tag", "--changelog", "--repo", "--out"].includes(arg)) {
+		if (!["--version", "--tag", "--previous-tag", "--repo", "--out"].includes(arg)) {
 			throw new Error(`Unknown option: ${arg}`);
 		}
 		const value = argv[++i];
@@ -33,7 +35,6 @@ function parseOptions(argv) {
 		if (arg === "--version") options.version = value.replace(/^v/, "");
 		if (arg === "--tag") options.tag = value.startsWith("v") ? value : `v${value}`;
 		if (arg === "--previous-tag") options.previousTag = value.startsWith("v") ? value : `v${value}`;
-		if (arg === "--changelog") options.changelog = value;
 		if (arg === "--repo") options.repo = value;
 		if (arg === "--out") options.out = value;
 	}
@@ -47,8 +48,8 @@ function escapeRegExp(value) {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** 去掉没有条目的空分节，避免 Release 里出现空标题。 */
-function dropEmptySections(section) {
+/** 去掉没有条目的空分节，并把 ### 降为 ##（包标题占一级）。 */
+function formatSections(section) {
 	const lines = section.split("\n");
 	const out = [];
 	for (let i = 0; i < lines.length; i++) {
@@ -61,6 +62,12 @@ function dropEmptySections(section) {
 				i = j - 1;
 				continue;
 			}
+			out.push(line.replace(/^###\s/, "## "));
+			continue;
+		}
+		if (/^####\s/.test(line)) {
+			out.push(line.replace(/^####\s/, "### "));
+			continue;
 		}
 		out.push(line);
 	}
@@ -70,32 +77,48 @@ function dropEmptySections(section) {
 		.trim();
 }
 
-export function extractReleaseNotes(markdown, options) {
-	const headingRe = new RegExp(`^## \\[${escapeRegExp(options.version)}\\](?:\\s+-\\s+\\d{4}-\\d{2}-\\d{2})?\\s*$`, "m");
+export function extractReleaseNotes(markdown, version) {
+	const headingRe = new RegExp(`^## \\[${escapeRegExp(version)}\\](?:\\s+-\\s+\\d{4}-\\d{2}-\\d{2})?\\s*$`, "m");
 	const heading = headingRe.exec(markdown);
-	if (!heading) throw new Error(`Changelog has no section for version ${options.version}`);
+	if (!heading) return "";
 
 	const start = heading.index + heading[0].length;
 	const rest = markdown.slice(start);
 	const next = rest.search(/^## \[/m);
 	const raw = (next === -1 ? rest : rest.slice(0, next)).trim();
-	const notes = dropEmptySections(raw);
-	if (!notes) throw new Error(`Changelog section for version ${options.version} is empty`);
+	return formatSections(raw);
+}
 
-	const parts = [notes];
-	if (options.previousTag) {
-		parts.push(
-			`**Full Changelog**: https://github.com/${options.repo}/compare/${options.previousTag}...${options.tag}`,
-		);
+function buildReleaseNotes(options) {
+	const packages = getPublicWorkspacePackages()
+		.map((pkg) => ({ ...pkg, key: pkg.directory.split("/").pop() ?? pkg.name }))
+		.sort((a, b) => {
+			const ai = PACKAGE_ORDER.indexOf(a.key);
+			const bi = PACKAGE_ORDER.indexOf(b.key);
+			return (ai === -1 ? PACKAGE_ORDER.length : ai) - (bi === -1 ? PACKAGE_ORDER.length : bi) || a.name.localeCompare(b.name);
+		});
+
+	const sections = [];
+	for (const pkg of packages) {
+		const changelog = join(pkg.directory, "CHANGELOG.md");
+		if (!existsSync(changelog)) continue;
+		const notes = extractReleaseNotes(readFileSync(changelog, "utf8"), options.version);
+		if (!notes) continue;
+		sections.push(`# ${pkg.name}\n\n${notes}`);
 	}
-	return `${parts.join("\n\n")}\n`;
+	if (sections.length === 0) throw new Error(`No changelog entries found for version ${options.version}`);
+
+	const compare = options.previousTag
+		? `https://github.com/${options.repo}/compare/${options.previousTag}...${options.tag}`
+		: `https://github.com/${options.repo}/commits/${options.tag}`;
+	sections.push(`**Full Changelog**: ${compare}`);
+	return `${sections.join("\n\n")}\n`;
 }
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isMain) {
 	const options = parseOptions(process.argv.slice(2));
-	if (!existsSync(options.changelog)) throw new Error(`Changelog does not exist: ${options.changelog}`);
-	const content = extractReleaseNotes(readFileSync(options.changelog, "utf8"), options);
+	const content = buildReleaseNotes(options);
 	if (options.out) {
 		writeFileSync(options.out, content);
 		console.log(`Wrote ${options.out}`);

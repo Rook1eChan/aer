@@ -4,7 +4,7 @@
 
 ## 0. 发布方式
 
-最终目标都是推送 `v*` tag，由 `.github/workflows/release.yml` 验证、发布 npm 包并创建 GitHub Release。Release 的说明文字由 `scripts/release-notes.mjs` 从 `packages/harness/CHANGELOG.md` 对应版本段提取（并附 Full Changelog compare 链接），因此发布前只需保证各包 `[Unreleased]` changelog 完整。可以先本地手动准备，也可以直接指挥 agent 完成。
+最终目标都是推送 `v*` tag，由 `.github/workflows/release.yml` 验证、发布 npm 包并创建 GitHub Release。Release 的说明文字由 `scripts/release-notes.mjs` 从各公开包的 `CHANGELOG.md` 对应版本段汇总生成：以包名（如 `# @rook1echan/aer-harness`）为一级标题、`Added` / `Changed` / `Fixed` / `Removed` 等英文分节为二级标题，末尾附 Full Changelog compare 链接；因此发布前只需保证各包 `[Unreleased]` changelog 完整。可以先本地手动准备，也可以直接指挥 agent 完成。
 
 ### 0.1 指挥 agent 发布
 
