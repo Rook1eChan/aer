@@ -86,11 +86,25 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_TAG }}
+          fetch-depth: 0
       - name: Download release assets
         uses: actions/download-artifact@v4
         with:
           name: release-assets-${{ env.RELEASE_TAG }}
           path: release-assets
+      - name: Generate release notes
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          previous_tag="$(git describe --tags --abbrev=0 "${RELEASE_TAG}^" 2>/dev/null || true)"
+          args=(--version "$version" --tag "$RELEASE_TAG" --out RELEASE_NOTES.md)
+          if [[ -n "$previous_tag" ]]; then
+            args+=(--previous-tag "$previous_tag")
+          fi
+          node scripts/release-notes.mjs "${args[@]}"
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -99,5 +113,5 @@ jobs:
           set -euo pipefail
           gh release create "$RELEASE_TAG" \
             --verify-tag \
-            --generate-notes \
+            --notes-file RELEASE_NOTES.md \
             release-assets/*
