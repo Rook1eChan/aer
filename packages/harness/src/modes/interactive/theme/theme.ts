@@ -10,6 +10,7 @@ import {
 	type SettingsListTheme,
 } from "@rook1echan/aer-tui";
 import { getAgentDir } from "../../../config.ts";
+import { type HighlightSegment, tokenizeCode } from "../../../utils/syntax-highlight.ts";
 import { stripBom } from "../../../utils/text.ts";
 
 // ============================================================================
@@ -658,7 +659,6 @@ export function getThemeExportColors(themeName?: string): {
 
 /**
  * 按文件扩展名返回语言标识。
- * 当前尚无语法高亮模块，`highlightCode` 只做整体着色。
  */
 export function getLanguageFromPath(filePath: string): string | undefined {
 	const ext = filePath.split(".").pop()?.toLowerCase();
@@ -728,9 +728,54 @@ export function getLanguageFromPath(filePath: string): string | undefined {
 	return extToLang[ext];
 }
 
-/** 高亮代码；当前无语法高亮，整段使用代码块颜色。 */
-export function highlightCode(code: string, _lang?: string): string[] {
-	return code.split("\n").map((line) => theme.fg("mdCodeBlock", line));
+/** 高亮作用域到主题颜色/样式的映射（与 opencode / pi 的 scope 名称对应）。 */
+const HIGHLIGHT_SCOPE_STYLES: Record<string, ThemeColor | "bold" | "italic" | "underline"> = {
+	default: "text",
+	keyword: "syntaxKeyword",
+	built_in: "syntaxType",
+	type: "syntaxType",
+	class: "syntaxType",
+	title: "syntaxFunction",
+	function: "syntaxFunction",
+	literal: "syntaxNumber",
+	number: "syntaxNumber",
+	regexp: "syntaxString",
+	string: "syntaxString",
+	subst: "text",
+	comment: "syntaxComment",
+	doctag: "syntaxComment",
+	meta: "muted",
+	tag: "syntaxPunctuation",
+	name: "syntaxKeyword",
+	attr: "syntaxVariable",
+	attribute: "syntaxVariable",
+	variable: "syntaxVariable",
+	params: "syntaxVariable",
+	property: "syntaxVariable",
+	operator: "syntaxOperator",
+	punctuation: "syntaxPunctuation",
+	emphasis: "italic",
+	strong: "bold",
+	link: "underline",
+	addition: "toolDiffAdded",
+	deletion: "toolDiffRemoved",
+};
+
+function colorizeHighlightSegment(segment: HighlightSegment): string {
+	const scope = segment.scope;
+	if (!scope) return theme.fg("mdCodeBlock", segment.text);
+	const style = HIGHLIGHT_SCOPE_STYLES[scope] ?? HIGHLIGHT_SCOPE_STYLES[scope.split(/[.-]/)[0] ?? ""];
+	if (style === "bold") return theme.bold(segment.text);
+	if (style === "italic") return theme.italic(segment.text);
+	if (style === "underline") return theme.underline(segment.text);
+	return theme.fg(style ?? "mdCodeBlock", segment.text);
+}
+
+/** 语法高亮（highlight.js 懒加载）；不支持的语言回退为纯色代码块。 */
+export function highlightCode(code: string, lang?: string): string[] {
+	const lines = tokenizeCode(code, lang);
+	if (!lines) return code.split("\n").map((line) => theme.fg("mdCodeBlock", line));
+	return lines.map((segments) => segments.map(colorizeHighlightSegment).join(""));
 }
 
 export function getMarkdownTheme(): MarkdownTheme {

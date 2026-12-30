@@ -80,6 +80,7 @@ export class ActivityGroupComponent extends Container {
 
 	addThinking(component: Component): void {
 		this.counts.thought += 1;
+		this.body.addChild(new Spacer(1));
 		this.body.addChild(component);
 		this.updateDisplay();
 	}

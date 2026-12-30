@@ -4,6 +4,7 @@
 
 ### Added
 
+- 引入 `highlight.js`（按语言与内容按需懒加载，并做 LRU 缓存），为 Markdown 代码块与 `write`/`read` 内容提供语法高亮；单次最多高亮 200 行，超出部分与不支持的语法回退为纯色代码块。
 - `aer update` 增加 AER ASCII 标志、分阶段进度说明以及 managed 安装归档下载的实时大小/总大小/速率显示；包管理器更新会显示检测结果和执行命令。
 - `aer update` 下载 Release 归档时支持 GitHub 原站与镜像站测速和失败回退（默认镜像 `https://gh-proxy.com`，可用 `AER_RELEASE_MIRRORS` 覆盖），错误信息包含下载 URL 和底层网络原因。
 - 低 verbosity 活动摘要行（折叠与展开态）在鼠标悬停时变亮（摘要文字由 `muted` 变 `text`），提示该行可点击展开/收起。
@@ -16,6 +17,7 @@
 
 ### Changed
 
+- 队列中的 follow-up 消息改为用户消息同款背景框，左侧显示 accent 色的 `[follow up]` 标签，位于输入框上方并与滚动消息之间留 1 行空白。
 - Footer 两处分隔符由 `·` 改为 ASCII `|`，避免中点字形/不定宽在部分终端里左右间距不均。
 - Footer 中的模型显示改为模型 `name`（缺失时回退 `id`）；`/model` 列表项显示为 `[provider] name (id)`（`provider` 移到最前，`default` 跟随行内），并移除列表下方的 `Model Name` 行，避免右侧固定列造成的截断。
 - 交互命令改名：原 `/session`（会话信息）改为 `/status`，原 `/resume`（切换会话）改为 `/session`；命令菜单中 `/session` 排在 `/settings` 前，输入 `/se` 优先匹配 `/session`。
@@ -30,6 +32,9 @@
 - Footer 合并为单行：左侧 `目录(分支) · 模型 (思考档位)`，右侧仅显示会话总 token 数 `·` 上下文占用%/上下文大小；移除目录后的会话名称；整行使用 `muted` 亮度，百分比不再按阈值变色。
 - 每轮对话结束后追加 token 用量摘要行，格式为 `N steps<TAB>T tokens (缓存命中率)`，与其他文字左对齐。
 - 模型目录刷新改从 `aer-models` 仓库下载精简目录（GitHub 主站优先、镜像回退，带 ETag 未更新判断），不再直接下载 models.dev 完整目录。
+- 工具卡片改为按工具定制渲染：`bash`/`powershell` 显示 `$ 命令` 与折叠输出（默认尾部 10 行，可展开全部）；`edit` 显示 `← Edit 路径` 与带行号、`+`/`-` 着色的 diff；`write` 显示 `# Wrote 路径` 与带行号代码；`read` 显示 `→ Read 路径:范围` 单行摘要（展开显示内容）；`grep`/`find`/`ls` 显示单行摘要与数量（展开显示列表）；其他工具走通用参数摘要与可展开详情。
+- 输入框改为无边框纯背景样式（与用户消息一致），左右各 1 列内边距，内容上下各 1 行背景留白，与上方内容留 1 行透明空白间距。
+- 滚动区各块（用户消息、assistant、activity 组、工具卡片、bash 块、状态/错误、token 用量等）统一在块上方留 1 行透明空白，使任意相邻两块间距相等。
 
 ### Fixed
 
@@ -40,6 +45,7 @@
 - 启动 banner 的折叠状态与 verbosity 解耦，默认始终折叠；切换 verbosity 不再影响 banner，仅由 `Ctrl+O` 手动展开或收起。
 - 发送给模型前移除进程被强杀留下的悬空 toolCall 与孤立 toolResult，避免后续请求因缺 tool 消息被 provider 拒绝。
 - `isStreaming` 同时参考 agent 实际运行状态，修复流式期间按 `Alt+Enter` 偶发被当成普通提交而报“already processing”的问题。
+- 打开并关闭选择器（`/model`、`/session`、`/settings` 等）后保留输入框上方的 1 行空白，修复输入框与 footer 之间多出一行空白的问题。
 
 ### Removed
 

@@ -304,10 +304,10 @@ describe("InteractiveMode", () => {
 			tui: { getFocusedComponent(): { handleInput?(data: string): void } | null };
 		};
 		internals.openModelSelector();
-		expect(internals.editorSlot.children[0]).not.toBe(internals.editor);
+		expect(internals.editorSlot.children[1]).not.toBe(internals.editor);
 
 		internals.tui.getFocusedComponent()?.handleInput?.("\x1b");
-		expect(internals.editorSlot.children[0]).toBe(internals.editor);
+		expect(internals.editorSlot.children[1]).toBe(internals.editor);
 		mode.stop();
 	});
 
@@ -329,10 +329,10 @@ describe("InteractiveMode", () => {
 			tui: { getFocusedComponent(): { handleInput?(data: string): void } | null };
 		};
 		internals.openSettingsSelector();
-		expect(internals.editorSlot.children[0]).not.toBe(internals.editor);
+		expect(internals.editorSlot.children[1]).not.toBe(internals.editor);
 
 		internals.tui.getFocusedComponent()?.handleInput?.("\x1b");
-		expect(internals.editorSlot.children[0]).toBe(internals.editor);
+		expect(internals.editorSlot.children[1]).toBe(internals.editor);
 		mode.stop();
 	});
 
@@ -592,7 +592,7 @@ describe("InteractiveMode", () => {
 			tui: { getFocusedComponent(): { handleInput?(data: string): void } | null };
 		};
 		internals.openSettingsSelector();
-		internals.editorSlot.children[0]?.getSettingsList().selectItem("verbosity");
+		internals.editorSlot.children[1]?.getSettingsList().selectItem("verbosity");
 		const input = internals.tui.getFocusedComponent();
 
 		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(true);

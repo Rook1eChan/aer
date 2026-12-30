@@ -65,6 +65,7 @@ import {
 	ExpandableText,
 	FooterComponent,
 	QueuedFollowUpRow,
+	resolveToolRenderer,
 	ToolExecutionComponent,
 	TurnTokenUsageComponent,
 	UpdateNoticeComponent,
@@ -285,7 +286,7 @@ export class InteractiveMode {
 		this.widgetBelow = new Container();
 
 		this.editor = new CustomEditor(this.tui, getEditorTheme(), this.keybindings, {
-			paddingX: settings.getEditorPaddingX(),
+			paddingX: 1,
 			autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
 			boxed: true,
 			background: (text) => theme.bg("userMessageBg", text),
@@ -293,6 +294,7 @@ export class InteractiveMode {
 		this.editor.onSubmit = (text) => this.onSubmit(text);
 		this.bindEditorKeybindings();
 		this.editorSlot = new Container();
+		this.editorSlot.addChild(new Spacer(1));
 		this.editorSlot.addChild(this.editor);
 		this.banner = new BannerComponent(this.tui, {
 			getTitle: () => this.getSessionTitle(),
@@ -366,7 +368,7 @@ export class InteractiveMode {
 			toolCallId,
 			args,
 			this.toolExecutionOptions(),
-			undefined,
+			resolveToolRenderer(name, this.session.getToolDefinition(name)),
 			this.tui,
 			this.session.projectDir,
 		);
@@ -667,7 +669,6 @@ export class InteractiveMode {
 		);
 		this.headerComponent = header;
 		this.headerContainer.addChild(header);
-		this.headerContainer.addChild(new Spacer(1));
 	}
 
 	private loadedResourceSections(expanded: boolean): string[] {
@@ -1115,6 +1116,7 @@ export class InteractiveMode {
 		this.activeSelectorDispose?.();
 		this.activeSelectorDispose = options.dispose;
 		this.editorSlot.clear();
+		this.editorSlot.addChild(new Spacer(1));
 		this.editorSlot.addChild(component);
 		this.tui.setFocus(options.focus ?? component);
 		this.tui.requestRender();
@@ -1125,6 +1127,7 @@ export class InteractiveMode {
 		this.activeSelectorDispose = undefined;
 		dispose?.();
 		this.editorSlot.clear();
+		this.editorSlot.addChild(new Spacer(1));
 		this.editorSlot.addChild(this.editor);
 		this.tui.setFocus(this.editor);
 		this.tui.requestRender();
@@ -2117,6 +2120,7 @@ export class InteractiveMode {
 		const flushTurnUsage = (): void => {
 			if (turnUsages.length === 0) return;
 			this.closeActivityGroup();
+			this.documentContainer.addChild(new Spacer(1));
 			this.documentContainer.addChild(new TurnTokenUsageComponent(turnUsages));
 			turnUsages = [];
 		};
@@ -2175,9 +2179,7 @@ export class InteractiveMode {
 						this.closeActivityGroup();
 						const text = textOf(message);
 						if (!text.trim()) break;
-						if (this.documentContainer.children.length > 1) {
-							this.documentContainer.addChild(new Spacer(1));
-						}
+						this.documentContainer.addChild(new Spacer(1));
 						this.documentContainer.addChild(new UserMessageComponent(text, getMarkdownTheme(), this.outputPad));
 						this.editor.addToHistory?.(text);
 						break;
@@ -2222,14 +2224,11 @@ export class InteractiveMode {
 	/** 追加一条用户消息（与 message_start 共享排版）；返回可回滚的组件引用。 */
 	private appendUserMessage(text: string): { spacer?: Spacer; component: UserMessageComponent } {
 		this.closeActivityGroup();
-		let spacer: Spacer | undefined;
-		if (this.documentContainer.children.length > 1) {
-			spacer = new Spacer(1);
-			this.documentContainer.addChild(spacer);
-		}
+		const spacer = new Spacer(1);
+		this.documentContainer.addChild(spacer);
 		const component = new UserMessageComponent(text, getMarkdownTheme(), this.outputPad);
 		this.documentContainer.addChild(component);
-		return { ...(spacer ? { spacer } : {}), component };
+		return { spacer, component };
 	}
 
 	/** steer 已即时展示到 transcript；若在投递前被撤回，移除这些临时组件。 */
@@ -2243,7 +2242,12 @@ export class InteractiveMode {
 
 	private updatePendingFollowUps(): void {
 		this.pendingContainer.clear();
-		for (const text of this.pendingFollowUps) this.pendingContainer.addChild(new QueuedFollowUpRow(text));
+		if (this.pendingFollowUps.length === 0) return;
+		this.pendingContainer.addChild(new Spacer(1));
+		for (let i = 0; i < this.pendingFollowUps.length; i++) {
+			if (i > 0) this.pendingContainer.addChild(new Spacer(1));
+			this.pendingContainer.addChild(new QueuedFollowUpRow(this.pendingFollowUps[i]!, this.outputPad));
+		}
 	}
 
 	/**
@@ -2418,6 +2422,7 @@ export class InteractiveMode {
 					this.rebuildTranscript();
 				} else if (this.turnUsages.length > 0) {
 					this.closeActivityGroup();
+					this.documentContainer.addChild(new Spacer(1));
 					this.documentContainer.addChild(new TurnTokenUsageComponent(this.turnUsages));
 					this.turnUsages = [];
 				}

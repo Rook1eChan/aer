@@ -41,6 +41,7 @@
 		"@rook1echan/aer-tui": "^0.1.2",
 		"@silvia-odwyer/photon-node": "0.3.4",
 		"chalk": "5.6.2",
+		"highlight.js": "10.7.3",
 		"ignore": "7.0.5",
 		"jiti": "2.7.0",
 		"minimatch": "11.0.20",

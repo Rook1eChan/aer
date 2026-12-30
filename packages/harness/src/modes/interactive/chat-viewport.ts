@@ -33,7 +33,7 @@ export function createChatViewport(options: ChatViewportOptions): ChatViewport {
 		{ component: options.pendingMessages, shrink: 1, minSize: 0 },
 		{ component: options.status, shrink: 1, minSize: 0 },
 		...(options.widgetsAbove === undefined ? [] : [{ component: options.widgetsAbove, shrink: 1, minSize: 0 }]),
-		{ component: options.editor, shrink: 1, minSize: 3 },
+		{ component: options.editor, shrink: 1, minSize: 4 },
 		...(options.widgetsBelow === undefined ? [] : [{ component: options.widgetsBelow, shrink: 1, minSize: 0 }]),
 		{ component: options.footer, shrink: 1, minSize: 1 },
 	]);
@@ -44,7 +44,7 @@ export function createChatViewport(options: ChatViewportOptions): ChatViewport {
 				? []
 				: [{ component: options.banner, basis: "auto" as const, grow: 0, shrink: 0, minSize: 3 }]),
 			{ component: transcript, basis: 0, grow: 1, shrink: 1, minSize: 1 },
-			{ component: dock, basis: "auto", grow: 0, shrink: 1, minSize: 1 },
+			{ component: dock, basis: "auto", grow: 0, shrink: 1, minSize: 5 },
 		]),
 	};
 }

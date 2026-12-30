@@ -515,7 +515,7 @@ export class Editor implements Component, Focusable {
 	}
 
 	render(width: number): string[] {
-		const innerWidth = this.boxed ? Math.max(1, width - 2) : width;
+		const innerWidth = width;
 		const maxPadding = Math.max(0, Math.floor((innerWidth - 1) / 2));
 		const paddingX = Math.min(this.paddingX, maxPadding);
 		const contentWidth = Math.max(1, innerWidth - paddingX * 2);
@@ -559,8 +559,10 @@ export class Editor implements Component, Focusable {
 		const rightPadding = leftPadding;
 		const boxLines: Array<{ kind: "top" | "content" | "bottom"; line: string }> = [];
 
-		// Render top border (with scroll indicator if scrolled down)
-		boxLines.push({ kind: "top", line: this.renderTopBorder(innerWidth, this.scrollOffset) });
+		// Render top border (with scroll indicator if scrolled down); boxed uses background padding instead.
+		if (!boxed) {
+			boxLines.push({ kind: "top", line: this.renderTopBorder(innerWidth, this.scrollOffset) });
+		}
 
 		// Render each visible layout line
 		// Emit hardware cursor marker when focused so TUI can position the
@@ -609,21 +611,19 @@ export class Editor implements Component, Focusable {
 			boxLines.push({ kind: "content", line: `${leftPadding}${displayText}${padding}${lineRightPadding}` });
 		}
 
-		// Render bottom border (with scroll indicator if more content below)
-		const linesBelow = layoutLines.length - (this.scrollOffset + visibleLines.length);
-		boxLines.push({ kind: "bottom", line: this.renderBottomBorder(innerWidth, linesBelow) });
+		// Render bottom border (with scroll indicator if more content below); boxed uses background padding instead.
+		if (!boxed) {
+			const linesBelow = layoutLines.length - (this.scrollOffset + visibleLines.length);
+			boxLines.push({ kind: "bottom", line: this.renderBottomBorder(innerWidth, linesBelow) });
+		}
 
 		if (boxed) {
-			for (const entry of boxLines) {
-				let row =
-					entry.kind === "content"
-						? `${this.borderColor("│")}${entry.line}${this.borderColor("│")}`
-						: entry.kind === "top"
-							? `${this.borderColor("╭")}${entry.line}${this.borderColor("╮")}`
-							: `${this.borderColor("╰")}${entry.line}${this.borderColor("╯")}`;
-				if (this.background) row = applyBackgroundToLine(row, width, this.background);
-				result.push(row);
-			}
+			// 无边框，只有背景：上下各 1 行背景留白，与用户消息一致。
+			const backgroundRow = (line: string) =>
+				this.background ? applyBackgroundToLine(line, width, this.background) : line;
+			if (this.background) result.push(backgroundRow(""));
+			for (const entry of boxLines) result.push(backgroundRow(entry.line));
+			if (this.background) result.push(backgroundRow(""));
 		} else {
 			for (const entry of boxLines) result.push(entry.line);
 		}
@@ -631,7 +631,7 @@ export class Editor implements Component, Focusable {
 		// Add autocomplete list if active
 		this.renderedAutocompleteHeight = 0;
 		if (this.autocompleteState && this.autocompleteList) {
-			const autocompleteWidth = boxed ? Math.max(1, width - paddingX * 2) : contentWidth;
+			const autocompleteWidth = contentWidth;
 			const autocompleteResult = this.autocompleteList.render(autocompleteWidth);
 			this.renderedAutocompleteHeight = autocompleteResult.length;
 			for (const line of autocompleteResult) {
@@ -672,8 +672,8 @@ export class Editor implements Component, Focusable {
 		if (event.type !== "click" || event.button !== "left") return undefined;
 		if (event.y <= 0 || event.y > this.renderedVisibleLineCount) return { handled: true, focus: true };
 
-		const offsetX = this.boxed ? 1 : 0;
-		const contentBoxWidth = this.boxed ? Math.max(1, event.width - 2) : event.width;
+		const offsetX = 0;
+		const contentBoxWidth = event.width;
 		const visualLines = this.buildVisualLineMap(this.lastWidth);
 		const visualLineIndex = this.scrollOffset + event.y - 1;
 		const visualLine = visualLines[visualLineIndex];
