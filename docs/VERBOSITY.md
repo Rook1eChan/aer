@@ -1,31 +1,30 @@
 # 交互界面详细程度（Verbosity）
 
-aer 的交互模式支持三档 transcript verbosity，用来控制工具调用、思考过程和工具输出的显示方式。默认档位是 `low`。
+aer 的交互模式支持三档 transcript verbosity，用来控制工具调用和思考过程的组织方式。默认档位是 `low`。
 
 ## 三档说明
 
 | 档位 | 显示方式 |
 | --- | --- |
 | `low` | 将连续的 thinking 和工具调用折叠为一个可展开的 activity 摘要行，例如 `1 command, 1 thought, 1 read`；最终回答正文始终可见 |
-| `medium` | 逐个显示 thinking 和工具调用；工具输出超过 10 行时折叠预览 |
-| `high` | 逐个显示所有步骤，并默认展开工具的完整输出和详细信息 |
+| `medium` | 逐个显示 thinking 和工具调用；工具卡片默认折叠（通用折叠规则见 [FOLD.md](./FOLD.md)） |
+| `high` | 与 `medium` 相同的逐步展示（工具卡片同样默认折叠） |
 
 `low` 模式下：
 
-- 点击 activity 摘要行，或按 `Ctrl+O`，可以展开查看完整的思考内容和工具调用
+- 点击 activity 摘要行可以展开/收起组；组内工具卡片仍保持默认折叠，需要单独点击卡片展开
 - 进行中的 activity 会显示 `Running bash…`、`Thinking…` 等状态
-- 再按一次 `Ctrl+O` 或点击摘要行可以收起
 
 `medium` / `high` 模式下：
 
-- `Ctrl+O` 切换工具输出展开/收起
+- 工具卡片默认折叠为卡片内容的前 15 行，点击卡片任意位置可展开/收起完整内容
 - `Ctrl+T` 切换 thinking 显示/隐藏（`low` 模式下 thinking 已折叠进 activity）
 
 ## 配置方式
 
 ### `/settings`
 
-打开 `/settings`，找到 **Verbosity** 项，按 Enter / Space 在 `low`、`medium`、`high` 三档之间切换；修改后会立即重建当前 transcript，并保存到用户设置。
+打开 `/settings`，找到 **Verbosity** 项，按回车打开选择子菜单，用方向键选择 `Low` / `Medium` / `High`，回车确认、`Esc` 返回；修改后会立即重建当前 transcript，并保存到用户设置。
 
 ### 设置文件
 
