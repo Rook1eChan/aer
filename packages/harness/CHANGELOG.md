@@ -16,6 +16,9 @@
 
 ### Changed
 
+- Footer 两处分隔符由 `·` 改为 ASCII `|`，避免中点字形/不定宽在部分终端里左右间距不均。
+- Footer 中的模型显示改为模型 `name`（缺失时回退 `id`）；`/model` 列表项显示为 `[provider] name (id)`（`provider` 移到最前，`default` 跟随行内），并移除列表下方的 `Model Name` 行，避免右侧固定列造成的截断。
+- 交互命令改名：原 `/session`（会话信息）改为 `/status`，原 `/resume`（切换会话）改为 `/session`；命令菜单中 `/session` 排在 `/settings` 前，输入 `/se` 优先匹配 `/session`。
 - 暗色主题配色改为与 opencode dark 同款：页面背景 `#080808`、文本 `#ffffff`、强调色 `#7699fe`，并同步调整语法高亮、Markdown、diff、thinking 等级、消息/工具背景等色值。
 - 退出全屏模式时默认改为干净退出（不再把 transcript 打印到主屏，只保留 `aer` 命令所在的主屏）；如需保留 transcript，可在 `/settings` 将 Fullscreen exit output 设为 `transcript`。
 - 滚动到底部提示文案由 `↓ Jump to latest message` 简化。
@@ -30,6 +33,7 @@
 
 ### Fixed
 
+- low verbosity 下错误响应（如余额不足）在实时流结束时立即显示红色 `Error:` 行，不再需要重新进入会话才出现。
 - TurnTokenUsage 的缓存命中率在 99%~100% 时保留一位小数（与 opencode 一致），避免高命中时一律四舍五入为 `100%`。
 - 流式工具调用参数会在 `message_update` 与 `tool_execution_start` 时回填到已有工具组件，修复工具卡片只显示 `{}`（残缺 JSON）的问题。
 - `/quit`、`/exit`、Ctrl+C 双击与 Ctrl+D 退出统一走 `InteractiveMode.stop()` 的清理路径，不再把全屏界面（含顶部 banner 与底部输入区/footer）打印留在主屏。

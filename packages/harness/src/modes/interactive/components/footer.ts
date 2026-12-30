@@ -112,14 +112,14 @@ export class FooterComponent implements Component {
 		const branch = this.footerData.getGitBranch();
 		if (branch) pwd = `${pwd} (${branch})`;
 
-		const modelName = state.model?.id || "no-model";
+		const modelName = state.model?.name || state.model?.id || "no-model";
 		const thinkingLevel = state.thinkingLevel || "off";
 		const modelInfo = state.model?.reasoning ? `${modelName} (${thinkingLevel})` : modelName;
-		const leftPlain = `${pwd} · ${modelInfo}`;
+		const leftPlain = `${pwd} | ${modelInfo}`;
 
 		const totalTokens = formatTokens(usageCache.totals.tokens);
 		const contextDisplay = `${contextPercent}%/${formatTokens(contextWindow)}`;
-		const rightPlain = `${totalTokens} · ${contextDisplay}`;
+		const rightPlain = `${totalTokens} | ${contextDisplay}`;
 		const rightStyled = theme.fg("muted", rightPlain);
 
 		const leftWidth = visibleWidth(leftPlain);

@@ -39,7 +39,7 @@ export class ActivityGroupComponent extends Container {
 	private thinkingActive = false;
 	private expanded: boolean;
 	private hovered = false;
-	private headerLine = "";
+	private summary = "Activity";
 
 	constructor(ui: TUI, options: { expanded?: boolean } = {}) {
 		super();
@@ -63,9 +63,12 @@ export class ActivityGroupComponent extends Container {
 		return this.expanded;
 	}
 
-	/** 当前摘要行（含 ANSI 颜色），用于滚出视口时吸顶显示。 */
-	getHeaderLine(): string {
-		return this.headerLine;
+	/** 摘要行（含 ANSI 颜色）；可传入指定的悬停状态（吸顶显示用）。 */
+	getHeaderLine(hovered: boolean = this.hovered): string {
+		const marker = this.expanded ? "▾" : "▸";
+		return hovered
+			? `${theme.fg("accent", marker)} ${theme.fg("text", this.summary)}`
+			: `${theme.fg("accent", marker)} ${theme.fg("muted", this.summary)}`;
 	}
 
 	addTool(toolName: string, component: Component): void {
@@ -124,12 +127,8 @@ export class ActivityGroupComponent extends Container {
 		);
 		const activeTool = [...this.activeTools.values()][0];
 		const active = activeTool ? `Running ${activeTool}…` : this.thinkingActive ? "Thinking…" : undefined;
-		const summary = [...parts, ...(active ? [active] : [])].join(", ") || "Activity";
-		const marker = this.expanded ? "▾" : "▸";
-		this.headerLine = this.hovered
-			? `${theme.fg("accent", marker)} ${theme.fg("text", summary)}`
-			: `${theme.fg("accent", marker)} ${theme.fg("muted", summary)}`;
-		this.header.setText(this.headerLine);
+		this.summary = [...parts, ...(active ? [active] : [])].join(", ") || "Activity";
+		this.header.setText(this.getHeaderLine());
 
 		this.clear();
 		this.addChild(this.spacer);

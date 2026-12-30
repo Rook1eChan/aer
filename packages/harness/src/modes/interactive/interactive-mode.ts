@@ -114,6 +114,8 @@ interface PendingTool {
 
 /** 交互模式真正实现的命令名；自动补全只列出可执行的命令。 */
 const IMPLEMENTED_COMMANDS = new Set([
+	"session",
+	"status",
 	"settings",
 	"model",
 	"tree",
@@ -131,7 +133,6 @@ const IMPLEMENTED_COMMANDS = new Set([
 	"logout",
 	"new",
 	"compact",
-	"resume",
 	"reload",
 	"quit",
 ]);
@@ -452,6 +453,17 @@ export class InteractiveMode {
 			this.streamingThinkingComponent.setText(thinkingText);
 			this.streamingThinkingGroup?.setThinkingActive(isStreaming);
 		}
+		if (
+			!isStreaming &&
+			!this.streamingAssistantMounted &&
+			(message.stopReason === "error" || message.stopReason === "aborted") &&
+			!message.content.some((block) => block.type === "toolCall")
+		) {
+			this.closeActivityGroup();
+			component.updateContent(message, false);
+			this.documentContainer.addChild(component);
+			this.streamingAssistantMounted = true;
+		}
 	}
 
 	/** 切换交互界面 verbosity，持久化到 settings 并重建当前 transcript。 */
@@ -475,7 +487,8 @@ export class InteractiveMode {
 			return new TuiAltScreen(terminal, showHardwareCursor, undefined, {
 				copyOnSelect: settings.getFullscreenCopyOnSelect(),
 				scrollToEndIndicator: () => theme.bg("selectedBg", theme.fg("text", " ↓ Jump ")),
-				pinnedHeader: (scrollTop, viewportHeight) => this.getPinnedActivityHeader(scrollTop, viewportHeight),
+				pinnedHeader: (scrollTop, viewportHeight, hovered) =>
+					this.getPinnedActivityHeader(scrollTop, viewportHeight, hovered),
 			});
 		}
 		return new TuiMainScreen(terminal, showHardwareCursor);
@@ -1290,10 +1303,10 @@ export class InteractiveMode {
 				this.handleThinkingCommand(args || undefined);
 				return;
 			case "session":
-				this.showSessionInfo();
-				return;
-			case "resume":
 				this.openSessionSelector();
+				return;
+			case "status":
+				this.showSessionInfo();
 				return;
 			case "tree":
 				this.openTreeSelector();
@@ -2088,6 +2101,13 @@ export class InteractiveMode {
 				}
 			}
 		}
+		if (
+			!assistantMounted &&
+			(message.stopReason === "error" || message.stopReason === "aborted") &&
+			!message.content.some((content) => content.type === "toolCall")
+		) {
+			mountAssistant();
+		}
 		if (!assistantMounted && !hasActivity) mountAssistant();
 	}
 
@@ -2255,6 +2275,7 @@ export class InteractiveMode {
 	private getPinnedActivityHeader(
 		scrollTop: number,
 		_viewportHeight: number,
+		hovered = false,
 	): { text: string; onPress: () => void } | undefined {
 		let target: ActivityGroupComponent | undefined;
 		for (const [group, offset] of this.documentContainer.getActivityGroups()) {
@@ -2266,7 +2287,7 @@ export class InteractiveMode {
 		if (!target) return undefined;
 		const group = target;
 		return {
-			text: ` ${group.getHeaderLine()}`,
+			text: ` ${group.getHeaderLine(hovered)}`,
 			onPress: () => {
 				group.setExpanded(false);
 				this.tui.requestRender();

@@ -53,7 +53,7 @@ Options:
 
 Commands:
   update                         Update ${APP_NAME} itself
-  /model /thinking /session /tree /compact /new /reload /name /export /quit
+  /model /thinking /session /status /tree /compact /new /reload /name /export /quit
 
 Examples:
   ${APP_NAME}

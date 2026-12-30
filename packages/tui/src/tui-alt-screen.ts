@@ -188,7 +188,7 @@ export interface TuiAltScreenOptions {
 	 * Render a clickable header pinned to the top row of the primary scroll view while scrolled.
 	 * Receives the current scroll offset (content row at viewport top) and viewport height.
 	 */
-	pinnedHeader?: (scrollTop: number, viewportHeight: number) => TuiPinnedHeader | undefined;
+	pinnedHeader?: (scrollTop: number, viewportHeight: number, hovered: boolean) => TuiPinnedHeader | undefined;
 	/** Open an OSC 8 hyperlink activated with a primary-button click. */
 	openUrl?: (url: string) => void;
 	/** Handle an unmodified secondary-button press for clipboard paste. Currently enabled on Windows only. */
@@ -234,6 +234,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private scrollToEndIndicatorRect?: ScrollToEndIndicatorRect;
 	private pinnedHeaderRect?: { row: number; column: number; width: number };
 	private pinnedHeaderPress?: () => void;
+	private pinnedHeaderHovered = false;
 	private activeSearch?: ActiveSearch;
 	private pressedUrl?: string;
 	private selectionDragged = false;
@@ -254,7 +255,11 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private readonly searchCurrentMatchStyle: (text: string) => string;
 	private readonly searchNavigationButtonStyle: (text: string, hovered: boolean) => string;
 	private readonly scrollToEndIndicator?: () => string;
-	private readonly pinnedHeader?: (scrollTop: number, viewportHeight: number) => TuiPinnedHeader | undefined;
+	private readonly pinnedHeader?: (
+		scrollTop: number,
+		viewportHeight: number,
+		hovered: boolean,
+	) => TuiPinnedHeader | undefined;
 	private readonly openUrl?: (url: string) => void;
 	private readonly onRightClickPaste?: () => void;
 	private copyOnSelect: boolean;
@@ -702,6 +707,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 			const event = this.createMouseEvent("wheel", wheelEvent.button, wheelEvent.x, wheelEvent.y, {
 				wheelDelta: wheelEvent.direction * this.getWheelScrollLines(wheelEvent.button),
 			});
+			this.updatePinnedHeaderHover(wheelEvent.x, wheelEvent.y);
 			const overlay = this.dispatchMouseToOverlay(event);
 			const result = overlay.result ?? (overlay.hit ? undefined : this.dispatchMouseToLayout(event));
 			if (result) {
@@ -902,6 +908,7 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 					: "drag"
 				: "press";
 		const event = this.createMouseEvent(type, raw.button, raw.x, raw.y);
+		this.updatePinnedHeaderHover(raw.x, raw.y);
 
 		if (this.mouseCapture || this.mousePressTarget) {
 			const target = this.mouseCapture ?? this.mousePressTarget!;
@@ -1032,6 +1039,14 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 			// Clipboard paste is best-effort.
 		}
 		return true;
+	}
+
+	private updatePinnedHeaderHover(x: number, y: number): void {
+		const rect = this.pinnedHeaderRect;
+		const hovered = rect !== undefined && y === rect.row && x >= rect.column && x < rect.column + rect.width;
+		if (hovered === this.pinnedHeaderHovered) return;
+		this.pinnedHeaderHovered = hovered;
+		this.requestRender();
 	}
 
 	private handlePinnedHeaderMouseEvent(event: SgrMouseEvent): boolean {
@@ -1688,13 +1703,19 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 	private compositePinnedHeader(screen: string[], layout: LayoutFrame, width: number): string[] {
 		this.pinnedHeaderRect = undefined;
 		this.pinnedHeaderPress = undefined;
-		if (!this.pinnedHeader) return screen;
+		if (!this.pinnedHeader) {
+			this.pinnedHeaderHovered = false;
+			return screen;
+		}
 		const scrollView = layout.primaryScrollView ?? this.implicitScrollView;
 		const box = getScrollViewBox(layout, scrollView);
 		const clip = box?.clip;
 		if (!clip || clip.width <= 0 || clip.height <= 0) return screen;
-		const header = this.pinnedHeader(scrollView.scrollTop, clip.height);
-		if (!header || header.text.length === 0) return screen;
+		const header = this.pinnedHeader(scrollView.scrollTop, clip.height, this.pinnedHeaderHovered);
+		if (!header || header.text.length === 0) {
+			this.pinnedHeaderHovered = false;
+			return screen;
+		}
 		const row = clip.y;
 		if (row < 0 || row >= screen.length || isImageLine(screen[row] ?? "")) return screen;
 		const scrollbarColumn = box ? getScrollbarGeometry(box)?.column : undefined;

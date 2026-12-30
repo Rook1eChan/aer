@@ -215,6 +215,8 @@ describe("InteractiveMode", () => {
 		const suggestions = await provider.getSuggestions(["/"], 0, 1, { signal: new AbortController().signal });
 		const values = suggestions?.items.map((item) => item.value) ?? [];
 		for (const command of [
+			"session",
+			"status",
 			"settings",
 			"model",
 			"tree",
@@ -232,7 +234,6 @@ describe("InteractiveMode", () => {
 			"logout",
 			"new",
 			"compact",
-			"resume",
 			"reload",
 			"quit",
 		]) {
@@ -241,6 +242,9 @@ describe("InteractiveMode", () => {
 		expect(values).not.toContain("help");
 		expect(values).not.toContain("share");
 		expect(values).not.toContain("hotkeys");
+		expect(values.indexOf("session")).toBeLessThan(values.indexOf("settings"));
+		const se = await provider.getSuggestions(["/se"], 0, 3, { signal: new AbortController().signal });
+		expect(se?.items[0]?.value).toBe("session");
 		expect(values).not.toContain("changelog");
 		mode.stop();
 	});
@@ -661,6 +665,32 @@ describe("InteractiveMode", () => {
 		const assistant = children[assistantIndex] as AssistantMessageComponent;
 		expect(assistant.render(120).join("\n")).toContain("streamed answer");
 		await internals.handleEvent({ type: "message_end", message: withText });
+		mode.stop();
+	});
+
+	it("mounts an error-only assistant message immediately at low verbosity", async () => {
+		const projectDir = await tempDir();
+		const agentDir = await tempDir();
+		const modelRuntime = fakeRuntime();
+		const sessionManager = SessionManager.inMemory(projectDir);
+		const created = await createAgentSession({ projectDir, agentDir, sessionManager, modelRuntime });
+		const host = new AgentSessionRuntime(created.session, created.services, async (options) =>
+			createAgentSession({ ...options, modelRuntime }),
+		);
+		const mode = new InteractiveMode(host, { terminal: fakeTerminal(), tuiMode: "regular" });
+		await mode.init();
+		const internals = mode as unknown as { handleEvent(event: unknown): Promise<void> };
+		const errorMessage = {
+			...assistantMessage(""),
+			content: [],
+			stopReason: "error" as const,
+			errorMessage: "Insufficient Balance",
+		};
+		await internals.handleEvent({ type: "message_start", message: errorMessage });
+		await internals.handleEvent({ type: "message_end", message: errorMessage });
+		const assistant = screenChildren(mode).find((child) => child instanceof AssistantMessageComponent);
+		expect(assistant).toBeInstanceOf(AssistantMessageComponent);
+		expect((assistant as AssistantMessageComponent).render(120).join("\n")).toContain("Insufficient Balance");
 		mode.stop();
 	});
 

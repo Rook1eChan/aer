@@ -52,13 +52,18 @@ interface ModelItem {
 	value: string;
 	model: Model;
 	label: string;
-	description: string;
 }
 
 const SELECT_LIST_LAYOUT = { minPrimaryColumnWidth: 16, maxPrimaryColumnWidth: 40 };
 
 function modelKey(model: Model): string {
 	return `${model.provider}/${model.id}`;
+}
+
+function modelLabel(model: Model): string {
+	const name = model.name.trim();
+	const display = name ? `${name} (${model.id})` : model.id;
+	return `[${model.provider}] ${display}`;
 }
 
 /**
@@ -156,23 +161,19 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			runtime.map((model) => ({
 				value: modelKey(model),
 				model,
-				label: model.id,
-				description: this.describe(model),
+				label: this.itemLabel(model),
 			})),
 		);
 		this.scopedItems = refreshedScoped.map((scoped) => ({
 			value: modelKey(scoped.model),
 			model: scoped.model,
-			label: scoped.model.id,
-			description: this.describe(scoped.model),
+			label: this.itemLabel(scoped.model),
 		}));
 		this.activeItems = this.scope === "scoped" ? this.scopedItems : this.allItems;
 	}
 
-	private describe(model: Model): string {
-		const badges = [`[${model.provider}]`];
-		if (this.isDefaultModel(model)) badges.push("default");
-		return badges.join(" ");
+	private itemLabel(model: Model): string {
+		return `${modelLabel(model)}${this.isDefaultModel(model) ? " default" : ""}`;
 	}
 
 	private sortModels(items: ModelItem[]): ModelItem[] {
@@ -254,7 +255,6 @@ export class ModelSelectorComponent extends Container implements Focusable {
 		const items: SelectItem[] = this.filteredItems.map((item) => ({
 			value: item.value,
 			label: `${this.isCurrentModel(item.model) ? "✓ " : "  "}${item.label}`,
-			description: item.description,
 		}));
 
 		if (items.length === 0) {
@@ -273,11 +273,6 @@ export class ModelSelectorComponent extends Container implements Focusable {
 				this.selectedValue = item.value;
 			};
 			this.listContainer.addChild(list);
-			this.listContainer.addChild(new Spacer(1));
-			const selected = this.filteredItems[this.selectedIndex];
-			if (selected) {
-				this.listContainer.addChild(new Text(theme.fg("muted", `  Model Name: ${selected.model.name}`), 0, 0));
-			}
 		}
 
 		if (this.errorMessage) {
@@ -331,8 +326,7 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			models.map((model) => ({
 				value: modelKey(model),
 				model,
-				label: model.id,
-				description: this.describe(model),
+				label: this.itemLabel(model),
 			})),
 		);
 		this.scopedItems = previousScoped.map((scoped) => {
@@ -342,8 +336,7 @@ export class ModelSelectorComponent extends Container implements Focusable {
 			return {
 				value: modelKey(refreshed),
 				model: refreshed,
-				label: refreshed.id,
-				description: this.describe(refreshed),
+				label: this.itemLabel(refreshed),
 			};
 		});
 		this.activeItems = this.scope === "scoped" ? this.scopedItems : this.allItems;
