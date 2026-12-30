@@ -23,7 +23,7 @@
 		}
 	},
 	"scripts": {
-		"build": "npm run generate:models && npm run build:offline",
+		"build": "npm run build:offline",
 		"test": "vitest --run",
 		"clean": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\"",
 		"prepublishOnly": "npm run clean && npm run build",

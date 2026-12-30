@@ -1,6 +1,5 @@
 import {
 	createProvider,
-	type ModelsDevV2Catalog,
 	type ModelsStoreEntry,
 	openAICompletionsApi,
 	type RefreshModelsContext,
@@ -8,9 +7,9 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeProviderAttributionHeaders } from "../../src/model-runtime/attribution.ts";
 import {
-	createModelsDevCatalogLoader,
-	MODELS_DEV_REFRESH_INTERVAL_MS,
-	withModelsDevCatalog,
+	createModelCatalogLoader,
+	MODEL_CATALOG_REFRESH_INTERVAL_MS,
+	withModelCatalog,
 } from "../../src/model-runtime/remote-catalog.ts";
 import { SettingsManager } from "../../src/settings/manager.ts";
 import { model } from "../compaction/fixtures.ts";
@@ -33,20 +32,9 @@ function baseProvider() {
 	});
 }
 
-const catalog: ModelsDevV2Catalog = {
-	openai: {
-		models: {
-			"remote-model": {
-				id: "remote-model",
-				type: "chat",
-				name: "Remote Model",
-				modalities: { input: ["text"], output: ["text"] },
-				capabilities: { tools: { supported: true } },
-				limit: { context: 1000, output: 100 },
-				api: { "chat-completions": {} },
-			},
-		},
-	},
+const catalog = {
+	openai: [model({ provider: "openai", id: "remote-model" })],
+	deepseek: [model({ provider: "deepseek", id: "deepseek-model" })],
 };
 
 function refreshContext(overrides: Partial<RefreshModelsContext> = {}): RefreshModelsContext {
@@ -81,14 +69,14 @@ describe("provider attribution", () => {
 	});
 });
 
-describe("models.dev catalog refresh", () => {
+describe("model catalog refresh", () => {
 	it("restores a persisted overlay without network", async () => {
-		const loader = vi.fn(async () => catalog);
-		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const loader = vi.fn(async () => ({ kind: "updated" as const, data: catalog, etag: "etag-1" }));
+		const provider = withModelCatalog(baseProvider(), loader);
 		const stored: ModelsStoreEntry = {
 			models: [model({ provider: "openai", id: "remote-model" })],
 			checkedAt: 1,
-			etag: "models.dev:v2",
+			etag: "etag-1",
 		};
 
 		await provider.refreshModels?.(refreshContext({ stored }));
@@ -98,12 +86,12 @@ describe("models.dev catalog refresh", () => {
 	});
 
 	it("uses the cached catalog inside the 4 hour window", async () => {
-		const loader = vi.fn(async () => catalog);
-		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const loader = vi.fn(async () => ({ kind: "updated" as const, data: catalog, etag: "etag-1" }));
+		const provider = withModelCatalog(baseProvider(), loader);
 		const stored: ModelsStoreEntry = {
 			models: [model({ provider: "openai", id: "cached" })],
-			checkedAt: Date.now() - MODELS_DEV_REFRESH_INTERVAL_MS + 1000,
-			etag: "models.dev:v2",
+			checkedAt: Date.now() - MODEL_CATALOG_REFRESH_INTERVAL_MS + 1000,
+			etag: "etag-1",
 		};
 
 		await provider.refreshModels?.(refreshContext({ stored, allowNetwork: true }));
@@ -113,12 +101,12 @@ describe("models.dev catalog refresh", () => {
 	});
 
 	it("fetches and persists the catalog when stale", async () => {
-		const loader = vi.fn(async () => catalog);
-		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const loader = vi.fn(async () => ({ kind: "updated" as const, data: catalog, etag: "etag-2" }));
+		const provider = withModelCatalog(baseProvider(), loader);
 		const stored: ModelsStoreEntry = {
 			models: [model({ provider: "openai", id: "old" })],
-			checkedAt: Date.now() - MODELS_DEV_REFRESH_INTERVAL_MS - 1000,
-			etag: "models.dev:v2",
+			checkedAt: Date.now() - MODEL_CATALOG_REFRESH_INTERVAL_MS - 1000,
+			etag: "etag-1",
 		};
 		let published: ModelsStoreEntry | undefined;
 
@@ -136,7 +124,34 @@ describe("models.dev catalog refresh", () => {
 
 		expect(loader).toHaveBeenCalledOnce();
 		expect(provider.getModels().map((entry) => entry.id)).toEqual(["remote-model"]);
-		expect(published).toMatchObject({ etag: "models.dev:v2" });
+		expect(published).toMatchObject({ etag: "etag-2" });
+		expect(typeof published?.checkedAt).toBe("number");
+	});
+
+	it("keeps cached models when the catalog is not modified", async () => {
+		const loader = vi.fn(async () => ({ kind: "not-modified" as const }));
+		const provider = withModelCatalog(baseProvider(), loader);
+		const stored: ModelsStoreEntry = {
+			models: [model({ provider: "openai", id: "cached" })],
+			checkedAt: Date.now() - MODEL_CATALOG_REFRESH_INTERVAL_MS - 1000,
+			etag: "etag-1",
+		};
+		let published: ModelsStoreEntry | undefined;
+
+		await provider.refreshModels?.(
+			refreshContext({
+				stored,
+				allowNetwork: true,
+				publish: async (publication) => {
+					published = publication.persist ?? undefined;
+					publication.update?.();
+					return true;
+				},
+			}),
+		);
+
+		expect(loader).toHaveBeenCalledWith("etag-1", expect.anything());
+		expect(provider.getModels().map((entry) => entry.id)).toEqual(["cached"]);
 		expect(typeof published?.checkedAt).toBe("number");
 	});
 
@@ -144,7 +159,7 @@ describe("models.dev catalog refresh", () => {
 		const loader = vi.fn(async () => {
 			throw new Error("network down");
 		});
-		const provider = withModelsDevCatalog(baseProvider(), loader);
+		const provider = withModelCatalog(baseProvider(), loader);
 		let published: ModelsStoreEntry | undefined;
 
 		await expect(
@@ -161,16 +176,16 @@ describe("models.dev catalog refresh", () => {
 		).rejects.toThrow("network down");
 
 		expect(provider.getModels().map((entry) => entry.id)).toEqual(["base"]);
-		expect(published).toMatchObject({ models: [], etag: "models.dev:v2" });
+		expect(published).toMatchObject({ models: [] });
 		expect(typeof published?.checkedAt).toBe("number");
 	});
 });
 
-describe("models.dev catalog loader", () => {
+describe("model catalog loader", () => {
 	it("shares one fetch between concurrent providers", async () => {
 		const mockFetch = vi.fn(async () => new Response(JSON.stringify(catalog), { status: 200 }));
-		const loader = createModelsDevCatalogLoader(mockFetch as typeof fetch);
-		const [left, right] = await Promise.all([loader(), loader()]);
+		const loader = createModelCatalogLoader(mockFetch as typeof fetch);
+		const [left, right] = await Promise.all([loader(undefined), loader(undefined)]);
 		expect(left).toBe(right);
 		expect(mockFetch).toHaveBeenCalledOnce();
 	});

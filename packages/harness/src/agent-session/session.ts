@@ -620,7 +620,7 @@ export class AgentSession {
 	}
 
 	get isStreaming(): boolean {
-		return this.isAgentRunActive;
+		return this.isAgentRunActive || this.agent.state.isRunning;
 	}
 
 	get isIdle(): boolean {

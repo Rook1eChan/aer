@@ -14,7 +14,6 @@ import {
 	type CredentialStore,
 	createModels,
 	FileCredentialStore,
-	hasModelsDevProviderConfig,
 	InMemoryModelsStore,
 	lazyStream,
 	type Model,
@@ -43,7 +42,7 @@ import {
 	resolveConfiguredModelHeaders,
 	validateExtensionProvider,
 } from "./provider-composer.ts";
-import { createModelsDevCatalogLoader, withModelsDevCatalog } from "./remote-catalog.ts";
+import { createModelCatalogLoader, hasModelCatalog, withModelCatalog } from "./remote-catalog.ts";
 
 interface ModelRuntimeSnapshot {
 	/** 组合后的全部模型，不论是否已配置认证。 */
@@ -221,9 +220,9 @@ export class ModelRuntime {
 
 		// 3. 内置 provider 包一层 models.dev 启动刷新与本地缓存，再由构造函数组合 models.json 与扩展配置。
 		const providers = builtinProviders();
-		const loadCatalog = createModelsDevCatalogLoader();
+		const loadCatalog = createModelCatalogLoader();
 		const wrappedProviders = providers.map((provider) =>
-			hasModelsDevProviderConfig(provider.id) ? withModelsDevCatalog(provider, loadCatalog) : provider,
+			hasModelCatalog(provider.id) ? withModelCatalog(provider, loadCatalog) : provider,
 		);
 		const runtime = new ModelRuntime(
 			credentials, // auth.json

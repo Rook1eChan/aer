@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 构建不再从 models.dev 抓取模型目录；模型目录改由 `aer-models` 仓库维护并在运行时拉取。
+
 ### Fixed
 
 - 余额不足文案（`insufficient balance`）纳入不可重试分类，避免被自动重试延误。

@@ -14,22 +14,25 @@ function toStep(usage: Usage): TurnTokenStep | undefined {
 	if (total <= 0) return undefined;
 	const cached = Math.max(0, usage.cacheRead);
 	const prompt = Math.max(0, usage.input) + cached + Math.max(0, usage.cacheWrite);
-	const cacheHit = prompt > 0 ? `${Math.round((cached / prompt) * 100)}%` : undefined;
+	let cacheHit: string | undefined;
+	if (prompt > 0) {
+		const raw = (cached / prompt) * 100;
+		// 与 opencode 一致：99%~100% 保留一位小数，避免高命中时一律显示 100%。
+		const percent = raw >= 99 && raw < 100 ? Math.floor(raw * 10) / 10 : Math.round(raw);
+		cacheHit = `${percent}%`;
+	}
 	return { newTokens: Math.max(0, total - cached), cached, cacheHit, total };
 }
 
-/** 生成单行 token 用量摘要（参考 opencode 的 TurnTokenUsage）。 */
+/** 生成单行 token 用量摘要。 */
 export function formatTurnTokenUsage(usages: readonly Usage[]): string | undefined {
 	const steps = usages.map(toStep).filter((step): step is TurnTokenStep => step !== undefined);
 	if (steps.length === 0) return undefined;
 	const latest = steps[steps.length - 1]!;
-	const parts = [
-		`${steps.length} ${steps.length === 1 ? "step" : "steps"}`,
-		`latest: ${latest.newTokens.toLocaleString("en-US")} new`,
-		`${latest.cached.toLocaleString("en-US")} cached${latest.cacheHit ? ` (${latest.cacheHit})` : ""}`,
-		`${latest.total.toLocaleString("en-US")} total`,
-	];
-	return `Tokens: ${parts.join(" · ")}`;
+	const stepLabel = `${steps.length} ${steps.length === 1 ? "step" : "steps"}`;
+	const tokenLabel = `${latest.total.toLocaleString("en-US")} tokens`;
+	const cacheLabel = latest.cacheHit ? ` (${latest.cacheHit})` : "";
+	return `${stepLabel}\t${tokenLabel}${cacheLabel}`;
 }
 
 /** 每轮对话结束后追加的 token 用量摘要行。 */
@@ -46,6 +49,6 @@ export class TurnTokenUsageComponent implements Component {
 
 	render(width: number): string[] {
 		if (!this.text) return [];
-		return [truncateToWidth(`   ${theme.fg("muted", this.text)}`, width, "…")];
+		return [truncateToWidth(` ${theme.fg("muted", this.text)}`, width, "…")];
 	}
 }

@@ -9,7 +9,7 @@
 - 低 verbosity 活动摘要行（折叠与展开态）在鼠标悬停时变亮（摘要文字由 `muted` 变 `text`），提示该行可点击展开/收起。
 - 全屏模式顶部新增 banner：高度与输入框一致，显示当前会话标题（未命名时回退到首条用户消息），最左侧位置在 agent 运行时显示动画图标、空闲时显示小点。
 - 队列消息可视化：`steer` 立即作为用户消息加入 transcript；`followUp` 固定显示在消息区底部，右侧带 `queued` 标记，轮到执行时进入正文。
-- 展开的活动组头部滚出视口时吸顶在 banner 下方，可直接点击收起。
+- 展开的活动组头部滚出视口时吸顶在 banner 下方，可直接点击收起；吸顶行同样支持悬停变亮。
 - 交互模式首次发送消息时并行调用当前模型生成会话标题（复用 opencode 标题提示词，最低思考档位/关闭思考），写入 `session_info`；生成期间手动重命名优先。
 - Resume 会话选择器支持用 `Ctrl+R` 重命名会话（重命名当前会话即时更新标题，其他会话追加 `session_info` 条目）。
 - 移植 opencode 的 33 个内置主题（按其 v1 主题的 dark 变体转换，含 `opencode-classic`、`dracula`、`nord`、`tokyonight` 等）；内置主题改为自动发现主题目录下的 JSON 文件。
@@ -25,14 +25,17 @@
 - 顶部 banner 空闲图标改为更小的 `•`，并改为与输入框一致的圆角盒边框。
 - 输入框改为左右封口的圆角盒状并使用与用户消息相同的 `userMessageBg` 背景。
 - Footer 合并为单行：左侧 `目录(分支) · 模型 (思考档位)`，右侧仅显示会话总 token 数 `·` 上下文占用%/上下文大小；移除目录后的会话名称；整行使用 `muted` 亮度，百分比不再按阈值变色。
-- 每轮对话结束后追加 opencode 风格的 `Tokens: N steps · latest: ...` 用量摘要行。
+- 每轮对话结束后追加 token 用量摘要行，格式为 `N steps<TAB>T tokens (缓存命中率)`，与其他文字左对齐。
+- 模型目录刷新改从 `aer-models` 仓库下载精简目录（GitHub 主站优先、镜像回退，带 ETag 未更新判断），不再直接下载 models.dev 完整目录。
 
 ### Fixed
 
+- TurnTokenUsage 的缓存命中率在 99%~100% 时保留一位小数（与 opencode 一致），避免高命中时一律四舍五入为 `100%`。
 - 流式工具调用参数会在 `message_update` 与 `tool_execution_start` 时回填到已有工具组件，修复工具卡片只显示 `{}`（残缺 JSON）的问题。
 - `/quit`、`/exit`、Ctrl+C 双击与 Ctrl+D 退出统一走 `InteractiveMode.stop()` 的清理路径，不再把全屏界面（含顶部 banner 与底部输入区/footer）打印留在主屏。
 - 启动 banner 的折叠状态与 verbosity 解耦，默认始终折叠；切换 verbosity 不再影响 banner，仅由 `Ctrl+O` 手动展开或收起。
 - 发送给模型前移除进程被强杀留下的悬空 toolCall 与孤立 toolResult，避免后续请求因缺 tool 消息被 provider 拒绝。
+- `isStreaming` 同时参考 agent 实际运行状态，修复流式期间按 `Alt+Enter` 偶发被当成普通提交而报“already processing”的问题。
 
 ### Removed
 

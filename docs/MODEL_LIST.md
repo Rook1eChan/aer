@@ -38,19 +38,19 @@ aer --list-models deepseek
 
 aer 安装包自带一份内置模型快照，所以刚安装、离线或使用非交互模式时，也可以直接查看和选择模型。
 
-联网后，交互模式会从 models.dev 获取较新的 OpenAI / DeepSeek 模型目录，并在本地缓存。模型名称、上下文窗口、最大输出、价格和能力信息都来自 models.dev。
+联网后，交互模式会从 [aer-models](https://github.com/Rook1eChan/aer-models) 仓库下载精简后的 OpenAI / DeepSeek 模型目录（`model-catalog.json`，约 20 KB），并在本地缓存。这个仓库由 GitHub Actions 每 4 小时从 models.dev 抓取并精简，因此下载体积远小于 models.dev 原始目录（约 14 MB）。模型名称、上下文窗口、最大输出、价格和能力信息都来自 models.dev。
 
 ## 4. 什么时候刷新
 
 | 场景 | 行为 |
 | --- | --- |
-| 交互模式启动 | 后台刷新一次，不阻塞界面；15 秒超时 |
+| 交互模式启动 | 后台刷新一次，不阻塞界面；优先 GitHub 主站，失败走镜像 |
 | 打开 `/model` | 先显示当前模型列表，同时在后台刷新，完成后更新列表 |
 | `/login` 登录成功 | 刷新对应 provider 的模型目录 |
 | print / JSON / RPC 模式 | 不主动联网，使用缓存或内置快照 |
 | 设置 `AER_OFFLINE` | 禁用所有模型目录网络刷新 |
 
-OpenAI 和 DeepSeek 共用同一次 models.dev 请求，不会重复下载完整目录。
+OpenAI 和 DeepSeek 共用同一次目录请求，不会重复下载。
 
 ## 5. 本地缓存
 
@@ -64,11 +64,12 @@ OpenAI 和 DeepSeek 共用同一次 models.dev 请求，不会重复下载完整
 
 - 按 provider 保存模型列表和上次检查时间
 - 上次成功刷新距今不足 4 小时：直接使用缓存，不再请求网络
-- 超过 4 小时：重新从 models.dev 拉取
-- 拉取成功：替换该 provider 的模型列表并更新缓存
+- 超过 4 小时：重新从 aer-models 拉取
+- 带 ETag 请求：远端未更新（304）时不下载内容，只刷新检查时间
+- 拉取成功：替换该 provider 的模型列表并更新缓存与 ETag
 - 拉取失败或超时：保留旧缓存，并记录检查时间；没有缓存时使用内置快照
 
-缓存文件可以安全删除。删除后下次刷新会重新从 models.dev 获取；离线时则使用安装包内置的模型快照。
+缓存文件可以安全删除。删除后下次刷新会重新从 aer-models 获取；离线时则使用安装包内置的模型快照。
 
 ## 6. 刷新失败时
 
@@ -100,8 +101,8 @@ OpenAI 和 DeepSeek 共用同一次 models.dev 请求，不会重复下载完整
 
 ## 8. 已知限制
 
-- 内置模型只来自 models.dev，models.dev 在当前网络环境下可能较慢或不稳定
-- 首次联网刷新需要下载完整目录，约 14 MB
+- 内置模型目录由 aer-models 仓库维护，该仓库每 4 小时从 models.dev 抓取一次；刷新存在最多 4 小时的延迟
+- 模型目录下载依赖 GitHub（主站或镜像）；两者都不可达时使用内置快照
 - 内置 provider 目前只有 OpenAI 和 DeepSeek，没有 Anthropic
 - 仅支持 chat-completions 协议的 OpenAI 模型；仅支持 Responses 的模型不会列出
 - 目前没有单独的强制刷新命令；可以通过重新进入交互模式、打开 `/model` 或登录触发刷新
