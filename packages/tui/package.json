@@ -1,6 +1,6 @@
 {
 	"name": "@rook1echan/aer-tui",
-	"version": "0.1.2",
+	"version": "0.2.0",
 	"license": "MIT",
 	"engines": {
 		"node": ">=22.19.0"
