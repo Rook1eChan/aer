@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Terminal } from "@rook1echan/aer-tui";
-import { Spacer, Text } from "@rook1echan/aer-tui";
+import { Spacer, stripTerminalSequences, Text } from "@rook1echan/aer-tui";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createAgentSession } from "../../src/agent-session/factory.ts";
 import { AgentSessionRuntime } from "../../src/agent-session/runtime.ts";
@@ -162,7 +162,6 @@ describe("InteractiveMode", () => {
 			"app.model.cycleForward",
 			"app.model.cycleBackward",
 			"app.model.select",
-			"app.tools.expand",
 			"app.thinking.toggle",
 			"app.editor.external",
 			"app.message.copy",
@@ -174,6 +173,7 @@ describe("InteractiveMode", () => {
 		] as const) {
 			expect(editor.actionHandlers.has(action)).toBe(true);
 		}
+		expect(editor.actionHandlers.has("app.tools.expand" as never)).toBe(false);
 
 		editor.setText("draft");
 		editor.handleInput("\x03");
@@ -483,7 +483,7 @@ describe("InteractiveMode", () => {
 		mode.stop();
 	});
 
-	it("renders a startup header and expands it with the tools toggle", async () => {
+	it("renders a static startup header without expanded state", async () => {
 		const projectDir = await tempDir();
 		const agentDir = await tempDir();
 		const modelRuntime = fakeRuntime();
@@ -495,40 +495,36 @@ describe("InteractiveMode", () => {
 		const mode = new InteractiveMode(host, { terminal: fakeTerminal(), tuiMode: "regular" });
 		await mode.init();
 		const internals = mode as unknown as {
-			headerComponent?: { render(width: number): string[] };
-			toggleToolExpansion(): void;
+			headerContainer: { children: Array<{ render(width: number): string[] }> };
 		};
-		expect(internals.headerComponent).toBeDefined();
-		const collapsed = internals.headerComponent?.render(120).join("\n") ?? "";
-		expect(collapsed).toContain("aer");
-		expect(collapsed).toContain("startup help");
-		expect(collapsed).toContain("█████╗");
-		expect(collapsed).toContain("██████╗");
-
-		internals.toggleToolExpansion();
-		const expanded = internals.headerComponent?.render(120).join("\n") ?? "";
-		expect(expanded).toContain("to interrupt");
-		expect(expanded).not.toBe(collapsed);
+		const header = internals.headerContainer.children.map((child) => child.render(120).join("\n")).join("\n");
+		expect(header).toContain("aer");
+		expect(header).toContain("█████╗");
+		expect(header).toContain("██████╗");
+		expect(header).toContain("/ commands");
+		expect(header).not.toContain("to interrupt");
+		expect(header).not.toContain("to cycle thinking level");
 		mode.stop();
 	});
 
 	it("keeps the startup header independent of verbosity", async () => {
 		const { mode } = await createModeWithToolConversation({ verbosity: "high" });
 		const internals = mode as unknown as {
-			headerComponent?: { render(width: number): string[] };
+			headerContainer: { children: Array<{ render(width: number): string[] }> };
 		};
-		const collapsed = internals.headerComponent?.render(120).join("\n") ?? "";
-		expect(collapsed).toContain("startup help");
-		expect(collapsed).not.toContain("to interrupt");
+		const renderHeader = () =>
+			internals.headerContainer.children.map((child) => child.render(120).join("\n")).join("\n");
+		const initial = renderHeader();
+		expect(initial).toContain("/ commands");
+		expect(initial).not.toContain("to interrupt");
 
 		mode.setVerbosity("low");
 		mode.setVerbosity("high");
-		const afterSwitch = internals.headerComponent?.render(120).join("\n") ?? "";
-		expect(afterSwitch).toBe(collapsed);
+		expect(renderHeader()).toBe(initial);
 		mode.stop();
 	});
 
-	it("folds thinking and tools into an expandable activity group at low verbosity", async () => {
+	it("folds thinking and tools into an activity group whose tools stay collapsed when expanded", async () => {
 		const { mode } = await createModeWithToolConversation();
 		const children = screenChildren(mode);
 		const group = children.find((child) => child instanceof ActivityGroupComponent) as
@@ -550,15 +546,18 @@ describe("InteractiveMode", () => {
 		expect(assistantText).not.toContain("secret thoughts");
 
 		group?.setExpanded(true);
-		const expanded = group?.render(120).join("\n") ?? "";
-		expect(expanded).toContain("result one");
+		const expanded = stripTerminalSequences(group?.render(120).join("\n") ?? "");
 		expect(expanded).toContain("secret thoughts");
+		expect(expanded).toContain("read a.txt");
+		expect(expanded).toContain("bash $ echo hi");
+		expect(expanded).toContain("result one");
+		expect(expanded).toContain("result two");
 		mode.stop();
 	});
 
-	it("shows each step at medium and expands tool output by default at high verbosity", async () => {
-		const lines = Array.from({ length: 20 }, (_, index) => `line ${index + 1}`).join("\n");
-		const medium = await createModeWithToolConversation({ verbosity: "medium", toolResult: lines });
+	it("keeps long tool cards collapsed regardless of verbosity", async () => {
+		const longLines = Array.from({ length: 20 }, (_, index) => `line ${index + 1}`).join("\n");
+		const medium = await createModeWithToolConversation({ verbosity: "medium", toolResult: longLines });
 		const mediumChildren = screenChildren(medium.mode);
 		expect(mediumChildren.some((child) => child instanceof ActivityGroupComponent)).toBe(false);
 		const mediumTools = mediumChildren.filter(
@@ -574,12 +573,22 @@ describe("InteractiveMode", () => {
 		expect(mediumToolText).not.toContain("line 20");
 		medium.mode.stop();
 
-		const high = await createModeWithToolConversation({ verbosity: "high", toolResult: lines });
-		const highTools = screenChildren(high.mode).filter(
+		const highLong = await createModeWithToolConversation({ verbosity: "high", toolResult: longLines });
+		const highLongTools = screenChildren(highLong.mode).filter(
 			(child): child is ToolExecutionComponent => child instanceof ToolExecutionComponent,
 		);
-		expect(highTools.map((tool) => tool.render(120).join("\n")).join("\n")).toContain("line 20");
-		high.mode.stop();
+		const highLongText = stripTerminalSequences(highLongTools.map((tool) => tool.render(120).join("\n")).join("\n"));
+		expect(highLongText).not.toContain("line 20");
+		expect(highLongText).toContain("read a.txt");
+		highLong.mode.stop();
+
+		const shortLines = Array.from({ length: 10 }, (_, index) => `line ${index + 1}`).join("\n");
+		const highShort = await createModeWithToolConversation({ verbosity: "high", toolResult: shortLines });
+		const highShortTools = screenChildren(highShort.mode).filter(
+			(child): child is ToolExecutionComponent => child instanceof ToolExecutionComponent,
+		);
+		expect(highShortTools.map((tool) => tool.render(120).join("\n")).join("\n")).toContain("line 10");
+		highShort.mode.stop();
 	});
 
 	it("switches verbosity across three levels in /settings and persists it", async () => {
@@ -597,6 +606,10 @@ describe("InteractiveMode", () => {
 
 		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(true);
 
+		// 回车打开 Verbosity 子菜单（当前为 low），方向键选择 medium 后回车确认
+		input?.handleInput?.("\r");
+		expect(host.session.settingsManager.getVerbosity()).toBe("low");
+		input?.handleInput?.("\x1b[B");
 		input?.handleInput?.("\r");
 		expect(host.session.settingsManager.getVerbosity()).toBe("medium");
 		let children = screenChildren(mode);
@@ -607,10 +620,16 @@ describe("InteractiveMode", () => {
 			.join("\n");
 		expect(assistantText).toContain("secret thoughts");
 
+		// 再次打开子菜单（预设为 medium），方向键选择 high
+		input?.handleInput?.("\r");
+		input?.handleInput?.("\x1b[B");
 		input?.handleInput?.("\r");
 		expect(host.session.settingsManager.getVerbosity()).toBe("high");
 		expect(screenChildren(mode).some((child) => child instanceof ActivityGroupComponent)).toBe(false);
 
+		// 再次打开子菜单（预设为 high），向下循环到 low
+		input?.handleInput?.("\r");
+		input?.handleInput?.("\x1b[B");
 		input?.handleInput?.("\r");
 		expect(host.session.settingsManager.getVerbosity()).toBe("low");
 		children = screenChildren(mode);

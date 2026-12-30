@@ -245,6 +245,8 @@ export interface EditorOptions {
 	boxed?: boolean;
 	/** Background applied to the boxed editor rows. */
 	background?: (text: string) => string;
+	/** Foreground colorizer for the half-row block edge below the boxed editor. */
+	backgroundEdge?: (text: string) => string;
 }
 
 const SLASH_COMMAND_SELECT_LIST_LAYOUT: SelectListLayoutOptions = {
@@ -301,6 +303,7 @@ export class Editor implements Component, Focusable {
 	private paddingX: number = 0;
 	private boxed: boolean = false;
 	private background?: (text: string) => string;
+	private backgroundEdge?: (text: string) => string;
 
 	// Store last render geometry for cursor navigation and mouse hit-testing.
 	private lastWidth: number = 80;
@@ -373,6 +376,7 @@ export class Editor implements Component, Focusable {
 		this.paddingX = Number.isFinite(paddingX) ? Math.max(0, Math.floor(paddingX)) : 0;
 		this.boxed = options.boxed ?? false;
 		this.background = options.background;
+		this.backgroundEdge = options.backgroundEdge;
 		const maxVisible = options.autocompleteMaxVisible ?? 5;
 		this.autocompleteMaxVisible = Number.isFinite(maxVisible) ? Math.max(3, Math.min(20, Math.floor(maxVisible))) : 5;
 	}
@@ -618,12 +622,16 @@ export class Editor implements Component, Focusable {
 		}
 
 		if (boxed) {
-			// 无边框，只有背景：上下各 1 行背景留白，与用户消息一致。
+			// 无边框，只有背景：顶部 1 行背景留白；底部用整行背景块留出 1 行 userMessageBg。
 			const backgroundRow = (line: string) =>
 				this.background ? applyBackgroundToLine(line, width, this.background) : line;
 			if (this.background) result.push(backgroundRow(""));
 			for (const entry of boxLines) result.push(backgroundRow(entry.line));
-			if (this.background) result.push(backgroundRow(""));
+			if (this.backgroundEdge) {
+				result.push(this.backgroundEdge("█".repeat(Math.max(1, Math.floor(width)))));
+			} else if (this.background) {
+				result.push(backgroundRow(""));
+			}
 		} else {
 			for (const entry of boxLines) result.push(entry.line);
 		}

@@ -342,6 +342,13 @@ export class Theme {
 		return ansi;
 	}
 
+	/** 把背景色当作前景色使用（半块字符着色）。 */
+	bgAsFg(color: ThemeBg, text: string): string {
+		const ansi = this.bgColors.get(color);
+		if (!ansi) throw new Error(`Unknown theme background color: ${color}`);
+		return `${ansi.replace("\x1b[48", "\x1b[38")}${text}\x1b[39m`;
+	}
+
 	getColorMode(): ColorMode {
 		return this.mode;
 	}

@@ -1727,6 +1727,16 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		if (visibleWidth(padded) === 0) return screen;
 		const result = [...screen];
 		result[row] = compositeTuiLine(result[row] ?? "", padded, clip.x, availableWidth, width);
+		// 头部下方留 1 行透明空白，避免与滚动内容粘连。
+		if (row + 1 < screen.length && !isImageLine(screen[row + 1] ?? "")) {
+			result[row + 1] = compositeTuiLine(
+				result[row + 1] ?? "",
+				" ".repeat(availableWidth),
+				clip.x,
+				availableWidth,
+				width,
+			);
+		}
 		this.pinnedHeaderRect = { row, column: clip.x, width: availableWidth };
 		this.pinnedHeaderPress = header.onPress;
 		return result;

@@ -8,6 +8,7 @@ import {
 	getKeybindings,
 	type Keybinding,
 	Loader,
+	MouseRegion,
 	Spacer,
 	stripTerminalSequences,
 	Text,
@@ -22,7 +23,7 @@ import {
 import { theme } from "../theme/theme.ts";
 
 // Preview line limit when not expanded (matches tool execution behavior)
-const PREVIEW_LINES = 20;
+const PREVIEW_LINES = 15;
 
 function formatKeyText(key: string): string {
 	return key
@@ -39,10 +40,6 @@ function formatKeyText(key: string): string {
 function keyText(keybinding: string, fallback: string): string {
 	const keys = getKeybindings().getKeys(keybinding as Keybinding);
 	return keys.length === 0 ? fallback : formatKeyText(keys.join("/"));
-}
-
-function keyHint(keybinding: string, fallback: string, description: string): string {
-	return theme.fg("dim", keyText(keybinding, fallback)) + theme.fg("muted", ` ${description}`);
 }
 
 /** Full-width horizontal rule used to frame bash output. */
@@ -114,7 +111,13 @@ export class BashExecutionComponent extends Container {
 		this.addChild(new DynamicBorder(borderColor));
 
 		this.contentContainer = new Container();
-		this.addChild(this.contentContainer);
+		this.addChild(
+			new MouseRegion(this.contentContainer, (event) => {
+				if (event.type !== "click" || event.button !== "left" || this.status === "running") return undefined;
+				this.setExpanded(!this.expanded);
+				return { handled: true };
+			}),
+		);
 
 		const header = new Text(theme.fg(this.colorKey, theme.bold(`$ ${command}`)), 1, 0);
 		this.contentContainer.addChild(header);
@@ -227,13 +230,9 @@ export class BashExecutionComponent extends Container {
 
 			if (hiddenLineCount > 0) {
 				if (this.expanded) {
-					statusParts.push(
-						`${theme.fg("muted", "(")}${keyHint("app.tools.expand", "ctrl+o", "to collapse")}${theme.fg("muted", ")")}`,
-					);
+					statusParts.push(theme.fg("muted", "(click to collapse)"));
 				} else {
-					statusParts.push(
-						`${theme.fg("muted", `... ${hiddenLineCount} more lines (`)}${keyHint("app.tools.expand", "ctrl+o", "to expand")}${theme.fg("muted", ")")}`,
-					);
+					statusParts.push(theme.fg("muted", `... ${hiddenLineCount} more lines (click to expand)`));
 				}
 			}
 

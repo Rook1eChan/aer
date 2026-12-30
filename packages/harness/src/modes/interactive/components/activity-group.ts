@@ -74,7 +74,6 @@ export class ActivityGroupComponent extends Container {
 	addTool(toolName: string, component: Component): void {
 		this.counts[toolCategory(toolName)] += 1;
 		this.body.addChild(component);
-		if (this.expanded) this.setChildExpanded(component, true);
 		this.updateDisplay();
 	}
 
@@ -88,7 +87,6 @@ export class ActivityGroupComponent extends Container {
 	setExpanded(expanded: boolean): void {
 		if (this.expanded === expanded) return;
 		this.expanded = expanded;
-		for (const child of this.body.children) this.setChildExpanded(child, expanded);
 		this.updateDisplay();
 		this.ui.requestRender();
 	}
@@ -114,11 +112,6 @@ export class ActivityGroupComponent extends Container {
 		if (this.thinkingActive === active) return;
 		this.thinkingActive = active;
 		this.updateDisplay();
-	}
-
-	private setChildExpanded(component: Component, expanded: boolean): void {
-		const candidate = component as Component & { setExpanded?: (value: boolean) => void };
-		if (typeof candidate.setExpanded === "function") candidate.setExpanded(expanded);
 	}
 
 	private updateDisplay(): void {

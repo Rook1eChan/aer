@@ -5,8 +5,8 @@
 ### Added
 
 - `TuiAltScreen` 新增组件级鼠标悬停追踪：指针移动时通知实现 `setHovered` 的组件进入/离开，并在状态变化时触发重绘。
-- `TuiAltScreen` 新增可点击的吸顶 header（`pinnedHeader` 选项），滚动时固定显示在主滚动区顶部；回调可接收当前悬停状态用于高亮。
-- `Editor` 新增 `boxed` / `background` 选项，支持无边框纯背景样式（内容上下各 1 行背景留白）；光标反显改用 `\x1b[27m` 以保留背景色。
+- `TuiAltScreen` 新增可点击的吸顶 header（`pinnedHeader` 选项），滚动时固定显示在主滚动区顶部；回调可接收当前悬停状态用于高亮，并在头部下方保留 1 行透明空白。
+- `Editor` 新增 `boxed` / `background` / `backgroundEdge` 选项，支持无边框纯背景样式（顶部 1 行背景留白，底部用整行背景块留出 1 行背景）；光标反显改用 `\x1b[27m` 以保留背景色。
 
 ### Fixed
 

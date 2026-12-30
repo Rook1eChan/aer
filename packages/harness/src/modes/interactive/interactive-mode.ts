@@ -62,7 +62,6 @@ import {
 	BannerComponent,
 	BashExecutionComponent,
 	CustomEditor,
-	ExpandableText,
 	FooterComponent,
 	QueuedFollowUpRow,
 	resolveToolRenderer,
@@ -155,7 +154,6 @@ export class InteractiveMode {
 	private documentContainer!: TranscriptDocumentContainer;
 	private banner?: BannerComponent;
 	private headerContainer!: Container;
-	private headerComponent?: ExpandableText;
 	private pendingContainer!: Container;
 	private statusContainer!: Container;
 	private widgetAbove!: Container;
@@ -166,8 +164,6 @@ export class InteractiveMode {
 	private inputResolver?: (text: string) => void;
 	private quit = false;
 	private initialized = false;
-	private toolExpanded = false;
-	private startupHelpExpanded = false;
 	private hideThinkingBlock = false;
 	private verbosity: Verbosity = DEFAULT_VERBOSITY;
 	private currentActivityGroup?: ActivityGroupComponent;
@@ -267,7 +263,6 @@ export class InteractiveMode {
 		initTheme(settings.getTheme());
 		this.hideThinkingBlock = settings.getSettings().hideThinkingBlock ?? false;
 		this.verbosity = settings.getVerbosity();
-		this.toolExpanded = this.verbosity === "high";
 		this.outputPad = settings.getOutputPad();
 		this.footerData.setCwd(this.session.projectDir);
 
@@ -290,6 +285,7 @@ export class InteractiveMode {
 			autocompleteMaxVisible: settings.getAutocompleteMaxVisible(),
 			boxed: true,
 			background: (text) => theme.bg("userMessageBg", text),
+			backgroundEdge: (text) => theme.bgAsFg("userMessageBg", text),
 		});
 		this.editor.onSubmit = (text) => this.onSubmit(text);
 		this.bindEditorKeybindings();
@@ -372,7 +368,6 @@ export class InteractiveMode {
 			this.tui,
 			this.session.projectDir,
 		);
-		component.setExpanded(this.toolExpanded);
 		return component;
 	}
 
@@ -385,7 +380,7 @@ export class InteractiveMode {
 
 	private getOrCreateActivityGroup(): ActivityGroupComponent {
 		if (!this.currentActivityGroup) {
-			const group = new ActivityGroupComponent(this.tui, { expanded: this.toolExpanded });
+			const group = new ActivityGroupComponent(this.tui);
 			this.documentContainer.addChild(group);
 			this.currentActivityGroup = group;
 		}
@@ -473,7 +468,6 @@ export class InteractiveMode {
 		const normalized = normalizeVerbosity(verbosity);
 		this.session.settingsManager.setVerbosity(normalized);
 		this.verbosity = normalized;
-		this.toolExpanded = normalized === "high";
 		if (!this.initialized) return;
 		if (this.session.isStreaming) {
 			this.rebuildOnSettle = true;
@@ -597,7 +591,6 @@ export class InteractiveMode {
 
 	private refreshStartupHeader(): void {
 		this.headerContainer.clear();
-		this.headerComponent = undefined;
 		if (this.session.settingsManager.getQuietStartup()) return;
 
 		const logo = [
@@ -610,68 +603,21 @@ export class InteractiveMode {
 			this.keyHint("app.exit", "exit"),
 			"/ commands",
 			"! bash",
-			this.keyHint("app.tools.expand", "more"),
 		].join(theme.fg("muted", " · "));
-		const expandedHints = [
-			this.keyHint("app.interrupt", "to interrupt"),
-			this.keyHint("app.clear", "to clear"),
-			`${this.keyText("app.clear")} twice to exit`,
-			this.keyHint("app.exit", "to exit (empty input)"),
-			this.keyHint("app.suspend", "to suspend"),
-			this.keyHint("tui.editor.deleteToLineEnd", "to delete to end"),
-			this.keyHint("app.thinking.cycle", "to cycle thinking level"),
-			`${this.keyText("app.model.cycleForward")}/${this.keyText("app.model.cycleBackward")} to cycle models`,
-			this.keyHint("app.model.select", "to select model"),
-			this.keyHint("app.tools.expand", "to expand tools and startup help"),
-			this.keyHint("app.thinking.toggle", "to expand thinking"),
-			this.keyHint("app.editor.external", "for external editor"),
-			`${this.keyText("app.message.followUp")} to queue follow-up`,
-			this.keyHint("app.message.dequeue", "to edit queued messages"),
-			this.keyHint("app.clipboard.pasteImage", "to paste image"),
-			"/ for commands",
-			"! to run bash",
-			"!! to run bash (no context)",
-			"drop files to attach",
-		].join("\n");
-		const note = theme.fg(
-			"dim",
-			`Press ${this.keyText("app.tools.expand")} to show full startup help and loaded resources.`,
-		);
 		const onboarding = theme.fg(
 			"dim",
 			`${APP_NAME} can explain its own features and look up its docs. Ask it how to use or extend ${APP_NAME}.`,
 		);
-		const collapsedResources = this.loadedResourceSections(false);
-		const expandedResources = this.loadedResourceSections(true);
-		const collapsed = [
-			logo,
-			compactHints,
-			note,
-			"",
-			onboarding,
-			...(collapsedResources.length > 0 ? ["", ...collapsedResources] : []),
-		].join("\n");
-		const expanded = [
-			logo,
-			expandedHints,
-			"",
-			onboarding,
-			...(expandedResources.length > 0 ? ["", ...expandedResources] : []),
-		].join("\n");
+		const resources = this.loadedResourceSections();
+		const content = [logo, compactHints, "", onboarding, ...(resources.length > 0 ? ["", ...resources] : [])].join(
+			"\n",
+		);
 
 		this.headerContainer.addChild(new Spacer(1));
-		const header = new ExpandableText(
-			() => collapsed,
-			() => expanded,
-			this.startupHelpExpanded,
-			1,
-			0,
-		);
-		this.headerComponent = header;
-		this.headerContainer.addChild(header);
+		this.headerContainer.addChild(new Text(content, 1, 0));
 	}
 
-	private loadedResourceSections(expanded: boolean): string[] {
+	private loadedResourceSections(): string[] {
 		const loader = this.session.resourceLoader;
 		const systemPromptSource = loader.getSystemPromptSource();
 		const contextFiles = [
@@ -694,11 +640,7 @@ export class InteractiveMode {
 		const lines: string[] = [];
 		for (const section of sections) {
 			lines.push(theme.fg("mdHeading", `[${section.name}]`));
-			if (expanded) {
-				for (const item of section.items) lines.push(theme.fg("dim", `  ${item}`));
-			} else {
-				lines.push(theme.fg("dim", `  ${section.items.join(", ")}`));
-			}
+			lines.push(theme.fg("dim", `  ${section.items.join(", ")}`));
 		}
 		return lines;
 	}
@@ -788,7 +730,6 @@ export class InteractiveMode {
 		this.editor.onAction("app.model.cycleForward", () => void this.cycleModel("forward"));
 		this.editor.onAction("app.model.cycleBackward", () => void this.cycleModel("backward"));
 		this.editor.onAction("app.model.select", () => this.openModelSelector());
-		this.editor.onAction("app.tools.expand", () => this.toggleToolExpansion());
 		this.editor.onAction("app.thinking.toggle", () => this.toggleThinkingBlocks());
 		this.editor.onAction("app.editor.external", () => void this.openExternalEditor());
 		this.editor.onAction("app.message.copy", () => void this.copyLastMessage());
@@ -876,26 +817,10 @@ export class InteractiveMode {
 		}
 	}
 
-	private toggleToolExpansion(): void {
-		this.toolExpanded = !this.toolExpanded;
-		this.startupHelpExpanded = !this.startupHelpExpanded;
-		this.headerComponent?.setExpanded(this.startupHelpExpanded);
-		for (const child of this.documentContainer.children) {
-			if (child instanceof ToolExecutionComponent) child.setExpanded(this.toolExpanded);
-			else if (child instanceof ActivityGroupComponent) child.setExpanded(this.toolExpanded);
-		}
-		for (const pending of this.pendingTools.values()) pending.component.setExpanded(this.toolExpanded);
-		this.showStatus(
-			this.verbosity === "low"
-				? `Activity: ${this.toolExpanded ? "expanded" : "collapsed"}`
-				: `Tool output: ${this.toolExpanded ? "expanded" : "collapsed"}`,
-		);
-	}
-
 	private toggleThinkingBlocks(): void {
 		if (this.verbosity === "low") {
 			this.showStatus(
-				"Thinking is folded into activity rows at low verbosity; use Ctrl+O to expand or change Verbosity in /settings",
+				"Thinking is folded into activity rows at low verbosity; click the activity row to expand or change Verbosity in /settings",
 			);
 			return;
 		}
@@ -1079,10 +1004,8 @@ export class InteractiveMode {
 			get theme() {
 				return theme as never;
 			},
-			getToolsExpanded: () => this.toolExpanded,
-			setToolsExpanded: (expanded) => {
-				this.toolExpanded = expanded;
-			},
+			getToolsExpanded: () => false,
+			setToolsExpanded: () => {},
 		};
 	}
 

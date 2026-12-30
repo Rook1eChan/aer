@@ -4,21 +4,21 @@ import {
 	type Component,
 	Container,
 	getCapabilities,
-	getKeybindings,
 	Image,
 	imageFallback,
-	type Keybinding,
-	MouseRegion,
 	Spacer,
 	stripTerminalSequences,
 	Text,
 	type Theme,
 	type TUI,
+	truncateToWidth,
+	visibleWidth,
 } from "@rook1echan/aer-tui";
 import type { ToolRenderContext, ToolRenderResultOptions } from "../../../extensions/types.ts";
-import { theme } from "../theme/theme.ts";
+import { type ThemeBg, theme } from "../theme/theme.ts";
 
-const FALLBACK_PREVIEW_LINES = 10;
+/** 工具卡片折叠时保留的内容行数（含命令/头部行与结果行）。 */
+const CONTENT_LINE_LIMIT = 15;
 
 type TuiMouseEvent = Parameters<Container["handleMouse"]>[0];
 
@@ -51,27 +51,6 @@ export interface ToolExecutionResult {
 	isError: boolean;
 }
 
-function formatKeyText(key: string): string {
-	return key
-		.split("/")
-		.map((entry) =>
-			entry
-				.split("+")
-				.map((part) => (process.platform === "darwin" && part.toLowerCase() === "alt" ? "option" : part))
-				.join("+"),
-		)
-		.join("/");
-}
-
-function keyText(keybinding: string, fallback: string): string {
-	const keys = getKeybindings().getKeys(keybinding as Keybinding);
-	return keys.length === 0 ? fallback : formatKeyText(keys.join("/"));
-}
-
-function keyHint(keybinding: string, fallback: string, description: string): string {
-	return theme.fg("dim", keyText(keybinding, fallback)) + theme.fg("muted", ` ${description}`);
-}
-
 function getTextOutput(
 	result: { content: AgentToolResult<unknown>["content"] } | undefined,
 	showImages: boolean,
@@ -100,9 +79,7 @@ function getTextOutput(
 export class ToolExecutionComponent extends Container {
 	private contentBox: Box;
 	private contentText: Text;
-	private contentTextRegion: MouseRegion;
 	private selfRenderContainer: Container;
-	private selfRenderHeight = 0;
 	private callRendererComponent?: Component;
 	private resultRendererComponent?: Component;
 	private rendererState: unknown = {};
@@ -112,6 +89,7 @@ export class ToolExecutionComponent extends Container {
 	private toolCallId: string;
 	private args: unknown;
 	private expanded = false;
+	private currentBgKey: ThemeBg = "toolPendingBg";
 	private showImages: boolean;
 	private imageWidthCells: number;
 	private isPartial = true;
@@ -146,13 +124,12 @@ export class ToolExecutionComponent extends Container {
 
 		this.contentBox = new Box(1, 1, (text: string) => theme.bg("toolPendingBg", text));
 		this.contentText = new Text("", 1, 1, (text: string) => theme.bg("toolPendingBg", text));
-		this.contentTextRegion = this.createResultRegion(this.contentText);
 		this.selfRenderContainer = new Container();
 
 		if (this.hasRendererDefinition()) {
 			this.addChild(this.getRenderShell() === "self" ? this.selfRenderContainer : this.contentBox);
 		} else {
-			this.addChild(this.contentTextRegion);
+			this.addChild(this.contentText);
 		}
 
 		this.updateDisplay();
@@ -188,7 +165,7 @@ export class ToolExecutionComponent extends Container {
 			executionStarted: this.executionStarted,
 			argsComplete: this.argsComplete,
 			isPartial: this.isPartial,
-			expanded: this.expanded,
+			expanded: this.isExpanded(),
 			showImages: this.showImages,
 			isError: this.result?.isError ?? false,
 		};
@@ -204,22 +181,19 @@ export class ToolExecutionComponent extends Container {
 			return undefined;
 		}
 
-		const lines = output.split("\n");
-		const displayLines = this.expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);
-		const remaining = lines.length - displayLines.length;
-		let text = displayLines.map((line) => theme.fg("toolOutput", line)).join("\n");
-		if (remaining > 0) {
-			text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "ctrl+o", "to expand")}${theme.fg("muted", ")")}`;
-		}
-		return new Text(text, 0, 0);
+		return new Text(
+			output
+				.split("\n")
+				.map((line) => theme.fg("toolOutput", line))
+				.join("\n"),
+			0,
+			0,
+		);
 	}
 
-	private createResultRegion(component: Component): MouseRegion {
-		return new MouseRegion(component, (event) => {
-			if (!this.result || event.type !== "click" || event.button !== "left") return undefined;
-			this.setExpanded(!this.expanded);
-			return { handled: true };
-		});
+	/** 工具卡片默认折叠；鼠标点击切换展开/收起。 */
+	isExpanded(): boolean {
+		return this.expanded;
 	}
 
 	updateArgs(args: unknown): void {
@@ -245,9 +219,11 @@ export class ToolExecutionComponent extends Container {
 		this.updateDisplay();
 	}
 
-	setExpanded(expanded: boolean): void {
-		this.expanded = expanded;
+	/** 鼠标点击切换该卡片的展开/收起。 */
+	toggleExpanded(): void {
+		this.expanded = !this.expanded;
 		this.updateDisplay();
+		this.ui.requestRender();
 	}
 
 	setShowImages(show: boolean): void {
@@ -270,50 +246,80 @@ export class ToolExecutionComponent extends Container {
 			return [];
 		}
 
+		const lines: string[] = [""];
 		if (this.hasRendererDefinition() && this.getRenderShell() === "self") {
 			const contentLines = this.selfRenderContainer.render(width);
-			this.selfRenderHeight = contentLines.length;
 			if (contentLines.length === 0 && this.imageComponents.length === 0) {
 				return [];
 			}
-
-			const lines: string[] = [];
 			if (contentLines.length > 0) {
-				lines.push("");
-				lines.push(...contentLines);
-			}
-			for (let i = 0; i < this.imageComponents.length; i++) {
-				const spacer = this.imageSpacers[i];
-				if (spacer) {
-					lines.push(...spacer.render(width));
-				}
-				const imageComponent = this.imageComponents[i];
-				if (imageComponent) {
-					lines.push(...imageComponent.render(width));
+				if (this.expanded || contentLines.length <= CONTENT_LINE_LIMIT) {
+					lines.push(...contentLines);
+				} else {
+					lines.push(...contentLines.slice(0, CONTENT_LINE_LIMIT));
+					lines.push(
+						theme.fg("muted", `… (${contentLines.length - CONTENT_LINE_LIMIT} more lines, click to expand)`),
+					);
 				}
 			}
-			return lines;
+		} else {
+			const card = this.hasRendererDefinition() ? this.contentBox : this.contentText;
+			lines.push(...this.foldCardLines(card.render(width), width));
 		}
 
-		return super.render(width);
+		for (let i = 0; i < this.imageComponents.length; i++) {
+			const spacer = this.imageSpacers[i];
+			if (spacer) lines.push(...spacer.render(width));
+			const imageComponent = this.imageComponents[i];
+			if (imageComponent) lines.push(...imageComponent.render(width));
+		}
+		return lines;
+	}
+
+	/** 折叠时只保留卡片内容的前 15 行（含命令/头部与结果），末尾追加折叠提示。 */
+	private foldCardLines(cardLines: string[], width: number): string[] {
+		if (cardLines.length < 3) return cardLines;
+		const content = cardLines.slice(1, -1);
+		if (this.expanded || content.length <= CONTENT_LINE_LIMIT) return cardLines;
+		const visible = content.slice(0, CONTENT_LINE_LIMIT);
+		const remaining = content.length - CONTENT_LINE_LIMIT;
+		const hint = this.renderHintRow(width, `… (${remaining} more lines, click to expand)`);
+		return [cardLines[0]!, ...visible, hint, cardLines[cardLines.length - 1]!];
+	}
+
+	private renderHintRow(width: number, text: string): string {
+		const innerWidth = Math.max(0, width - 2);
+		const styled = theme.fg("muted", text);
+		const clipped = truncateToWidth(styled, innerWidth, "…");
+		const paddedInner = clipped + " ".repeat(Math.max(0, innerWidth - visibleWidth(clipped)));
+		const row = ` ${paddedInner}`;
+		const padded = row + " ".repeat(Math.max(0, width - visibleWidth(row)));
+		return theme.bg(this.currentBgKey, padded);
 	}
 
 	override handleMouse(event: TuiMouseEvent): ReturnType<Container["handleMouse"]> {
-		if (!this.hasRendererDefinition() || this.getRenderShell() !== "self") return super.handleMouse(event);
-		if (event.y <= 0 || event.y > this.selfRenderHeight) return undefined;
-		return this.selfRenderContainer.handleMouse({
-			...event,
-			y: event.y - 1,
-			height: this.selfRenderHeight,
-		});
+		const handled = super.handleMouse(event);
+		if (handled) return handled;
+		if (event.type === "click" && event.button === "left" && event.y >= 1) {
+			this.toggleExpanded();
+			return {
+				handled: true,
+				target: {
+					component: this,
+					originX: event.screenX - event.x,
+					originY: event.screenY - event.y,
+					width: event.width,
+					height: event.height,
+				},
+			};
+		}
+		return undefined;
 	}
 
 	private updateDisplay(): void {
-		const bgFn = this.isPartial
-			? (text: string) => theme.bg("toolPendingBg", text)
-			: this.result?.isError
-				? (text: string) => theme.bg("toolErrorBg", text)
-				: (text: string) => theme.bg("toolSuccessBg", text);
+		const bgKey: ThemeBg = this.isPartial ? "toolPendingBg" : this.result?.isError ? "toolErrorBg" : "toolSuccessBg";
+		this.currentBgKey = bgKey;
+		const bgFn = (text: string) => theme.bg(bgKey, text);
 
 		let hasContent = false;
 		this.hideComponent = false;
@@ -326,17 +332,17 @@ export class ToolExecutionComponent extends Container {
 
 			const callRenderer = this.getCallRenderer();
 			if (!callRenderer) {
-				renderContainer.addChild(this.createResultRegion(this.createCallFallback()));
+				renderContainer.addChild(this.createCallFallback());
 				hasContent = true;
 			} else {
 				try {
 					const component = callRenderer(this.args, theme, this.getRenderContext(this.callRendererComponent));
 					this.callRendererComponent = component;
-					renderContainer.addChild(this.createResultRegion(component));
+					renderContainer.addChild(component);
 					hasContent = true;
 				} catch {
 					this.callRendererComponent = undefined;
-					renderContainer.addChild(this.createResultRegion(this.createCallFallback()));
+					renderContainer.addChild(this.createCallFallback());
 					hasContent = true;
 				}
 			}
@@ -346,25 +352,25 @@ export class ToolExecutionComponent extends Container {
 				if (!resultRenderer) {
 					const component = this.createResultFallback();
 					if (component) {
-						renderContainer.addChild(this.createResultRegion(component));
+						renderContainer.addChild(component);
 						hasContent = true;
 					}
 				} else {
 					try {
 						const component = resultRenderer(
 							{ content: this.result.content, details: this.result.details },
-							{ expanded: this.expanded, isPartial: this.isPartial },
+							{ expanded: this.isExpanded(), isPartial: this.isPartial },
 							theme,
 							this.getRenderContext(this.resultRendererComponent),
 						);
 						this.resultRendererComponent = component;
-						renderContainer.addChild(this.createResultRegion(component));
+						renderContainer.addChild(component);
 						hasContent = true;
 					} catch {
 						this.resultRendererComponent = undefined;
 						const component = this.createResultFallback();
 						if (component) {
-							renderContainer.addChild(this.createResultRegion(component));
+							renderContainer.addChild(component);
 							hasContent = true;
 						}
 					}
@@ -426,13 +432,7 @@ export class ToolExecutionComponent extends Container {
 		}
 		const output = this.getTextOutput();
 		if (output) {
-			const lines = output.split("\n");
-			const displayLines = this.expanded ? lines : lines.slice(0, FALLBACK_PREVIEW_LINES);
-			text += `\n${displayLines.join("\n")}`;
-			const remaining = lines.length - displayLines.length;
-			if (remaining > 0) {
-				text += `${theme.fg("muted", `\n... (${remaining} more lines,`)} ${keyHint("app.tools.expand", "ctrl+o", "to expand")}${theme.fg("muted", ")")}`;
-			}
+			text += `\n${output}`;
 		}
 		return text;
 	}

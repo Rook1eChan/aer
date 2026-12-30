@@ -211,6 +211,33 @@ class ThemeSubmenu extends Container {
 	}
 }
 
+const VERBOSITY_ITEMS: SelectItem[] = [
+	{ value: "low", label: "Low", description: "Fold tools and thinking into activity rows" },
+	{ value: "medium", label: "Medium", description: "Show each step and thinking blocks" },
+	{ value: "high", label: "High", description: "Show each step and full thinking details" },
+];
+
+class VerbositySubmenu extends Container {
+	private readonly list: SelectSubmenu;
+
+	constructor(currentVerbosity: Verbosity, onSelect: (verbosity: Verbosity) => void, onCancel: () => void) {
+		super();
+		this.list = new SelectSubmenu(
+			"Verbosity",
+			"Transcript detail level.",
+			VERBOSITY_ITEMS,
+			currentVerbosity,
+			(value) => onSelect(value as Verbosity),
+			onCancel,
+		);
+		this.addChild(this.list);
+	}
+
+	handleInput(data: string): void {
+		this.list.handleInput(data);
+	}
+}
+
 /** Main settings selector component. */
 export class SettingsSelectorComponent extends Container {
 	private readonly settingsList: SettingsList;
@@ -263,9 +290,14 @@ export class SettingsSelectorComponent extends Container {
 				id: "verbosity",
 				label: "Verbosity",
 				description:
-					"Transcript detail: low folds tools and thinking into activity rows; medium shows each step; high expands tool details",
+					"Transcript detail: low folds tools and thinking into activity rows; medium/high show each step and thinking blocks",
 				currentValue: config.verbosity,
-				values: ["low", "medium", "high"],
+				submenu: (currentValue, done) =>
+					new VerbositySubmenu(
+						currentValue as Verbosity,
+						(value) => done(value),
+						() => done(),
+					),
 			},
 			{
 				id: "hide-thinking",
