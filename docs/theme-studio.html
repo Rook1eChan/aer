@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>aer Theme Studio</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --ui-bg: #111318;
+    --ui-panel: #181b22;
+    --ui-border: #2a2f3a;
+    --ui-text: #d8dee9;
+    --ui-muted: #8b93a7;
+    --ui-accent: #7699fe;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  code, pre, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+
+  #app { display: flex; flex-direction: column; min-height: 100vh; }
+  header.topbar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    padding: 10px 14px; border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-panel); position: sticky; top: 0; z-index: 20;
+  }
+  header.topbar h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: .2px; }
+  header.topbar .badge {
+    font-size: 11px; color: var(--ui-muted); border: 1px solid var(--ui-border);
+    border-radius: 999px; padding: 2px 8px;
+  }
+  .spacer { flex: 1 1 auto; }
+  .btn {
+    border: 1px solid var(--ui-border); background: #20242e; color: var(--ui-text);
+    border-radius: 6px; padding: 5px 10px; font-size: 12px;
+  }
+  .btn:hover { border-color: var(--ui-accent); }
+  .btn.primary { background: #263a66; border-color: #3b5aa0; }
+  input[type="text"], select {
+    background: #12151c; border: 1px solid var(--ui-border); border-radius: 6px;
+    padding: 5px 8px; color: var(--ui-text); min-width: 0;
+  }
+  input[type="text"]:focus, select:focus { outline: 1px solid var(--ui-accent); border-color: var(--ui-accent); }
+
+  .workspace {
+    display: grid; grid-template-columns: 310px minmax(420px, 1fr) 390px;
+    gap: 12px; padding: 12px; align-items: start; flex: 1;
+  }
+  @media (max-width: 1280px) {
+    .workspace { grid-template-columns: 300px 1fr; }
+    .tokens-panel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+    .tokens-panel { grid-column: auto; }
+  }
+  .panel {
+    background: var(--ui-panel); border: 1px solid var(--ui-border);
+    border-radius: 10px; overflow: hidden;
+  }
+  .panel-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; border-bottom: 1px solid var(--ui-border);
+    font-weight: 600; font-size: 12px; letter-spacing: .3px;
+  }
+  .panel-body { padding: 10px 12px; }
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .theme-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    max-height: 250px; overflow: auto; padding-right: 2px;
+  }
+  .theme-btn {
+    display: flex; align-items: center; gap: 7px; padding: 5px 7px;
+    border-radius: 6px; border: 1px solid var(--ui-border); background: #141821;
+    text-align: left; min-width: 0;
+  }
+  .theme-btn:hover { border-color: var(--ui-accent); }
+  .theme-btn.active { border-color: var(--ui-accent); background: #1b2436; }
+  .theme-dot {
+    width: 18px; height: 18px; border-radius: 5px; flex: 0 0 auto;
+    display: grid; place-items: center; font-size: 9px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,.15);
+  }
+  .theme-btn span.name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+
+  .picker-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .picker-swatch {
+    width: 44px; height: 34px; border-radius: 7px; border: 1px solid var(--ui-border); flex: 0 0 auto;
+  }
+  .picker-token { font-family: ui-monospace, monospace; font-size: 12px; color: #cfd6e6; word-break: break-all; }
+  .picker-token small { display: block; color: var(--ui-muted); font-family: ui-sans-serif, system-ui, sans-serif; margin-top: 2px; }
+  input[type="color"] {
+    width: 38px; height: 28px; padding: 0; border: 1px solid var(--ui-border);
+    border-radius: 5px; background: transparent; cursor: pointer;
+  }
+  input[type="color"].big { width: 64px; height: 44px; }
+  .slider-row { display: grid; grid-template-columns: 18px 1fr 44px; gap: 8px; align-items: center; margin: 5px 0; }
+  .slider-row input[type="range"] { width: 100%; accent-color: var(--ui-accent); }
+  .slider-row output { text-align: right; color: var(--ui-muted); font-variant-numeric: tabular-nums; }
+  .preset-grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 8px; }
+  .preset {
+    width: 100%; aspect-ratio: 1; border-radius: 4px; border: 1px solid rgba(255,255,255,.14);
+    padding: 0;
+  }
+  .preset:hover { transform: scale(1.08); border-color: #fff; }
+  .export-pre {
+    margin: 0; padding: 9px 10px; max-height: 180px; overflow: auto;
+    background: #0d1016; border-top: 1px solid var(--ui-border);
+    font-size: 10.5px; line-height: 1.45; color: #b8c4df; white-space: pre;
+  }
+
+  /* ---------------- Mock aer UI ---------------- */
+  .preview-panel .panel-body { padding: 14px; }
+  .aer-frame {
+    border: 1px solid var(--ui-border); border-radius: 10px; padding: 12px;
+    background: #050608; display: flex; flex-direction: column;
+    min-height: 690px; max-height: 76vh; overflow: auto;
+    background: var(--pageBg);
+  }
+  .aer-window {
+    --font: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    font-family: var(--font); color: var(--text);
+    background: var(--pageBg); width: 100%; flex: 1;
+    display: flex; flex-direction: column; justify-content: space-between;
+    font-size: 12.5px; line-height: 1.45; min-height: 640px;
+  }
+  .aer-banner {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 12px; border: 1px solid var(--borderMuted); border-radius: 7px;
+    color: var(--text); margin-bottom: 10px;
+  }
+  .aer-banner .b-icon { color: var(--accent); font-weight: 700; }
+  .aer-banner .b-title { font-weight: 700; color: var(--text); }
+  .aer-banner .b-meta { color: var(--muted); font-size: 11px; }
+  .aer-transcript {
+    flex: 1 1 auto; display: flex; gap: 8px; min-height: 0;
+  }
+  .scrollbar {
+    width: 8px; flex: 0 0 auto; background: var(--scrollbarTrack); border-radius: 4px;
+    position: relative; margin: 2px 0;
+  }
+  .scrollbar .thumb {
+    position: absolute; top: 12px; left: 1px; right: 1px; height: 70px;
+    background: var(--scrollbarThumb); border-radius: 3px;
+  }
+  .transcript-content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+  .user-msg {
+    background: var(--userMessageBg); color: var(--userMessageText);
+    padding: 8px 10px; border-radius: 3px; white-space: pre-wrap;
+  }
+  .assistant { color: var(--text); display: flex; flex-direction: column; gap: 6px; padding: 0 2px; }
+  .assistant p { margin: 0; }
+  .assistant h3 { margin: 0; color: var(--mdHeading); font-size: 13.5px; }
+  .assistant ul { margin: 0; padding-left: 18px; }
+  .assistant li::marker { color: var(--mdListBullet); }
+  .assistant blockquote {
+    margin: 0; padding: 2px 0 2px 9px; border-left: 2px solid var(--mdQuoteBorder);
+    color: var(--mdQuote);
+  }
+  .assistant hr { border: 0; border-top: 1px solid var(--mdHr); width: 100%; margin: 2px 0; }
+  .md-link { color: var(--mdLink); text-decoration: underline; }
+  .md-linkurl { color: var(--mdLinkUrl); font-size: 11px; }
+  .md-code { color: var(--mdCode); }
+  .codeblock {
+    margin: 0; padding: 8px 10px; background: var(--cardBg);
+    border: 1px solid var(--mdCodeBlockBorder); border-radius: 4px;
+    color: var(--mdCodeBlock); overflow-x: auto; font-size: 12px; line-height: 1.5;
+  }
+  .syn-comment { color: var(--syntaxComment); }
+  .syn-keyword { color: var(--syntaxKeyword); }
+  .syn-function { color: var(--syntaxFunction); }
+  .syn-variable { color: var(--syntaxVariable); }
+  .syn-string { color: var(--syntaxString); }
+  .syn-number { color: var(--syntaxNumber); }
+  .syn-type { color: var(--syntaxType); }
+  .syn-operator { color: var(--syntaxOperator); }
+  .syn-punctuation { color: var(--syntaxPunctuation); }
+
+  .thinking-block {
+    border-left: 2px solid var(--thinkingMedium); padding: 4px 0 4px 9px;
+    color: var(--thinkingText); font-style: italic; white-space: pre-wrap;
+  }
+  .thinking-label { color: var(--thinkingMedium); font-style: normal; font-size: 11px; margin-right: 6px; }
+  .activity-row {
+    display: flex; align-items: center; gap: 6px; padding: 2px 4px;
+    border-radius: 3px; color: var(--muted);
+  }
+  .activity-row .activity-marker { color: var(--accent); }
+  .activity-row .activity-running { color: var(--dim); font-size: 11.5px; margin-left: 4px; }
+  .activity-row.hovered { background: var(--selectedBg); }
+  .activity-row.hovered .activity-summary { color: var(--text); }
+
+  .tool-card {
+    border-radius: 3px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px;
+    border-left: 2px solid transparent;
+  }
+  .tool-card.success { background: var(--toolSuccessBg); border-left-color: var(--success); }
+  .tool-card.pending { background: var(--toolPendingBg); border-left-color: var(--warning); }
+  .tool-card.error { background: var(--toolErrorBg); border-left-color: var(--error); }
+  .tool-header { color: var(--toolTitle); font-weight: 700; }
+  .tool-header .tool-prompt { color: var(--muted); font-weight: 400; margin: 0 2px; }
+  .tool-header .tool-arg { color: var(--accent); }
+  .tool-output { color: var(--toolOutput); white-space: pre-wrap; font-weight: 400; }
+  .tool-error-line { color: var(--error); white-space: pre-wrap; }
+  .tool-hint { color: var(--muted); font-size: 11px; }
+  .diff-line { font-size: 12px; white-space: pre; }
+  .diff-add { color: var(--toolDiffAdded); }
+  .diff-rem { color: var(--toolDiffRemoved); }
+  .diff-ctx { color: var(--toolDiffContext); }
+  .custom-msg {
+    background: var(--customMessageBg); color: var(--customMessageText);
+    padding: 7px 10px; border-radius: 3px;
+  }
+  .custom-label { color: var(--customMessageLabel); font-weight: 700; margin-right: 6px; }
+  .status-line { padding: 0 2px; white-space: pre-wrap; }
+  .status-line.success { color: var(--success); }
+  .status-line.warning { color: var(--warning); }
+  .status-line.error { color: var(--error); }
+  .status-line.muted { color: var(--muted); }
+  .status-line.dim { color: var(--dim); }
+  .selected-row { background: var(--selectedBg); color: var(--text); padding: 4px 7px; border-radius: 3px; }
+  .search-row { padding: 2px 4px; color: var(--text); }
+  .search-match { background: var(--searchMatchBg); color: var(--searchMatchText); padding: 0 2px; border-radius: 2px; }
+  .info-box { background: var(--infoBg); color: var(--text); padding: 5px 8px; border-radius: 3px; }
+  .bash-mode-block {
+    border-left: 2px solid var(--bashMode); padding: 4px 8px; color: var(--toolOutput);
+    background: var(--cardBg); border-radius: 2px; white-space: pre-wrap;
+  }
+  .thinking-levels, .border-samples { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .think-badge {
+    border: 1px solid currentColor; border-radius: 3px; padding: 1px 6px; font-size: 11px;
+  }
+  .border-chip {
+    border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; font-size: 11px; color: var(--muted);
+  }
+  .border-chip.accent { border-color: var(--borderAccent); color: var(--text); }
+  .border-chip.muted { border-color: var(--borderMuted); color: var(--dim); }
+
+  .aer-input-block { margin-top: 10px; }
+  .input-spacer { height: 12px; }
+  .input-box { background: var(--userMessageBg); border-radius: 2px; padding: 7px 10px; }
+  .input-line { display: flex; align-items: center; color: var(--text); min-height: 18px; }
+  .input-cursor { display: inline-block; width: 7px; height: 15px; background: var(--text); margin-left: 1px; vertical-align: middle; }
+  .input-hint { color: var(--dim); font-size: 11px; margin-top: 2px; }
+  .aer-footer {
+    display: flex; justify-content: space-between; gap: 10px; padding: 6px 2px 0;
+    color: var(--muted); font-size: 11.5px; border-top: 1px solid var(--borderMuted); margin-top: 0;
+  }
+
+  /* ---------------- Token list ---------------- */
+  .tokens-panel .panel-body { padding: 0; }
+  .token-search { padding: 8px 10px; border-bottom: 1px solid var(--ui-border); }
+  .token-search input { width: 100%; }
+  .token-groups { max-height: 76vh; overflow: auto; padding: 0 0 8px; }
+  .token-group-title {
+    position: sticky; top: 0; z-index: 2; background: #1a1e27;
+    padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .6px;
+    color: var(--ui-muted); border-bottom: 1px solid var(--ui-border);
+  }
+  .token-row {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr) 38px 76px 26px;
+    gap: 6px; align-items: center; padding: 4px 10px; border-bottom: 1px solid #20242c;
+  }
+  .token-row:hover { background: #1b202a; }
+  .token-row.active { background: #1d2940; }
+  .token-chip {
+    width: 24px; height: 20px; border-radius: 4px; display: grid; place-items: center;
+    font-size: 10px; font-weight: 800; border: 1px solid rgba(255,255,255,.12);
+  }
+  .token-meta { min-width: 0; }
+  .token-key { font-family: ui-monospace, monospace; font-size: 11.5px; color: #dbe3f4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .token-label { color: var(--ui-muted); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .token-row input[type="color"] { width: 34px; height: 24px; }
+  .token-row input.hex-input {
+    width: 100%; padding: 3px 5px; font-family: ui-monospace, monospace; font-size: 11px;
+  }
+  .token-row .reset-btn {
+    border: 1px solid transparent; background: transparent; color: var(--ui-muted);
+    border-radius: 4px; padding: 2px 3px; font-size: 12px;
+  }
+  .token-row .reset-btn:hover { color: #fff; border-color: var(--ui-border); }
+  .gallery-panel { margin: 0 12px 12px; }
+  .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+  .gallery-card {
+    display: flex; flex-direction: column; gap: 5px; padding: 7px 8px;
+    border-radius: 7px; border: 1px solid var(--ui-border); background: #141821; text-align: left;
+  }
+  .gallery-card:hover { border-color: var(--ui-accent); }
+  .gallery-card.active { border-color: var(--ui-accent); background: #1b2436; }
+  .gallery-card .g-name { font-size: 11.5px; color: var(--ui-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gallery-card .g-strip { display: grid; grid-template-columns: repeat(6, 1fr); height: 12px; border-radius: 3px; overflow: hidden; border: 1px solid rgba(255,255,255,.1); }
+  .gallery-card .g-strip span { display: block; }
+  .toast {
+    position: fixed; right: 16px; bottom: 16px; background: #24304a; border: 1px solid var(--ui-accent);
+    color: #fff; padding: 8px 12px; border-radius: 8px; font-size: 12px; opacity: 0;
+    transform: translateY(6px); transition: .18s; pointer-events: none; z-index: 50;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <h1>aer Theme Studio</h1>
+    <span class="badge" id="status-badge">内置主题：dark</span>
+    <label style="display:flex;align-items:center;gap:6px;">
+      <span style="color:var(--ui-muted);font-size:12px;">主题名</span>
+      <input id="name-input" type="text" value="dark" style="width:150px;" spellcheck="false" />
+    </label>
+    <button class="btn" id="new-theme-btn">＋ 新建主题</button>
+    <button class="btn" id="reset-theme-btn">↺ 重置为模板</button>
+    <div class="spacer"></div>
+    <select id="theme-select" title="选择内置主题"></select>
+    <button class="btn" id="copy-json-btn">复制 JSON</button>
+    <button class="btn primary" id="download-json-btn">下载主题 JSON</button>
+  </header>
+
+  <div class="workspace">
+    <div class="sidebar">
+      <section class="panel">
+        <div class="panel-head"><span>内置主题（<span id="theme-count"></span>）</span><span style="color:var(--ui-muted);font-weight:400;">点击切换预览</span></div>
+        <div class="panel-body">
+          <div class="theme-grid" id="theme-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span>颜色选择器</span><span style="color:var(--ui-muted);font-weight:400;">点击右侧颜色项选中</span></div>
+        <div class="panel-body">
+          <div class="picker-row">
+            <div class="picker-swatch" id="picker-swatch"></div>
+            <div class="picker-token" id="picker-token">accent<small>点击任意颜色项开始编辑</small></div>
+            <div class="spacer"></div>
+            <input class="big" id="picker-color" type="color" />
+          </div>
+          <div class="picker-row">
+            <span style="color:var(--ui-muted);font-size:12px;">HEX</span>
+            <input id="picker-hex" type="text" class="mono" style="flex:1;" maxlength="7" spellcheck="false" />
+          </div>
+          <div class="slider-row"><span style="color:#ff6b6b;">R</span><input id="picker-r" type="range" min="0" max="255" /><output id="picker-r-out">0</output></div>
+          <div class="slider-row"><span style="color:#6bff8b;">G</span><input id="picker-g" type="range" min="0" max="255" /><output id="picker-g-out">0</output></div>
+          <div class="slider-row"><span style="color:#6b9bff;">B</span><input id="picker-b" type="range" min="0" max="255" /><output id="picker-b-out">0</output></div>
+          <div style="margin-top:8px;color:var(--ui-muted);font-size:11px;">快捷色板（应用到当前选中项）</div>
+          <div class="preset-grid" id="preset-grid"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><span>主题 JSON</span><span style="color:var(--ui-muted);font-weight:400;">可保存到 ~/.aer/agent/themes/</span></div>
+        <pre class="export-pre" id="json-preview"></pre>
+      </section>
+    </div>
+
+    <section class="panel preview-panel">
+      <div class="panel-head"><span>aer 界面预览</span><span style="color:var(--ui-muted);font-weight:400;">切换主题 / 修改颜色实时生效</span></div>
+      <div class="panel-body">
+        <div class="aer-frame">
+          <div class="aer-window" id="aer-window">
+            <div>
+              <div class="aer-banner">
+                <span><span class="b-icon">●</span> <span class="b-title">修改 aer 主题</span></span>
+                <span class="b-meta">fullscreen · banner</span>
+              </div>
+              <div class="aer-transcript">
+                <div class="transcript-content">
+                  <div class="user-msg">帮我把工具卡片改成 opencode 风格，并加上折叠</div>
+                  <div class="assistant">
+                    <p>好的，我来更新 <code class="md-code">tool-renderers.ts</code>，主要改动：</p>
+                    <h3>工具卡片渲染</h3>
+                    <ul><li>bash / edit / write / read 定制渲染</li><li>内容超过 15 行自动折叠</li></ul>
+                    <blockquote>点击工具卡片可展开完整内容</blockquote>
+                    <pre class="codeblock"><code><span class="syn-comment">// syntax sample (highlight.js)</span>
+<span class="syn-keyword">export function</span> <span class="syn-function">renderTool</span>(<span class="syn-variable">args</span>: <span class="syn-type">ToolArgs</span>) {
+  <span class="syn-keyword">const</span> limit = <span class="syn-number">15</span><span class="syn-punctuation">;</span>
+  <span class="syn-keyword">return</span> <span class="syn-string">"bash $ cmd"</span> <span class="syn-operator">+</span> limit<span class="syn-punctuation">;</span>
+}</code></pre>
+                    <hr />
+                    <p><span class="md-link">文档链接</span> <span class="md-linkurl">https://example.com/docs</span> · 行内代码 <span class="md-code">userMessageBg</span></p>
+                  </div>
+                  <div class="thinking-block"><span class="thinking-label">Thinking</span>先检查 diff，再决定折叠阈值，最后验证渲染效果……</div>
+                  <div class="activity-row">
+                    <span class="activity-marker">▸</span>
+                    <span class="activity-summary">1 command, 1 thought, 1 read</span>
+                    <span class="activity-running">Running bash…</span>
+                  </div>
+                  <div class="activity-row hovered">
+                    <span class="activity-marker">▸</span>
+                    <span class="activity-summary">hovered activity row（悬停高亮）</span>
+                  </div>
+                  <div class="tool-card success">
+                    <div class="tool-header"><span class="tool-title">bash</span> <span class="tool-prompt">$</span>echo "hello" &amp;&amp; ls -la</div>
+                    <div class="tool-output">total 8
+drwxr-xr-x  4 user user 4096 Dec 30 20:00 .
+-rw-r--r--  1 user user  128 Dec 30 20:00 README.md</div>
+                    <div class="tool-hint">… (3 more lines, click to expand)</div>
+                  </div>
+                  <div class="tool-card pending">
+                    <div class="tool-header"><span class="tool-title">read</span> <span class="tool-arg">src/theme.ts:1-40</span></div>
+                    <div class="tool-hint">pending / running tool card</div>
+                  </div>
+                  <div class="tool-card error">
+                    <div class="tool-header"><span class="tool-title">bash</span> <span class="tool-prompt">$</span>exit 1</div>
+                    <div class="tool-error-line">Error: command failed with exit code 1</div>
+                  </div>
+                  <div class="tool-card success">
+                    <div class="tool-header"><span class="tool-title">edit</span> <span class="tool-arg">src/foo.ts</span></div>
+                    <div class="diff-line diff-add">+  12 const x = 1;</div>
+                    <div class="diff-line diff-rem">-  12 const x = 0;</div>
+                    <div class="diff-line diff-ctx">   13 return x;</div>
+                  </div>
+                  <div class="tool-card success">
+                    <div class="tool-header"><span class="tool-title">write</span> <span class="tool-arg">src/new.ts</span></div>
+                    <div class="tool-output"><span class="syn-keyword">export</span> <span class="syn-keyword">const</span> a = <span class="syn-number">1</span>;</div>
+                  </div>
+                  <div class="custom-msg"><span class="custom-label">[follow up]</span>队列中的 follow up 消息（同款用户消息背景）</div>
+                  <div class="info-box">infoBg · 信息块 / 提示区域</div>
+                  <div class="status-line success">✓ Session compacted: 42,000 → 1,200 tokens</div>
+                  <div class="status-line warning">Warning: model catalog refresh failed; using cached models.</div>
+                  <div class="status-line error">Error: Insufficient Balance</div>
+                  <div class="status-line muted">muted 次要文字 / footer / activity</div>
+                  <div class="status-line dim">dim hint · 快捷键提示 / 折叠提示</div>
+                  <div class="selected-row">selectedBg · 选择器选中行 / 悬停行</div>
+                  <div class="search-row">搜索高亮：<mark class="search-match">theme</mark> · searchMatchBg / searchMatchText</div>
+                  <div class="bash-mode-block">! echo "bashMode border / bash 嵌入块"</div>
+                  <div class="thinking-levels" aria-label="thinking levels">
+                    <span class="think-badge" style="color:var(--thinkingOff);">off</span>
+                    <span class="think-badge" style="color:var(--thinkingMinimal);">minimal</span>
+                    <span class="think-badge" style="color:var(--thinkingLow);">low</span>
+                    <span class="think-badge" style="color:var(--thinkingMedium);">medium</span>
+                    <span class="think-badge" style="color:var(--thinkingHigh);">high</span>
+                    <span class="think-badge" style="color:var(--thinkingXhigh);">xhigh</span>
+                    <span class="think-badge" style="color:var(--thinkingMax);">max</span>
+                  </div>
+                  <div class="border-samples">
+                    <span class="border-chip">border</span>
+                    <span class="border-chip accent">borderAccent</span>
+                    <span class="border-chip muted">borderMuted</span>
+                    <span class="border-chip" style="color:var(--accent);border-color:var(--accent);">accent</span>
+                    <span class="border-chip" style="color:var(--success);border-color:var(--success);">success</span>
+                    <span class="border-chip" style="color:var(--warning);border-color:var(--warning);">warning</span>
+                    <span class="border-chip" style="color:var(--error);border-color:var(--error);">error</span>
+                  </div>
+                </div>
+                <div class="scrollbar" title="scrollbarTrack / scrollbarThumb"><div class="thumb"></div></div>
+              </div>
+            </div>
+            <div>
+              <div class="aer-input-block">
+                <div class="input-spacer"></div>
+                <div class="input-box">
+                  <div class="input-line">输入消息，/ 命令，! bash，@ 文件<span class="input-cursor"></span></div>
+                  <div class="input-hint">Shift+Enter 换行 · Enter 提交 · Alt+Enter 排队</div>
+                </div>
+              </div>
+              <div class="aer-footer">
+                <span>~/project (main) | DeepSeek V4 (high)</span>
+                <span>12.3k | 42.1%/128k</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel tokens-panel">
+      <div class="panel-head"><span>所有部件与颜色</span><span id="token-count" style="color:var(--ui-muted);font-weight:400;"></span></div>
+      <div class="token-search"><input id="token-filter" type="text" placeholder="搜索 token 名称 / 中文说明..." /></div>
+      <div class="token-groups" id="token-groups"></div>
+    </section>
+  </div>
+
+  <section class="panel gallery-panel">
+    <div class="panel-head"><span>全部内置主题总览</span><span style="color:var(--ui-muted);font-weight:400;">每张卡片展示 pageBg / cardBg / text / accent / success / error，点击可切换预览</span></div>
+    <div class="panel-body"><div class="gallery-grid" id="theme-gallery"></div></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="themes-data" type="application/json">{"aura":{"name":"aura","colors":{"accent":"#a277ff","border":"#2d2d2d","borderAccent":"#6d6d6d","borderMuted":"#2d2d2d","success":"#61ffca","error":"#ff6767","warning":"#ffca85","muted":"#6d6d6d","dim":"#3e3e3e","text":"#edecee","thinkingText":"#6d6d6d","selectedBg":"#15141b","scrollbarTrack":"#2d2d2d","scrollbarThumb":"#2d2d2d","searchMatchBg":"#15141b","searchMatchText":"#edecee","userMessageBg":"#15141b","userMessageText":"#edecee","customMessageBg":"#15141b","customMessageText":"#edecee","customMessageLabel":"#f694ff","toolPendingBg":"#15141b","toolSuccessBg":"#354933","toolErrorBg":"#3f191a","toolTitle":"#edecee","toolOutput":"#6d6d6d","mdHeading":"#a277ff","mdLink":"#f694ff","mdLinkUrl":"#a277ff","mdCode":"#61ffca","mdCodeBlock":"#edecee","mdCodeBlockBorder":"#2d2d2d","mdQuote":"#6d6d6d","mdQuoteBorder":"#2d2d2d","mdHr":"#6d6d6d","mdListBullet":"#a277ff","toolDiffAdded":"#61ffca","toolDiffRemoved":"#ff6767","toolDiffContext":"#6d6d6d","syntaxComment":"#6d6d6d","syntaxKeyword":"#f694ff","syntaxFunction":"#a277ff","syntaxVariable":"#a277ff","syntaxString":"#61ffca","syntaxNumber":"#9dff65","syntaxType":"#a277ff","syntaxOperator":"#f694ff","syntaxPunctuation":"#edecee","thinkingOff":"#2d2d2d","thinkingMinimal":"#6d6d6d","thinkingLow":"#a277ff","thinkingMedium":"#a277ff","thinkingHigh":"#f694ff","thinkingXhigh":"#ffca85","thinkingMax":"#ff6767","bashMode":"#61ffca"},"export":{"pageBg":"#0f0f0f","cardBg":"#15141b","infoBg":"#15141b"}},"ayu":{"name":"ayu","colors":{"accent":"#e6b450","border":"#6c7380","borderAccent":"#6c7380","borderMuted":"#11151c","success":"#7fd962","error":"#d95757","warning":"#e6b673","muted":"#565b66","dim":"#30343d","text":"#bfbdb6","thinkingText":"#565b66","selectedBg":"#0d1017","scrollbarTrack":"#11151c","scrollbarThumb":"#6c7380","searchMatchBg":"#0d1017","searchMatchText":"#bfbdb6","userMessageBg":"#0f131a","userMessageText":"#bfbdb6","customMessageBg":"#0f131a","customMessageText":"#bfbdb6","customMessageLabel":"#d2a6ff","toolPendingBg":"#0f131a","toolSuccessBg":"#20303b","toolErrorBg":"#37222c","toolTitle":"#bfbdb6","toolOutput":"#565b66","mdHeading":"#d2a6ff","mdLink":"#59c2ff","mdLinkUrl":"#39bae6","mdCode":"#aad94c","mdCodeBlock":"#bfbdb6","mdCodeBlockBorder":"#6c7380","mdQuote":"#e6b673","mdQuoteBorder":"#6c7380","mdHr":"#565b66","mdListBullet":"#59c2ff","toolDiffAdded":"#7fd962","toolDiffRemoved":"#f26d78","toolDiffContext":"#acb6bf","syntaxComment":"#acb6bf","syntaxKeyword":"#ff8f40","syntaxFunction":"#ffb454","syntaxVariable":"#59c2ff","syntaxString":"#aad94c","syntaxNumber":"#d2a6ff","syntaxType":"#e6b673","syntaxOperator":"#f29668","syntaxPunctuation":"#bfbdb6","thinkingOff":"#11151c","thinkingMinimal":"#565b66","thinkingLow":"#e6b673","thinkingMedium":"#e6b450","thinkingHigh":"#d2a6ff","thinkingXhigh":"#e6b673","thinkingMax":"#d95757","bashMode":"#7fd962"},"export":{"pageBg":"#0b0e14","cardBg":"#0f131a","infoBg":"#0d1017"}},"carbonfox":{"name":"carbonfox","colors":{"accent":"#ff7eb6","border":"#303030","borderAccent":"#33b1ff","borderMuted":"#262626","success":"#25be6a","error":"#ee5396","warning":"#f1c21b","muted":"#7d848f","dim":"#4a4d52","text":"#f2f4f8","thinkingText":"#7d848f","selectedBg":"#1e1e1e","scrollbarTrack":"#262626","scrollbarThumb":"#303030","searchMatchBg":"#1e1e1e","searchMatchText":"#f2f4f8","userMessageBg":"#1a1a1a","userMessageText":"#f2f4f8","customMessageBg":"#1a1a1a","customMessageText":"#f2f4f8","customMessageLabel":"#78a9ff","toolPendingBg":"#1a1a1a","toolSuccessBg":"#0f2418","toolErrorBg":"#2a1216","toolTitle":"#f2f4f8","toolOutput":"#7d848f","mdHeading":"#8cb6ff","mdLink":"#78a9ff","mdLinkUrl":"#33b1ff","mdCode":"#25be6a","mdCodeBlock":"#a9afbc","mdCodeBlockBorder":"#303030","mdQuote":"#7d848f","mdQuoteBorder":"#303030","mdHr":"#303030","mdListBullet":"#33b1ff","toolDiffAdded":"#50fa7b","toolDiffRemoved":"#ff6b6b","toolDiffContext":"#7d848f","syntaxComment":"#7d848f","syntaxKeyword":"#be95ff","syntaxFunction":"#8cb6ff","syntaxVariable":"#dfdfe0","syntaxString":"#25be6a","syntaxNumber":"#3ddbd9","syntaxType":"#08bdba","syntaxOperator":"#a9afbc","syntaxPunctuation":"#a9afbc","thinkingOff":"#262626","thinkingMinimal":"#7d848f","thinkingLow":"#08bdba","thinkingMedium":"#ff7eb6","thinkingHigh":"#78a9ff","thinkingXhigh":"#f1c21b","thinkingMax":"#ee5396","bashMode":"#25be6a"},"export":{"pageBg":"#161616","cardBg":"#1a1a1a","infoBg":"#1e1e1e"}},"catppuccin-frappe":{"name":"catppuccin-frappe","colors":{"accent":"#f4b8e4","border":"#414559","borderAccent":"#51576d","borderMuted":"#626880","success":"#a6d189","error":"#e78284","warning":"#e5c890","muted":"#949cb8","dim":"#62687f","text":"#c6d0f5","thinkingText":"#949cb8","selectedBg":"#232634","scrollbarTrack":"#626880","scrollbarThumb":"#414559","searchMatchBg":"#232634","searchMatchText":"#c6d0f5","userMessageBg":"#292c3c","userMessageText":"#c6d0f5","customMessageBg":"#292c3c","customMessageText":"#c6d0f5","customMessageLabel":"#ca9ee6","toolPendingBg":"#292c3c","toolSuccessBg":"#29342b","toolErrorBg":"#3a2a31","toolTitle":"#c6d0f5","toolOutput":"#949cb8","mdHeading":"#ca9ee6","mdLink":"#8da4e2","mdLinkUrl":"#99d1db","mdCode":"#a6d189","mdCodeBlock":"#c6d0f5","mdCodeBlockBorder":"#414559","mdQuote":"#e5c890","mdQuoteBorder":"#414559","mdHr":"#a5adce","mdListBullet":"#8da4e2","toolDiffAdded":"#a6d189","toolDiffRemoved":"#e78284","toolDiffContext":"#949cb8","syntaxComment":"#949cb8","syntaxKeyword":"#ca9ee6","syntaxFunction":"#8da4e2","syntaxVariable":"#e78284","syntaxString":"#a6d189","syntaxNumber":"#ef9f76","syntaxType":"#e5c890","syntaxOperator":"#99d1db","syntaxPunctuation":"#c6d0f5","thinkingOff":"#626880","thinkingMinimal":"#949cb8","thinkingLow":"#e5c890","thinkingMedium":"#f4b8e4","thinkingHigh":"#ca9ee6","thinkingXhigh":"#e5c890","thinkingMax":"#e78284","bashMode":"#a6d189"},"export":{"pageBg":"#303446","cardBg":"#292c3c","infoBg":"#232634"}},"catppuccin-macchiato":{"name":"catppuccin-macchiato","colors":{"accent":"#f5bde6","border":"#363a4f","borderAccent":"#494d64","borderMuted":"#5b6078","success":"#a6da95","error":"#ed8796","warning":"#eed49f","muted":"#939ab7","dim":"#5c6078","text":"#cad3f5","thinkingText":"#939ab7","selectedBg":"#181926","scrollbarTrack":"#5b6078","scrollbarThumb":"#363a4f","searchMatchBg":"#181926","searchMatchText":"#cad3f5","userMessageBg":"#1e2030","userMessageText":"#cad3f5","customMessageBg":"#1e2030","customMessageText":"#cad3f5","customMessageLabel":"#c6a0f6","toolPendingBg":"#1e2030","toolSuccessBg":"#29342b","toolErrorBg":"#3a2a31","toolTitle":"#cad3f5","toolOutput":"#939ab7","mdHeading":"#c6a0f6","mdLink":"#8aadf4","mdLinkUrl":"#91d7e3","mdCode":"#a6da95","mdCodeBlock":"#cad3f5","mdCodeBlockBorder":"#363a4f","mdQuote":"#eed49f","mdQuoteBorder":"#363a4f","mdHr":"#a5adcb","mdListBullet":"#8aadf4","toolDiffAdded":"#a6da95","toolDiffRemoved":"#ed8796","toolDiffContext":"#939ab7","syntaxComment":"#939ab7","syntaxKeyword":"#c6a0f6","syntaxFunction":"#8aadf4","syntaxVariable":"#ed8796","syntaxString":"#a6da95","syntaxNumber":"#f5a97f","syntaxType":"#eed49f","syntaxOperator":"#91d7e3","syntaxPunctuation":"#cad3f5","thinkingOff":"#5b6078","thinkingMinimal":"#939ab7","thinkingLow":"#eed49f","thinkingMedium":"#f5bde6","thinkingHigh":"#c6a0f6","thinkingXhigh":"#eed49f","thinkingMax":"#ed8796","bashMode":"#a6da95"},"export":{"pageBg":"#24273a","cardBg":"#1e2030","infoBg":"#181926"}},"catppuccin":{"name":"catppuccin","colors":{"accent":"#f5c2e7","border":"#313244","borderAccent":"#45475a","borderMuted":"#585b70","success":"#a6e3a1","error":"#f38ba8","warning":"#f9e2af","muted":"#9399b2","dim":"#585c70","text":"#cdd6f4","thinkingText":"#9399b2","selectedBg":"#11111b","scrollbarTrack":"#585b70","scrollbarThumb":"#313244","searchMatchBg":"#11111b","searchMatchText":"#cdd6f4","userMessageBg":"#181825","userMessageText":"#cdd6f4","customMessageBg":"#181825","customMessageText":"#cdd6f4","customMessageLabel":"#cba6f7","toolPendingBg":"#181825","toolSuccessBg":"#24312b","toolErrorBg":"#3c2a32","toolTitle":"#cdd6f4","toolOutput":"#9399b2","mdHeading":"#cba6f7","mdLink":"#89b4fa","mdLinkUrl":"#89dceb","mdCode":"#a6e3a1","mdCodeBlock":"#cdd6f4","mdCodeBlockBorder":"#313244","mdQuote":"#f9e2af","mdQuoteBorder":"#313244","mdHr":"#a6adc8","mdListBullet":"#89b4fa","toolDiffAdded":"#a6e3a1","toolDiffRemoved":"#f38ba8","toolDiffContext":"#9399b2","syntaxComment":"#9399b2","syntaxKeyword":"#cba6f7","syntaxFunction":"#89b4fa","syntaxVariable":"#f38ba8","syntaxString":"#a6e3a1","syntaxNumber":"#fab387","syntaxType":"#f9e2af","syntaxOperator":"#89dceb","syntaxPunctuation":"#cdd6f4","thinkingOff":"#585b70","thinkingMinimal":"#9399b2","thinkingLow":"#f9e2af","thinkingMedium":"#f5c2e7","thinkingHigh":"#cba6f7","thinkingXhigh":"#f9e2af","thinkingMax":"#f38ba8","bashMode":"#a6e3a1"},"export":{"pageBg":"#1e1e2e","cardBg":"#181825","infoBg":"#11111b"}},"cobalt2":{"name":"cobalt2","colors":{"accent":"#2affdf","border":"#1f4662","borderAccent":"#0088ff","borderMuted":"#0e1e2e","success":"#9eff80","error":"#ff0088","warning":"#ffc600","muted":"#adb7c9","dim":"#637689","text":"#ffffff","thinkingText":"#adb7c9","selectedBg":"#1f4662","scrollbarTrack":"#0e1e2e","scrollbarThumb":"#1f4662","searchMatchBg":"#1f4662","searchMatchText":"#ffffff","userMessageBg":"#122738","userMessageText":"#ffffff","customMessageBg":"#122738","customMessageText":"#ffffff","customMessageLabel":"#9a5feb","toolPendingBg":"#122738","toolSuccessBg":"#1a3a2a","toolErrorBg":"#3a1a2a","toolTitle":"#ffffff","toolOutput":"#adb7c9","mdHeading":"#ffc600","mdLink":"#0088ff","mdLinkUrl":"#2affdf","mdCode":"#9eff80","mdCodeBlock":"#ffffff","mdCodeBlockBorder":"#1f4662","mdQuote":"#adb7c9","mdQuoteBorder":"#1f4662","mdHr":"#2d5a7b","mdListBullet":"#0088ff","toolDiffAdded":"#9eff80","toolDiffRemoved":"#ff0088","toolDiffContext":"#adb7c9","syntaxComment":"#0088ff","syntaxKeyword":"#ff9d00","syntaxFunction":"#ffc600","syntaxVariable":"#ffffff","syntaxString":"#9eff80","syntaxNumber":"#ff628c","syntaxType":"#2affdf","syntaxOperator":"#ff9d00","syntaxPunctuation":"#ffffff","thinkingOff":"#0e1e2e","thinkingMinimal":"#adb7c9","thinkingLow":"#2affdf","thinkingMedium":"#2affdf","thinkingHigh":"#9a5feb","thinkingXhigh":"#ffc600","thinkingMax":"#ff0088","bashMode":"#9eff80"},"export":{"pageBg":"#193549","cardBg":"#122738","infoBg":"#1f4662"}},"cursor":{"name":"cursor","colors":{"accent":"#88c0d0","border":"#d5d5d5","borderAccent":"#88c0d0","borderMuted":"#0f0f0f","success":"#3fa266","error":"#e34671","warning":"#f1b467","muted":"#999999","dim":"#585858","text":"#e4e4e4","thinkingText":"#999999","selectedBg":"#262626","scrollbarTrack":"#0f0f0f","scrollbarThumb":"#d5d5d5","searchMatchBg":"#262626","searchMatchText":"#e4e4e4","userMessageBg":"#141414","userMessageText":"#e4e4e4","customMessageBg":"#141414","customMessageText":"#e4e4e4","customMessageLabel":"#81a1c1","toolPendingBg":"#141414","toolSuccessBg":"#378656","toolErrorBg":"#98053f","toolTitle":"#e4e4e4","toolOutput":"#999999","mdHeading":"#aaa0fa","mdLink":"#82d2ce","mdLinkUrl":"#81a1c1","mdCode":"#e394dc","mdCodeBlock":"#e4e4e4","mdCodeBlockBorder":"#d5d5d5","mdQuote":"#999999","mdQuoteBorder":"#d5d5d5","mdHr":"#999999","mdListBullet":"#e4e4e4","toolDiffAdded":"#3fa266","toolDiffRemoved":"#e34671","toolDiffContext":"#999999","syntaxComment":"#999999","syntaxKeyword":"#82d2ce","syntaxFunction":"#efb080","syntaxVariable":"#e4e4e4","syntaxString":"#e394dc","syntaxNumber":"#f8c762","syntaxType":"#efb080","syntaxOperator":"#e4e4e4","syntaxPunctuation":"#e4e4e4","thinkingOff":"#0f0f0f","thinkingMinimal":"#999999","thinkingLow":"#efb080","thinkingMedium":"#88c0d0","thinkingHigh":"#81a1c1","thinkingXhigh":"#f1b467","thinkingMax":"#e34671","bashMode":"#3fa266"},"export":{"pageBg":"#181818","cardBg":"#141414","infoBg":"#262626"}},"dark":{"name":"dark","vars":{"cyan":"#56b6c2","blue":"#7699fe","green":"#9ee77a","red":"#ef6c6c","yellow":"#f5a742","purple":"#a383e2","text":"#ffffff","gray":"#808080","dimGray":"#444444","darkGray":"#303030","accent":"#7699fe","selectedBg":"#23344b","userMsgBg":"#141414","toolPendingBg":"#202020","toolSuccessBg":"#20303b","toolErrorBg":"#37222c","customMsgBg":"#241e2c"},"colors":{"accent":"accent","border":"#484848","borderAccent":"accent","borderMuted":"darkGray","success":"green","error":"red","warning":"yellow","muted":"gray","dim":"dimGray","text":"text","thinkingText":"gray","selectedBg":"selectedBg","scrollbarTrack":"darkGray","scrollbarThumb":"#606060","searchMatchBg":"selectedBg","searchMatchText":"text","userMessageBg":"userMsgBg","userMessageText":"text","customMessageBg":"customMsgBg","customMessageText":"text","customMessageLabel":"purple","toolPendingBg":"toolPendingBg","toolSuccessBg":"toolSuccessBg","toolErrorBg":"toolErrorBg","toolTitle":"text","toolOutput":"gray","mdHeading":"#9d7cd8","mdLink":"#fab283","mdLinkUrl":"cyan","mdCode":"#7fd88f","mdCodeBlock":"#eeeeee","mdCodeBlockBorder":"#484848","mdQuote":"#e5c07b","mdQuoteBorder":"#484848","mdHr":"gray","mdListBullet":"#fab283","toolDiffAdded":"#4fd6be","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#808080","syntaxKeyword":"#9d7cd8","syntaxFunction":"#fab283","syntaxVariable":"#e06c75","syntaxString":"#7fd88f","syntaxNumber":"#f5a742","syntaxType":"#e5c07b","syntaxOperator":"#56b6c2","syntaxPunctuation":"#eeeeee","thinkingOff":"darkGray","thinkingMinimal":"#444444","thinkingLow":"#6d7a8d","thinkingMedium":"blue","thinkingHigh":"#a383e2","thinkingXhigh":"#ecb081","thinkingMax":"#ef6c6c","bashMode":"green"},"export":{"pageBg":"#080808","cardBg":"#141414","infoBg":"#23344b"}},"dracula":{"name":"dracula","colors":{"accent":"#8be9fd","border":"#44475a","borderAccent":"#bd93f9","borderMuted":"#191a21","success":"#50fa7b","error":"#ff5555","warning":"#f1fa8c","muted":"#6272a4","dim":"#454e6d","text":"#f8f8f2","thinkingText":"#6272a4","selectedBg":"#44475a","scrollbarTrack":"#191a21","scrollbarThumb":"#44475a","searchMatchBg":"#44475a","searchMatchText":"#f8f8f2","userMessageBg":"#21222c","userMessageText":"#f8f8f2","customMessageBg":"#21222c","customMessageText":"#f8f8f2","customMessageLabel":"#ff79c6","toolPendingBg":"#21222c","toolSuccessBg":"#1a3a1a","toolErrorBg":"#3a1a1a","toolTitle":"#f8f8f2","toolOutput":"#6272a4","mdHeading":"#bd93f9","mdLink":"#8be9fd","mdLinkUrl":"#ff79c6","mdCode":"#50fa7b","mdCodeBlock":"#f8f8f2","mdCodeBlockBorder":"#44475a","mdQuote":"#6272a4","mdQuoteBorder":"#44475a","mdHr":"#6272a4","mdListBullet":"#bd93f9","toolDiffAdded":"#50fa7b","toolDiffRemoved":"#ff5555","toolDiffContext":"#6272a4","syntaxComment":"#6272a4","syntaxKeyword":"#ff79c6","syntaxFunction":"#50fa7b","syntaxVariable":"#f8f8f2","syntaxString":"#f1fa8c","syntaxNumber":"#bd93f9","syntaxType":"#8be9fd","syntaxOperator":"#ff79c6","syntaxPunctuation":"#f8f8f2","thinkingOff":"#191a21","thinkingMinimal":"#6272a4","thinkingLow":"#8be9fd","thinkingMedium":"#8be9fd","thinkingHigh":"#ff79c6","thinkingXhigh":"#f1fa8c","thinkingMax":"#ff5555","bashMode":"#50fa7b"},"export":{"pageBg":"#282a36","cardBg":"#21222c","infoBg":"#44475a"}},"everforest":{"name":"everforest","colors":{"accent":"#d699b6","border":"#859289","borderAccent":"#9da9a0","borderMuted":"#7a8478","success":"#a7c080","error":"#e67e80","warning":"#e69875","muted":"#7a8478","dim":"#545c5a","text":"#d3c6aa","thinkingText":"#7a8478","selectedBg":"#343f44","scrollbarTrack":"#7a8478","scrollbarThumb":"#859289","searchMatchBg":"#343f44","searchMatchText":"#d3c6aa","userMessageBg":"#333c43","userMessageText":"#d3c6aa","customMessageBg":"#333c43","customMessageText":"#d3c6aa","customMessageLabel":"#7fbbb3","toolPendingBg":"#333c43","toolSuccessBg":"#20303b","toolErrorBg":"#37222c","toolTitle":"#d3c6aa","toolOutput":"#7a8478","mdHeading":"#d699b6","mdLink":"#a7c080","mdLinkUrl":"#83c092","mdCode":"#a7c080","mdCodeBlock":"#d3c6aa","mdCodeBlockBorder":"#859289","mdQuote":"#dbbc7f","mdQuoteBorder":"#859289","mdHr":"#7a8478","mdListBullet":"#a7c080","toolDiffAdded":"#4fd6be","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#7a8478","syntaxKeyword":"#d699b6","syntaxFunction":"#a7c080","syntaxVariable":"#e67e80","syntaxString":"#a7c080","syntaxNumber":"#e69875","syntaxType":"#dbbc7f","syntaxOperator":"#83c092","syntaxPunctuation":"#d3c6aa","thinkingOff":"#7a8478","thinkingMinimal":"#7a8478","thinkingLow":"#dbbc7f","thinkingMedium":"#d699b6","thinkingHigh":"#7fbbb3","thinkingXhigh":"#e69875","thinkingMax":"#e67e80","bashMode":"#a7c080"},"export":{"pageBg":"#2d353b","cardBg":"#333c43","infoBg":"#343f44"}},"flexoki":{"name":"flexoki","colors":{"accent":"#8b7ec8","border":"#575653","borderAccent":"#6f6e69","borderMuted":"#403e3c","success":"#879a39","error":"#d14d41","warning":"#da702c","muted":"#6f6e69","dim":"#403e3c","text":"#cecdc3","thinkingText":"#6f6e69","selectedBg":"#282726","scrollbarTrack":"#403e3c","scrollbarThumb":"#575653","searchMatchBg":"#282726","searchMatchText":"#cecdc3","userMessageBg":"#1c1b1a","userMessageText":"#cecdc3","customMessageBg":"#1c1b1a","customMessageText":"#cecdc3","customMessageLabel":"#4385be","toolPendingBg":"#1c1b1a","toolSuccessBg":"#1a2d1a","toolErrorBg":"#2d1a1a","toolTitle":"#cecdc3","toolOutput":"#6f6e69","mdHeading":"#8b7ec8","mdLink":"#4385be","mdLinkUrl":"#3aa99f","mdCode":"#3aa99f","mdCodeBlock":"#cecdc3","mdCodeBlockBorder":"#575653","mdQuote":"#d0a215","mdQuoteBorder":"#575653","mdHr":"#6f6e69","mdListBullet":"#da702c","toolDiffAdded":"#879a39","toolDiffRemoved":"#d14d41","toolDiffContext":"#6f6e69","syntaxComment":"#6f6e69","syntaxKeyword":"#879a39","syntaxFunction":"#da702c","syntaxVariable":"#4385be","syntaxString":"#3aa99f","syntaxNumber":"#8b7ec8","syntaxType":"#d0a215","syntaxOperator":"#b7b5ac","syntaxPunctuation":"#b7b5ac","thinkingOff":"#403e3c","thinkingMinimal":"#6f6e69","thinkingLow":"#d0a215","thinkingMedium":"#8b7ec8","thinkingHigh":"#4385be","thinkingXhigh":"#da702c","thinkingMax":"#d14d41","bashMode":"#879a39"},"export":{"pageBg":"#100f0f","cardBg":"#1c1b1a","infoBg":"#282726"}},"github":{"name":"github","colors":{"accent":"#39c5cf","border":"#30363d","borderAccent":"#58a6ff","borderMuted":"#21262d","success":"#3fb950","error":"#f85149","warning":"#e3b341","muted":"#8b949e","dim":"#4c525a","text":"#c9d1d9","thinkingText":"#8b949e","selectedBg":"#161b22","scrollbarTrack":"#21262d","scrollbarThumb":"#30363d","searchMatchBg":"#161b22","searchMatchText":"#c9d1d9","userMessageBg":"#010409","userMessageText":"#c9d1d9","customMessageBg":"#010409","customMessageText":"#c9d1d9","customMessageLabel":"#bc8cff","toolPendingBg":"#010409","toolSuccessBg":"#033a16","toolErrorBg":"#67060c","toolTitle":"#c9d1d9","toolOutput":"#8b949e","mdHeading":"#58a6ff","mdLink":"#58a6ff","mdLinkUrl":"#39c5cf","mdCode":"#ff7b72","mdCodeBlock":"#c9d1d9","mdCodeBlockBorder":"#30363d","mdQuote":"#8b949e","mdQuoteBorder":"#30363d","mdHr":"#30363d","mdListBullet":"#58a6ff","toolDiffAdded":"#3fb950","toolDiffRemoved":"#f85149","toolDiffContext":"#8b949e","syntaxComment":"#8b949e","syntaxKeyword":"#ff7b72","syntaxFunction":"#bc8cff","syntaxVariable":"#d29922","syntaxString":"#39c5cf","syntaxNumber":"#58a6ff","syntaxType":"#d29922","syntaxOperator":"#ff7b72","syntaxPunctuation":"#c9d1d9","thinkingOff":"#21262d","thinkingMinimal":"#8b949e","thinkingLow":"#d29922","thinkingMedium":"#39c5cf","thinkingHigh":"#bc8cff","thinkingXhigh":"#e3b341","thinkingMax":"#f85149","bashMode":"#3fb950"},"export":{"pageBg":"#0d1117","cardBg":"#010409","infoBg":"#161b22"}},"gruvbox":{"name":"gruvbox","colors":{"accent":"#8ec07c","border":"#665c54","borderAccent":"#ebdbb2","borderMuted":"#504945","success":"#b8bb26","error":"#fb4934","warning":"#fe8019","muted":"#928374","dim":"#5d564e","text":"#ebdbb2","thinkingText":"#928374","selectedBg":"#504945","scrollbarTrack":"#504945","scrollbarThumb":"#665c54","searchMatchBg":"#504945","searchMatchText":"#ebdbb2","userMessageBg":"#3c3836","userMessageText":"#ebdbb2","customMessageBg":"#3c3836","customMessageText":"#ebdbb2","customMessageLabel":"#d3869b","toolPendingBg":"#3c3836","toolSuccessBg":"#32302f","toolErrorBg":"#322929","toolTitle":"#ebdbb2","toolOutput":"#928374","mdHeading":"#83a598","mdLink":"#8ec07c","mdLinkUrl":"#b8bb26","mdCode":"#fabd2f","mdCodeBlock":"#ebdbb2","mdCodeBlockBorder":"#665c54","mdQuote":"#928374","mdQuoteBorder":"#665c54","mdHr":"#928374","mdListBullet":"#83a598","toolDiffAdded":"#98971a","toolDiffRemoved":"#cc241d","toolDiffContext":"#928374","syntaxComment":"#928374","syntaxKeyword":"#fb4934","syntaxFunction":"#b8bb26","syntaxVariable":"#83a598","syntaxString":"#fabd2f","syntaxNumber":"#d3869b","syntaxType":"#8ec07c","syntaxOperator":"#fe8019","syntaxPunctuation":"#ebdbb2","thinkingOff":"#504945","thinkingMinimal":"#928374","thinkingLow":"#8ec07c","thinkingMedium":"#8ec07c","thinkingHigh":"#d3869b","thinkingXhigh":"#fe8019","thinkingMax":"#fb4934","bashMode":"#b8bb26"},"export":{"pageBg":"#282828","cardBg":"#3c3836","infoBg":"#504945"}},"kanagawa":{"name":"kanagawa","colors":{"accent":"#d27e99","border":"#54546d","borderAccent":"#c38d9d","borderMuted":"#363646","success":"#98bb6c","error":"#e82424","warning":"#d7a657","muted":"#727169","dim":"#484848","text":"#dcd7ba","thinkingText":"#727169","selectedBg":"#363646","scrollbarTrack":"#363646","scrollbarThumb":"#54546d","searchMatchBg":"#363646","searchMatchText":"#dcd7ba","userMessageBg":"#2a2a37","userMessageText":"#dcd7ba","customMessageBg":"#2a2a37","customMessageText":"#dcd7ba","customMessageLabel":"#957fb8","toolPendingBg":"#2a2a37","toolSuccessBg":"#252e25","toolErrorBg":"#362020","toolTitle":"#dcd7ba","toolOutput":"#727169","mdHeading":"#957fb8","mdLink":"#7e9cd8","mdLinkUrl":"#76946a","mdCode":"#98bb6c","mdCodeBlock":"#dcd7ba","mdCodeBlockBorder":"#54546d","mdQuote":"#727169","mdQuoteBorder":"#54546d","mdHr":"#727169","mdListBullet":"#7e9cd8","toolDiffAdded":"#98bb6c","toolDiffRemoved":"#e82424","toolDiffContext":"#727169","syntaxComment":"#727169","syntaxKeyword":"#957fb8","syntaxFunction":"#7e9cd8","syntaxVariable":"#dcd7ba","syntaxString":"#98bb6c","syntaxNumber":"#d7a657","syntaxType":"#c38d9d","syntaxOperator":"#d27e99","syntaxPunctuation":"#dcd7ba","thinkingOff":"#363646","thinkingMinimal":"#727169","thinkingLow":"#c38d9d","thinkingMedium":"#d27e99","thinkingHigh":"#957fb8","thinkingXhigh":"#d7a657","thinkingMax":"#e82424","bashMode":"#98bb6c"},"export":{"pageBg":"#1f1f28","cardBg":"#2a2a37","infoBg":"#363646"}},"lucent-orng":{"name":"lucent-orng","colors":{"accent":"#fff7f1","border":"#ec5b2b","borderAccent":"#ee7948","borderMuted":"#3c3c3c","success":"#6ba1e6","error":"#e06c75","warning":"#ec5b2b","muted":"#808080","dim":"#404040","text":"#eeeeee","thinkingText":"#808080","selectedBg":"#000000","scrollbarTrack":"#3c3c3c","scrollbarThumb":"#ec5b2b","searchMatchBg":"#000000","searchMatchText":"#eeeeee","userMessageBg":"#000000","userMessageText":"#eeeeee","customMessageBg":"#000000","customMessageText":"#eeeeee","customMessageLabel":"#ee7948","toolPendingBg":"#000000","toolSuccessBg":"#000000","toolErrorBg":"#000000","toolTitle":"#eeeeee","toolOutput":"#808080","mdHeading":"#ec5b2b","mdLink":"#ec5b2b","mdLinkUrl":"#56b6c2","mdCode":"#6ba1e6","mdCodeBlock":"#eeeeee","mdCodeBlockBorder":"#ec5b2b","mdQuote":"#fff7f1","mdQuoteBorder":"#ec5b2b","mdHr":"#808080","mdListBullet":"#ec5b2b","toolDiffAdded":"#6ba1e6","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#808080","syntaxKeyword":"#ec5b2b","syntaxFunction":"#ee7948","syntaxVariable":"#e06c75","syntaxString":"#6ba1e6","syntaxNumber":"#fff7f1","syntaxType":"#e5c07b","syntaxOperator":"#56b6c2","syntaxPunctuation":"#eeeeee","thinkingOff":"#3c3c3c","thinkingMinimal":"#808080","thinkingLow":"#e5c07b","thinkingMedium":"#fff7f1","thinkingHigh":"#ee7948","thinkingXhigh":"#ec5b2b","thinkingMax":"#e06c75","bashMode":"#6ba1e6"},"export":{"pageBg":"#000000","cardBg":"#000000","infoBg":"#000000"}},"material":{"name":"material","colors":{"accent":"#89ddff","border":"#37474f","borderAccent":"#82aaff","borderMuted":"#1e272c","success":"#c3e88d","error":"#f07178","warning":"#ffcb6b","muted":"#546e7a","dim":"#3d5059","text":"#eeffff","thinkingText":"#546e7a","selectedBg":"#37474f","scrollbarTrack":"#1e272c","scrollbarThumb":"#37474f","searchMatchBg":"#37474f","searchMatchText":"#eeffff","userMessageBg":"#1e272c","userMessageText":"#eeffff","customMessageBg":"#1e272c","customMessageText":"#eeffff","customMessageLabel":"#c792ea","toolPendingBg":"#1e272c","toolSuccessBg":"#2e3c2b","toolErrorBg":"#3c2b2b","toolTitle":"#eeffff","toolOutput":"#546e7a","mdHeading":"#82aaff","mdLink":"#89ddff","mdLinkUrl":"#c792ea","mdCode":"#c3e88d","mdCodeBlock":"#eeffff","mdCodeBlockBorder":"#37474f","mdQuote":"#546e7a","mdQuoteBorder":"#37474f","mdHr":"#37474f","mdListBullet":"#82aaff","toolDiffAdded":"#c3e88d","toolDiffRemoved":"#f07178","toolDiffContext":"#546e7a","syntaxComment":"#546e7a","syntaxKeyword":"#c792ea","syntaxFunction":"#82aaff","syntaxVariable":"#eeffff","syntaxString":"#c3e88d","syntaxNumber":"#ffcb6b","syntaxType":"#ffcb6b","syntaxOperator":"#89ddff","syntaxPunctuation":"#eeffff","thinkingOff":"#1e272c","thinkingMinimal":"#546e7a","thinkingLow":"#ffcb6b","thinkingMedium":"#89ddff","thinkingHigh":"#c792ea","thinkingXhigh":"#ffcb6b","thinkingMax":"#f07178","bashMode":"#c3e88d"},"export":{"pageBg":"#263238","cardBg":"#1e272c","infoBg":"#37474f"}},"matrix":{"name":"matrix","colors":{"accent":"#c770ff","border":"#1e2a1b","borderAccent":"#2eff6a","borderMuted":"#141c12","success":"#62ff94","error":"#ff4b4b","warning":"#e6ff57","muted":"#8ca391","dim":"#4b584e","text":"#62ff94","thinkingText":"#8ca391","selectedBg":"#141c12","scrollbarTrack":"#141c12","scrollbarThumb":"#1e2a1b","searchMatchBg":"#141c12","searchMatchText":"#62ff94","userMessageBg":"#0e130d","userMessageText":"#62ff94","customMessageBg":"#0e130d","customMessageText":"#62ff94","customMessageLabel":"#00efff","toolPendingBg":"#0e130d","toolSuccessBg":"#132616","toolErrorBg":"#261212","toolTitle":"#62ff94","toolOutput":"#8ca391","mdHeading":"#00efff","mdLink":"#30b3ff","mdLinkUrl":"#24f6d9","mdCode":"#1cc24b","mdCodeBlock":"#62ff94","mdCodeBlockBorder":"#1e2a1b","mdQuote":"#8ca391","mdQuoteBorder":"#1e2a1b","mdHr":"#8ca391","mdListBullet":"#30b3ff","toolDiffAdded":"#1cc24b","toolDiffRemoved":"#ff4b4b","toolDiffContext":"#8ca391","syntaxComment":"#8ca391","syntaxKeyword":"#c770ff","syntaxFunction":"#30b3ff","syntaxVariable":"#62ff94","syntaxString":"#1cc24b","syntaxNumber":"#ffa83d","syntaxType":"#e6ff57","syntaxOperator":"#24f6d9","syntaxPunctuation":"#62ff94","thinkingOff":"#141c12","thinkingMinimal":"#8ca391","thinkingLow":"#e6ff57","thinkingMedium":"#c770ff","thinkingHigh":"#00efff","thinkingXhigh":"#e6ff57","thinkingMax":"#ff4b4b","bashMode":"#62ff94"},"export":{"pageBg":"#0a0e0a","cardBg":"#0e130d","infoBg":"#141c12"}},"mercury":{"name":"mercury","colors":{"accent":"#8da4f5","border":"#a1a4b4","borderAccent":"#8da4f5","borderMuted":"#a8aabb","success":"#77c599","error":"#fc92b4","warning":"#fc9b6f","muted":"#9d9da8","dim":"#5a5a64","text":"#dddde5","thinkingText":"#9d9da8","selectedBg":"#272735","scrollbarTrack":"#a8aabb","scrollbarThumb":"#a1a4b4","searchMatchBg":"#272735","searchMatchText":"#dddde5","userMessageBg":"#10101a","userMessageText":"#dddde5","customMessageBg":"#10101a","customMessageText":"#dddde5","customMessageLabel":"#a7b6f8","toolPendingBg":"#10101a","toolSuccessBg":"#64a281","toolErrorBg":"#ce7997","toolTitle":"#dddde5","toolOutput":"#9d9da8","mdHeading":"#ffffff","mdLink":"#8da4f5","mdLinkUrl":"#a7b6f8","mdCode":"#77c599","mdCodeBlock":"#dddde5","mdCodeBlockBorder":"#a1a4b4","mdQuote":"#9d9da8","mdQuoteBorder":"#a1a4b4","mdHr":"#a1a4b4","mdListBullet":"#ffffff","toolDiffAdded":"#77c599","toolDiffRemoved":"#fc92b4","toolDiffContext":"#9d9da8","syntaxComment":"#9d9da8","syntaxKeyword":"#8da4f5","syntaxFunction":"#8da4f5","syntaxVariable":"#77becf","syntaxString":"#77c599","syntaxNumber":"#fc9b6f","syntaxType":"#77becf","syntaxOperator":"#8da4f5","syntaxPunctuation":"#dddde5","thinkingOff":"#a8aabb","thinkingMinimal":"#9d9da8","thinkingLow":"#77becf","thinkingMedium":"#8da4f5","thinkingHigh":"#a7b6f8","thinkingXhigh":"#fc9b6f","thinkingMax":"#fc92b4","bashMode":"#77c599"},"export":{"pageBg":"#171721","cardBg":"#10101a","infoBg":"#272735"}},"monokai":{"name":"monokai","colors":{"accent":"#a6e22e","border":"#3e3d32","borderAccent":"#66d9ef","borderMuted":"#1e1f1c","success":"#a6e22e","error":"#f92672","warning":"#e6db74","muted":"#75715e","dim":"#4e4c40","text":"#f8f8f2","thinkingText":"#75715e","selectedBg":"#3e3d32","scrollbarTrack":"#1e1f1c","scrollbarThumb":"#3e3d32","searchMatchBg":"#3e3d32","searchMatchText":"#f8f8f2","userMessageBg":"#1e1f1c","userMessageText":"#f8f8f2","customMessageBg":"#1e1f1c","customMessageText":"#f8f8f2","customMessageLabel":"#ae81ff","toolPendingBg":"#1e1f1c","toolSuccessBg":"#1a3a1a","toolErrorBg":"#3a1a1a","toolTitle":"#f8f8f2","toolOutput":"#75715e","mdHeading":"#f92672","mdLink":"#66d9ef","mdLinkUrl":"#ae81ff","mdCode":"#a6e22e","mdCodeBlock":"#f8f8f2","mdCodeBlockBorder":"#3e3d32","mdQuote":"#75715e","mdQuoteBorder":"#3e3d32","mdHr":"#75715e","mdListBullet":"#66d9ef","toolDiffAdded":"#a6e22e","toolDiffRemoved":"#f92672","toolDiffContext":"#75715e","syntaxComment":"#75715e","syntaxKeyword":"#f92672","syntaxFunction":"#a6e22e","syntaxVariable":"#f8f8f2","syntaxString":"#e6db74","syntaxNumber":"#ae81ff","syntaxType":"#66d9ef","syntaxOperator":"#f92672","syntaxPunctuation":"#f8f8f2","thinkingOff":"#1e1f1c","thinkingMinimal":"#75715e","thinkingLow":"#66d9ef","thinkingMedium":"#a6e22e","thinkingHigh":"#ae81ff","thinkingXhigh":"#e6db74","thinkingMax":"#f92672","bashMode":"#a6e22e"},"export":{"pageBg":"#272822","cardBg":"#1e1f1c","infoBg":"#3e3d32"}},"nightowl":{"name":"nightowl","colors":{"accent":"#c792ea","border":"#5f7e97","borderAccent":"#82aaff","borderMuted":"#5f7e97","success":"#c5e478","error":"#ef5350","warning":"#ecc48d","muted":"#5f7e97","dim":"#304a5f","text":"#d6deeb","thinkingText":"#5f7e97","selectedBg":"#0b253a","scrollbarTrack":"#5f7e97","scrollbarThumb":"#5f7e97","searchMatchBg":"#0b253a","searchMatchText":"#d6deeb","userMessageBg":"#0b253a","userMessageText":"#d6deeb","customMessageBg":"#0b253a","customMessageText":"#d6deeb","customMessageLabel":"#7fdbca","toolPendingBg":"#0b253a","toolSuccessBg":"#0a2e1a","toolErrorBg":"#2d1b1b","toolTitle":"#d6deeb","toolOutput":"#5f7e97","mdHeading":"#82aaff","mdLink":"#7fdbca","mdLinkUrl":"#82aaff","mdCode":"#c5e478","mdCodeBlock":"#d6deeb","mdCodeBlockBorder":"#5f7e97","mdQuote":"#5f7e97","mdQuoteBorder":"#5f7e97","mdHr":"#5f7e97","mdListBullet":"#82aaff","toolDiffAdded":"#c5e478","toolDiffRemoved":"#ef5350","toolDiffContext":"#5f7e97","syntaxComment":"#637777","syntaxKeyword":"#c792ea","syntaxFunction":"#82aaff","syntaxVariable":"#d6deeb","syntaxString":"#ecc48d","syntaxNumber":"#f78c6c","syntaxType":"#c5e478","syntaxOperator":"#7fdbca","syntaxPunctuation":"#d6deeb","thinkingOff":"#5f7e97","thinkingMinimal":"#5f7e97","thinkingLow":"#c5e478","thinkingMedium":"#c792ea","thinkingHigh":"#7fdbca","thinkingXhigh":"#ecc48d","thinkingMax":"#ef5350","bashMode":"#c5e478"},"export":{"pageBg":"#011627","cardBg":"#0b253a","infoBg":"#0b253a"}},"nord":{"name":"nord","colors":{"accent":"#8fbcbb","border":"#434c5e","borderAccent":"#4c566a","borderMuted":"#434c5e","success":"#a3be8c","error":"#bf616a","warning":"#d08770","muted":"#8b95a7","dim":"#5c6474","text":"#eceff4","thinkingText":"#8b95a7","selectedBg":"#434c5e","scrollbarTrack":"#434c5e","scrollbarThumb":"#434c5e","searchMatchBg":"#434c5e","searchMatchText":"#eceff4","userMessageBg":"#3b4252","userMessageText":"#eceff4","customMessageBg":"#3b4252","customMessageText":"#eceff4","customMessageLabel":"#81a1c1","toolPendingBg":"#3b4252","toolSuccessBg":"#3b4252","toolErrorBg":"#3b4252","toolTitle":"#eceff4","toolOutput":"#8b95a7","mdHeading":"#88c0d0","mdLink":"#81a1c1","mdLinkUrl":"#8fbcbb","mdCode":"#a3be8c","mdCodeBlock":"#d8dee9","mdCodeBlockBorder":"#434c5e","mdQuote":"#8b95a7","mdQuoteBorder":"#434c5e","mdHr":"#8b95a7","mdListBullet":"#88c0d0","toolDiffAdded":"#a3be8c","toolDiffRemoved":"#bf616a","toolDiffContext":"#8b95a7","syntaxComment":"#8b95a7","syntaxKeyword":"#81a1c1","syntaxFunction":"#88c0d0","syntaxVariable":"#8fbcbb","syntaxString":"#a3be8c","syntaxNumber":"#b48ead","syntaxType":"#8fbcbb","syntaxOperator":"#81a1c1","syntaxPunctuation":"#d8dee9","thinkingOff":"#434c5e","thinkingMinimal":"#8b95a7","thinkingLow":"#8fbcbb","thinkingMedium":"#8fbcbb","thinkingHigh":"#81a1c1","thinkingXhigh":"#d08770","thinkingMax":"#bf616a","bashMode":"#a3be8c"},"export":{"pageBg":"#2e3440","cardBg":"#3b4252","infoBg":"#434c5e"}},"one-dark":{"name":"one-dark","colors":{"accent":"#56b6c2","border":"#393f4a","borderAccent":"#61afef","borderMuted":"#2c313a","success":"#98c379","error":"#e06c75","warning":"#e5c07b","muted":"#5c6370","dim":"#424852","text":"#abb2bf","thinkingText":"#5c6370","selectedBg":"#353b45","scrollbarTrack":"#2c313a","scrollbarThumb":"#393f4a","searchMatchBg":"#353b45","searchMatchText":"#abb2bf","userMessageBg":"#21252b","userMessageText":"#abb2bf","customMessageBg":"#21252b","customMessageText":"#abb2bf","customMessageLabel":"#c678dd","toolPendingBg":"#21252b","toolSuccessBg":"#2c382b","toolErrorBg":"#3a2d2f","toolTitle":"#abb2bf","toolOutput":"#5c6370","mdHeading":"#c678dd","mdLink":"#61afef","mdLinkUrl":"#56b6c2","mdCode":"#98c379","mdCodeBlock":"#abb2bf","mdCodeBlockBorder":"#393f4a","mdQuote":"#5c6370","mdQuoteBorder":"#393f4a","mdHr":"#5c6370","mdListBullet":"#61afef","toolDiffAdded":"#98c379","toolDiffRemoved":"#e06c75","toolDiffContext":"#5c6370","syntaxComment":"#5c6370","syntaxKeyword":"#c678dd","syntaxFunction":"#61afef","syntaxVariable":"#e06c75","syntaxString":"#98c379","syntaxNumber":"#d19a66","syntaxType":"#e5c07b","syntaxOperator":"#56b6c2","syntaxPunctuation":"#abb2bf","thinkingOff":"#2c313a","thinkingMinimal":"#5c6370","thinkingLow":"#e5c07b","thinkingMedium":"#56b6c2","thinkingHigh":"#c678dd","thinkingXhigh":"#e5c07b","thinkingMax":"#e06c75","bashMode":"#98c379"},"export":{"pageBg":"#282c34","cardBg":"#21252b","infoBg":"#353b45"}},"opencode-classic":{"name":"opencode-classic","colors":{"accent":"#9d7cd8","border":"#484848","borderAccent":"#606060","borderMuted":"#3c3c3c","success":"#7fd88f","error":"#e06c75","warning":"#f5a742","muted":"#808080","dim":"#454545","text":"#eeeeee","thinkingText":"#808080","selectedBg":"#1e1e1e","scrollbarTrack":"#3c3c3c","scrollbarThumb":"#484848","searchMatchBg":"#1e1e1e","searchMatchText":"#eeeeee","userMessageBg":"#141414","userMessageText":"#eeeeee","customMessageBg":"#141414","customMessageText":"#eeeeee","customMessageLabel":"#5c9cf5","toolPendingBg":"#141414","toolSuccessBg":"#20303b","toolErrorBg":"#37222c","toolTitle":"#eeeeee","toolOutput":"#808080","mdHeading":"#9d7cd8","mdLink":"#fab283","mdLinkUrl":"#56b6c2","mdCode":"#7fd88f","mdCodeBlock":"#eeeeee","mdCodeBlockBorder":"#484848","mdQuote":"#e5c07b","mdQuoteBorder":"#484848","mdHr":"#808080","mdListBullet":"#fab283","toolDiffAdded":"#4fd6be","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#808080","syntaxKeyword":"#9d7cd8","syntaxFunction":"#fab283","syntaxVariable":"#e06c75","syntaxString":"#7fd88f","syntaxNumber":"#f5a742","syntaxType":"#e5c07b","syntaxOperator":"#56b6c2","syntaxPunctuation":"#eeeeee","thinkingOff":"#3c3c3c","thinkingMinimal":"#808080","thinkingLow":"#e5c07b","thinkingMedium":"#9d7cd8","thinkingHigh":"#5c9cf5","thinkingXhigh":"#f5a742","thinkingMax":"#e06c75","bashMode":"#7fd88f"},"export":{"pageBg":"#0a0a0a","cardBg":"#141414","infoBg":"#1e1e1e"}},"orng":{"name":"orng","colors":{"accent":"#fff7f1","border":"#ec5b2b","borderAccent":"#ee7948","borderMuted":"#3c3c3c","success":"#6ba1e6","error":"#e06c75","warning":"#ec5b2b","muted":"#808080","dim":"#454545","text":"#eeeeee","thinkingText":"#808080","selectedBg":"#1e1e1e","scrollbarTrack":"#3c3c3c","scrollbarThumb":"#ec5b2b","searchMatchBg":"#1e1e1e","searchMatchText":"#eeeeee","userMessageBg":"#141414","userMessageText":"#eeeeee","customMessageBg":"#141414","customMessageText":"#eeeeee","customMessageLabel":"#ee7948","toolPendingBg":"#141414","toolSuccessBg":"#1a2a3d","toolErrorBg":"#37222c","toolTitle":"#eeeeee","toolOutput":"#808080","mdHeading":"#ec5b2b","mdLink":"#ec5b2b","mdLinkUrl":"#56b6c2","mdCode":"#6ba1e6","mdCodeBlock":"#eeeeee","mdCodeBlockBorder":"#ec5b2b","mdQuote":"#fff7f1","mdQuoteBorder":"#ec5b2b","mdHr":"#808080","mdListBullet":"#ec5b2b","toolDiffAdded":"#6ba1e6","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#808080","syntaxKeyword":"#ec5b2b","syntaxFunction":"#ee7948","syntaxVariable":"#e06c75","syntaxString":"#6ba1e6","syntaxNumber":"#fff7f1","syntaxType":"#e5c07b","syntaxOperator":"#56b6c2","syntaxPunctuation":"#eeeeee","thinkingOff":"#3c3c3c","thinkingMinimal":"#808080","thinkingLow":"#e5c07b","thinkingMedium":"#fff7f1","thinkingHigh":"#ee7948","thinkingXhigh":"#ec5b2b","thinkingMax":"#e06c75","bashMode":"#6ba1e6"},"export":{"pageBg":"#0a0a0a","cardBg":"#141414","infoBg":"#1e1e1e"}},"osaka-jade":{"name":"osaka-jade","colors":{"accent":"#549e6a","border":"#3d4a44","borderAccent":"#2dd5b7","borderMuted":"#23372b","success":"#549e6a","error":"#ff5345","warning":"#e5c736","muted":"#53685b","dim":"#32423a","text":"#c1c497","thinkingText":"#53685b","selectedBg":"#23372b","scrollbarTrack":"#23372b","scrollbarThumb":"#3d4a44","searchMatchBg":"#23372b","searchMatchText":"#c1c497","userMessageBg":"#1a2520","userMessageText":"#c1c497","customMessageBg":"#1a2520","customMessageText":"#c1c497","customMessageLabel":"#d2689c","toolPendingBg":"#1a2520","toolSuccessBg":"#15241c","toolErrorBg":"#241515","toolTitle":"#c1c497","toolOutput":"#53685b","mdHeading":"#2dd5b7","mdLink":"#8cd3cb","mdLinkUrl":"#549e6a","mdCode":"#63b07a","mdCodeBlock":"#c1c497","mdCodeBlockBorder":"#3d4a44","mdQuote":"#53685b","mdQuoteBorder":"#3d4a44","mdHr":"#53685b","mdListBullet":"#2dd5b7","toolDiffAdded":"#549e6a","toolDiffRemoved":"#ff5345","toolDiffContext":"#53685b","syntaxComment":"#53685b","syntaxKeyword":"#2dd5b7","syntaxFunction":"#509475","syntaxVariable":"#c1c497","syntaxString":"#63b07a","syntaxNumber":"#d2689c","syntaxType":"#549e6a","syntaxOperator":"#459451","syntaxPunctuation":"#c1c497","thinkingOff":"#23372b","thinkingMinimal":"#53685b","thinkingLow":"#549e6a","thinkingMedium":"#549e6a","thinkingHigh":"#d2689c","thinkingXhigh":"#e5c736","thinkingMax":"#ff5345","bashMode":"#549e6a"},"export":{"pageBg":"#111c18","cardBg":"#1a2520","infoBg":"#23372b"}},"palenight":{"name":"palenight","colors":{"accent":"#89ddff","border":"#32364a","borderAccent":"#82aaff","borderMuted":"#1e2132","success":"#c3e88d","error":"#f07178","warning":"#ffcb6b","muted":"#676e95","dim":"#484e6a","text":"#a6accd","thinkingText":"#676e95","selectedBg":"#32364a","scrollbarTrack":"#1e2132","scrollbarThumb":"#32364a","searchMatchBg":"#32364a","searchMatchText":"#a6accd","userMessageBg":"#1e2132","userMessageText":"#a6accd","customMessageBg":"#1e2132","customMessageText":"#a6accd","customMessageLabel":"#c792ea","toolPendingBg":"#1e2132","toolSuccessBg":"#2e3c2b","toolErrorBg":"#3c2b2b","toolTitle":"#a6accd","toolOutput":"#676e95","mdHeading":"#c792ea","mdLink":"#82aaff","mdLinkUrl":"#89ddff","mdCode":"#c3e88d","mdCodeBlock":"#a6accd","mdCodeBlockBorder":"#32364a","mdQuote":"#676e95","mdQuoteBorder":"#32364a","mdHr":"#676e95","mdListBullet":"#82aaff","toolDiffAdded":"#c3e88d","toolDiffRemoved":"#f07178","toolDiffContext":"#676e95","syntaxComment":"#676e95","syntaxKeyword":"#c792ea","syntaxFunction":"#82aaff","syntaxVariable":"#a6accd","syntaxString":"#c3e88d","syntaxNumber":"#f78c6c","syntaxType":"#ffcb6b","syntaxOperator":"#89ddff","syntaxPunctuation":"#a6accd","thinkingOff":"#1e2132","thinkingMinimal":"#676e95","thinkingLow":"#ffcb6b","thinkingMedium":"#89ddff","thinkingHigh":"#c792ea","thinkingXhigh":"#ffcb6b","thinkingMax":"#f07178","bashMode":"#c3e88d"},"export":{"pageBg":"#292d3e","cardBg":"#1e2132","infoBg":"#32364a"}},"rosepine":{"name":"rosepine","colors":{"accent":"#ebbcba","border":"#403d52","borderAccent":"#9ccfd8","borderMuted":"#21202e","success":"#31748f","error":"#eb6f92","warning":"#f6c177","muted":"#6e6a86","dim":"#444055","text":"#e0def4","thinkingText":"#6e6a86","selectedBg":"#26233a","scrollbarTrack":"#21202e","scrollbarThumb":"#403d52","searchMatchBg":"#26233a","searchMatchText":"#e0def4","userMessageBg":"#1f1d2e","userMessageText":"#e0def4","customMessageBg":"#1f1d2e","customMessageText":"#e0def4","customMessageLabel":"#c4a7e7","toolPendingBg":"#1f1d2e","toolSuccessBg":"#1f2d3a","toolErrorBg":"#3a1f2d","toolTitle":"#e0def4","toolOutput":"#6e6a86","mdHeading":"#c4a7e7","mdLink":"#9ccfd8","mdLinkUrl":"#ebbcba","mdCode":"#31748f","mdCodeBlock":"#e0def4","mdCodeBlockBorder":"#403d52","mdQuote":"#6e6a86","mdQuoteBorder":"#403d52","mdHr":"#403d52","mdListBullet":"#9ccfd8","toolDiffAdded":"#31748f","toolDiffRemoved":"#eb6f92","toolDiffContext":"#6e6a86","syntaxComment":"#6e6a86","syntaxKeyword":"#31748f","syntaxFunction":"#ebbcba","syntaxVariable":"#e0def4","syntaxString":"#f6c177","syntaxNumber":"#c4a7e7","syntaxType":"#9ccfd8","syntaxOperator":"#908caa","syntaxPunctuation":"#908caa","thinkingOff":"#21202e","thinkingMinimal":"#6e6a86","thinkingLow":"#9ccfd8","thinkingMedium":"#ebbcba","thinkingHigh":"#c4a7e7","thinkingXhigh":"#f6c177","thinkingMax":"#eb6f92","bashMode":"#31748f"},"export":{"pageBg":"#191724","cardBg":"#1f1d2e","infoBg":"#26233a"}},"solarized":{"name":"solarized","colors":{"accent":"#2aa198","border":"#073642","borderAccent":"#586e75","borderMuted":"#073642","success":"#859900","error":"#dc322f","warning":"#b58900","muted":"#586e75","dim":"#2c4c56","text":"#839496","thinkingText":"#586e75","selectedBg":"#073642","scrollbarTrack":"#073642","scrollbarThumb":"#073642","searchMatchBg":"#073642","searchMatchText":"#839496","userMessageBg":"#073642","userMessageText":"#839496","customMessageBg":"#073642","customMessageText":"#839496","customMessageLabel":"#6c71c4","toolPendingBg":"#073642","toolSuccessBg":"#073642","toolErrorBg":"#073642","toolTitle":"#839496","toolOutput":"#586e75","mdHeading":"#268bd2","mdLink":"#2aa198","mdLinkUrl":"#6c71c4","mdCode":"#859900","mdCodeBlock":"#839496","mdCodeBlockBorder":"#073642","mdQuote":"#586e75","mdQuoteBorder":"#073642","mdHr":"#586e75","mdListBullet":"#268bd2","toolDiffAdded":"#859900","toolDiffRemoved":"#dc322f","toolDiffContext":"#586e75","syntaxComment":"#586e75","syntaxKeyword":"#859900","syntaxFunction":"#268bd2","syntaxVariable":"#2aa198","syntaxString":"#2aa198","syntaxNumber":"#d33682","syntaxType":"#b58900","syntaxOperator":"#859900","syntaxPunctuation":"#839496","thinkingOff":"#073642","thinkingMinimal":"#586e75","thinkingLow":"#b58900","thinkingMedium":"#2aa198","thinkingHigh":"#6c71c4","thinkingXhigh":"#b58900","thinkingMax":"#dc322f","bashMode":"#859900"},"export":{"pageBg":"#002b36","cardBg":"#073642","infoBg":"#073642"}},"synthwave84":{"name":"synthwave84","colors":{"accent":"#b084eb","border":"#495495","borderAccent":"#36f9f6","borderMuted":"#241b2f","success":"#72f1b8","error":"#fe4450","warning":"#fede5d","muted":"#848bbd","dim":"#555779","text":"#ffffff","thinkingText":"#848bbd","selectedBg":"#2a2139","scrollbarTrack":"#241b2f","scrollbarThumb":"#495495","searchMatchBg":"#2a2139","searchMatchText":"#ffffff","userMessageBg":"#1e1a29","userMessageText":"#ffffff","customMessageBg":"#1e1a29","customMessageText":"#ffffff","customMessageLabel":"#ff7edb","toolPendingBg":"#1e1a29","toolSuccessBg":"#1a3a2a","toolErrorBg":"#3a1a2a","toolTitle":"#ffffff","toolOutput":"#848bbd","mdHeading":"#ff7edb","mdLink":"#36f9f6","mdLinkUrl":"#b084eb","mdCode":"#72f1b8","mdCodeBlock":"#ffffff","mdCodeBlockBorder":"#495495","mdQuote":"#848bbd","mdQuoteBorder":"#495495","mdHr":"#495495","mdListBullet":"#36f9f6","toolDiffAdded":"#72f1b8","toolDiffRemoved":"#fe4450","toolDiffContext":"#848bbd","syntaxComment":"#848bbd","syntaxKeyword":"#ff7edb","syntaxFunction":"#ff8b39","syntaxVariable":"#ffffff","syntaxString":"#fede5d","syntaxNumber":"#b084eb","syntaxType":"#36f9f6","syntaxOperator":"#ff7edb","syntaxPunctuation":"#ffffff","thinkingOff":"#241b2f","thinkingMinimal":"#848bbd","thinkingLow":"#36f9f6","thinkingMedium":"#b084eb","thinkingHigh":"#ff7edb","thinkingXhigh":"#fede5d","thinkingMax":"#fe4450","bashMode":"#72f1b8"},"export":{"pageBg":"#262335","cardBg":"#1e1a29","infoBg":"#2a2139"}},"tokyonight":{"name":"tokyonight","colors":{"accent":"#ff966c","border":"#737aa2","borderAccent":"#9099b2","borderMuted":"#545c7e","success":"#c3e88d","error":"#ff757f","warning":"#ff966c","muted":"#828bb8","dim":"#4e536f","text":"#c8d3f5","thinkingText":"#828bb8","selectedBg":"#222436","scrollbarTrack":"#545c7e","scrollbarThumb":"#737aa2","searchMatchBg":"#222436","searchMatchText":"#c8d3f5","userMessageBg":"#1e2030","userMessageText":"#c8d3f5","customMessageBg":"#1e2030","customMessageText":"#c8d3f5","customMessageLabel":"#c099ff","toolPendingBg":"#1e2030","toolSuccessBg":"#20303b","toolErrorBg":"#37222c","toolTitle":"#c8d3f5","toolOutput":"#828bb8","mdHeading":"#c099ff","mdLink":"#82aaff","mdLinkUrl":"#86e1fc","mdCode":"#c3e88d","mdCodeBlock":"#c8d3f5","mdCodeBlockBorder":"#737aa2","mdQuote":"#ffc777","mdQuoteBorder":"#737aa2","mdHr":"#828bb8","mdListBullet":"#82aaff","toolDiffAdded":"#4fd6be","toolDiffRemoved":"#c53b53","toolDiffContext":"#828bb8","syntaxComment":"#828bb8","syntaxKeyword":"#c099ff","syntaxFunction":"#82aaff","syntaxVariable":"#ff757f","syntaxString":"#c3e88d","syntaxNumber":"#ff966c","syntaxType":"#ffc777","syntaxOperator":"#86e1fc","syntaxPunctuation":"#c8d3f5","thinkingOff":"#545c7e","thinkingMinimal":"#828bb8","thinkingLow":"#ffc777","thinkingMedium":"#ff966c","thinkingHigh":"#c099ff","thinkingXhigh":"#ff966c","thinkingMax":"#ff757f","bashMode":"#c3e88d"},"export":{"pageBg":"#1a1b26","cardBg":"#1e2030","infoBg":"#222436"}},"vercel":{"name":"vercel","colors":{"accent":"#8e4ec6","border":"#1f1f1f","borderAccent":"#454545","borderMuted":"#1a1a1a","success":"#46a758","error":"#e5484d","warning":"#ffb224","muted":"#878787","dim":"#444444","text":"#ededed","thinkingText":"#878787","selectedBg":"#292929","scrollbarTrack":"#1a1a1a","scrollbarThumb":"#1f1f1f","searchMatchBg":"#292929","searchMatchText":"#ededed","userMessageBg":"#1a1a1a","userMessageText":"#ededed","customMessageBg":"#1a1a1a","customMessageText":"#ededed","customMessageLabel":"#52a8ff","toolPendingBg":"#1a1a1a","toolSuccessBg":"#0b1d0f","toolErrorBg":"#2a1314","toolTitle":"#ededed","toolOutput":"#878787","mdHeading":"#bf7af0","mdLink":"#52a8ff","mdLinkUrl":"#0ac7ac","mdCode":"#63c46d","mdCodeBlock":"#ededed","mdCodeBlockBorder":"#1f1f1f","mdQuote":"#878787","mdQuoteBorder":"#1f1f1f","mdHr":"#454545","mdListBullet":"#ededed","toolDiffAdded":"#63c46d","toolDiffRemoved":"#ff6166","toolDiffContext":"#878787","syntaxComment":"#878787","syntaxKeyword":"#f75590","syntaxFunction":"#bf7af0","syntaxVariable":"#52a8ff","syntaxString":"#63c46d","syntaxNumber":"#f2a700","syntaxType":"#0ac7ac","syntaxOperator":"#f75590","syntaxPunctuation":"#ededed","thinkingOff":"#1a1a1a","thinkingMinimal":"#878787","thinkingLow":"#0ac7ac","thinkingMedium":"#8e4ec6","thinkingHigh":"#52a8ff","thinkingXhigh":"#ffb224","thinkingMax":"#e5484d","bashMode":"#46a758"},"export":{"pageBg":"#000000","cardBg":"#1a1a1a","infoBg":"#292929"}},"vesper":{"name":"vesper","colors":{"accent":"#ffc799","border":"#282828","borderAccent":"#ffc799","borderMuted":"#1c1c1c","success":"#99ffe4","error":"#ff8080","warning":"#ffc799","muted":"#a0a0a0","dim":"#585858","text":"#ffffff","thinkingText":"#a0a0a0","selectedBg":"#101010","scrollbarTrack":"#1c1c1c","scrollbarThumb":"#282828","searchMatchBg":"#101010","searchMatchText":"#ffffff","userMessageBg":"#101010","userMessageText":"#ffffff","customMessageBg":"#101010","customMessageText":"#ffffff","customMessageLabel":"#99ffe4","toolPendingBg":"#101010","toolSuccessBg":"#0d2818","toolErrorBg":"#281a1a","toolTitle":"#ffffff","toolOutput":"#a0a0a0","mdHeading":"#ffc799","mdLink":"#ffc799","mdLinkUrl":"#a0a0a0","mdCode":"#a0a0a0","mdCodeBlock":"#ffffff","mdCodeBlockBorder":"#282828","mdQuote":"#ffffff","mdQuoteBorder":"#282828","mdHr":"#65737e","mdListBullet":"#ffffff","toolDiffAdded":"#99ffe4","toolDiffRemoved":"#ff8080","toolDiffContext":"#a0a0a0","syntaxComment":"#8b8b8b","syntaxKeyword":"#a0a0a0","syntaxFunction":"#ffc799","syntaxVariable":"#ffffff","syntaxString":"#99ffe4","syntaxNumber":"#ffc799","syntaxType":"#ffc799","syntaxOperator":"#a0a0a0","syntaxPunctuation":"#ffffff","thinkingOff":"#1c1c1c","thinkingMinimal":"#a0a0a0","thinkingLow":"#ffc799","thinkingMedium":"#ffc799","thinkingHigh":"#99ffe4","thinkingXhigh":"#ffc799","thinkingMax":"#ff8080","bashMode":"#99ffe4"},"export":{"pageBg":"#101010","cardBg":"#101010","infoBg":"#101010"}},"zenburn":{"name":"zenburn","colors":{"accent":"#93e0e3","border":"#5f5f5f","borderAccent":"#8cd0d3","borderMuted":"#4f4f4f","success":"#7f9f7f","error":"#cc9393","warning":"#f0dfaf","muted":"#9f9f9f","dim":"#6f6f6f","text":"#dcdccc","thinkingText":"#9f9f9f","selectedBg":"#5f5f5f","scrollbarTrack":"#4f4f4f","scrollbarThumb":"#5f5f5f","searchMatchBg":"#5f5f5f","searchMatchText":"#dcdccc","userMessageBg":"#4f4f4f","userMessageText":"#dcdccc","customMessageBg":"#4f4f4f","customMessageText":"#dcdccc","customMessageLabel":"#dc8cc3","toolPendingBg":"#4f4f4f","toolSuccessBg":"#4f5f4f","toolErrorBg":"#5f4f4f","toolTitle":"#dcdccc","toolOutput":"#9f9f9f","mdHeading":"#f0dfaf","mdLink":"#8cd0d3","mdLinkUrl":"#93e0e3","mdCode":"#7f9f7f","mdCodeBlock":"#dcdccc","mdCodeBlockBorder":"#5f5f5f","mdQuote":"#9f9f9f","mdQuoteBorder":"#5f5f5f","mdHr":"#9f9f9f","mdListBullet":"#8cd0d3","toolDiffAdded":"#7f9f7f","toolDiffRemoved":"#cc9393","toolDiffContext":"#9f9f9f","syntaxComment":"#7f9f7f","syntaxKeyword":"#f0dfaf","syntaxFunction":"#8cd0d3","syntaxVariable":"#dcdccc","syntaxString":"#cc9393","syntaxNumber":"#8fb28f","syntaxType":"#93e0e3","syntaxOperator":"#f0dfaf","syntaxPunctuation":"#dcdccc","thinkingOff":"#4f4f4f","thinkingMinimal":"#9f9f9f","thinkingLow":"#93e0e3","thinkingMedium":"#93e0e3","thinkingHigh":"#dc8cc3","thinkingXhigh":"#f0dfaf","thinkingMax":"#cc9393","bashMode":"#7f9f7f"},"export":{"pageBg":"#3f3f3f","cardBg":"#4f4f4f","infoBg":"#5f5f5f"}}}</script>
+<script>
+(() => {
+  const THEMES = JSON.parse(document.getElementById("themes-data").textContent);
+
+  const TOKEN_GROUPS = [
+    { title: "基础文字与边框", tokens: [
+      ["text", "fg", "正文 / 主要文字"],
+      ["muted", "fg", "次要文字 / footer / 摘要"],
+      ["dim", "fg", "更弱的提示文字"],
+      ["accent", "fg", "强调色 / 标题 / marker / 链接强调"],
+      ["border", "fg", "普通边框"],
+      ["borderAccent", "fg", "强调边框"],
+      ["borderMuted", "fg", "弱化边框 / banner"],
+      ["success", "fg", "成功状态"],
+      ["error", "fg", "错误状态"],
+      ["warning", "fg", "警告状态"],
+      ["bashMode", "fg", "bash 模式边框 / 前缀"],
+    ]},
+    { title: "消息与选择", tokens: [
+      ["userMessageText", "fg", "用户消息文字"],
+      ["userMessageBg", "bg", "用户消息 / 输入框背景"],
+      ["customMessageText", "fg", "custom 消息文字"],
+      ["customMessageLabel", "fg", "custom 消息标签"],
+      ["customMessageBg", "bg", "custom 消息背景"],
+      ["selectedBg", "bg", "选中行 / 悬停高亮背景"],
+      ["searchMatchBg", "bg", "搜索匹配背景"],
+      ["searchMatchText", "fg", "搜索匹配文字"],
+      ["scrollbarTrack", "fg", "滚动条轨道"],
+      ["scrollbarThumb", "fg", "滚动条滑块"],
+    ]},
+    { title: "工具卡片", tokens: [
+      ["toolTitle", "fg", "工具标题 / 工具名"],
+      ["toolOutput", "fg", "工具输出"],
+      ["toolPendingBg", "bg", "工具执行中背景"],
+      ["toolSuccessBg", "bg", "工具成功背景"],
+      ["toolErrorBg", "bg", "工具失败背景"],
+      ["toolDiffAdded", "fg", "diff 新增行"],
+      ["toolDiffRemoved", "fg", "diff 删除行"],
+      ["toolDiffContext", "fg", "diff 上下文行"],
+    ]},
+    { title: "Markdown", tokens: [
+      ["mdHeading", "fg", "标题"],
+      ["mdLink", "fg", "链接文字"],
+      ["mdLinkUrl", "fg", "链接 URL"],
+      ["mdCode", "fg", "行内代码"],
+      ["mdCodeBlock", "fg", "代码块文字"],
+      ["mdCodeBlockBorder", "fg", "代码块边框"],
+      ["mdQuote", "fg", "引用文字"],
+      ["mdQuoteBorder", "fg", "引用左边框"],
+      ["mdHr", "fg", "分隔线"],
+      ["mdListBullet", "fg", "列表符号"],
+    ]},
+    { title: "语法高亮", tokens: [
+      ["syntaxComment", "fg", "注释"],
+      ["syntaxKeyword", "fg", "关键字"],
+      ["syntaxFunction", "fg", "函数"],
+      ["syntaxVariable", "fg", "变量"],
+      ["syntaxString", "fg", "字符串"],
+      ["syntaxNumber", "fg", "数字"],
+      ["syntaxType", "fg", "类型"],
+      ["syntaxOperator", "fg", "运算符"],
+      ["syntaxPunctuation", "fg", "标点"],
+    ]},
+    { title: "Thinking", tokens: [
+      ["thinkingText", "fg", "thinking 正文"],
+      ["thinkingOff", "fg", "thinking 边框：off"],
+      ["thinkingMinimal", "fg", "thinking 边框：minimal"],
+      ["thinkingLow", "fg", "thinking 边框：low"],
+      ["thinkingMedium", "fg", "thinking 边框：medium"],
+      ["thinkingHigh", "fg", "thinking 边框：high"],
+      ["thinkingXhigh", "fg", "thinking 边框：xhigh"],
+      ["thinkingMax", "fg", "thinking 边框：max"],
+    ]},
+    { title: "页面与导出（export）", tokens: [
+      ["pageBg", "export", "页面背景"],
+      ["cardBg", "export", "卡片 / 代码块 / 面板背景"],
+      ["infoBg", "export", "信息块背景"],
+    ]},
+  ];
+  const ALL_TOKENS = TOKEN_GROUPS.flatMap((g) => g.tokens.map(([key, type, label]) => ({ key, type, label, group: g.title })));
+  const TOKEN_BY_KEY = Object.fromEntries(ALL_TOKENS.map((t) => [t.key, t]));
+
+  const PRESET_COLORS = [
+    "#000000", "#141414", "#202020", "#303030", "#484848", "#606060", "#808080", "#a0a0a0", "#c0c0c0", "#ffffff",
+    "#ef6c6c", "#f5a742", "#e5c07b", "#9ee77a", "#56b6c2", "#7699fe", "#a383e2", "#fab283", "#ecb081", "#ff79c6",
+    "#3f191a", "#37222c", "#3a2f1e", "#20303b", "#23344b", "#241e2c", "#1e2030", "#1a1b26", "#111318", "#080808",
+  ];
+
+  function ansi256ToHex(index) {
+    const basic = ["#000000","#800000","#008000","#808000","#000080","#800080","#008080","#c0c0c0","#808080","#ff0000","#00ff00","#ffff00","#0000ff","#ff00ff","#00ffff","#ffffff"];
+    if (index < 16) return basic[index] || "#000000";
+    if (index < 232) {
+      const c = index - 16;
+      const r = Math.floor(c / 36), g = Math.floor((c % 36) / 6), b = c % 6;
+      const to = (n) => (n === 0 ? "00" : (55 + n * 40).toString(16).padStart(2, "0"));
+      return `#${to(r)}${to(g)}${to(b)}`;
+    }
+    const gray = (8 + (index - 232) * 10).toString(16).padStart(2, "0");
+    return `#${gray}${gray}${gray}`;
+  }
+
+  function resolveColorValue(value, vars, depth = 0) {
+    if (depth > 20) return "#ff00ff";
+    if (typeof value === "number") return ansi256ToHex(value);
+    if (value === undefined || value === null) return null;
+    if (typeof value === "string") {
+      if (value === "") return null;
+      if (value.startsWith("#")) return normalizeHex(value) || "#ff00ff";
+      if (Object.prototype.hasOwnProperty.call(vars, value)) return resolveColorValue(vars[value], vars, depth + 1);
+    }
+    return "#ff00ff";
+  }
+
+  function normalizeHex(value) {
+    if (typeof value !== "string") return null;
+    let v = value.trim().toLowerCase();
+    if (!v.startsWith("#")) v = `#${v}`;
+    if (/^#[0-9a-f]{3}$/.test(v)) v = `#${v[1]}${v[1]}${v[2]}${v[2]}${v[3]}${v[3]}`;
+    return /^#[0-9a-f]{6}$/.test(v) ? v : null;
+  }
+
+  function resolveTheme(def) {
+    const vars = def.vars || {};
+    const raw = { ...(def.colors || {}) };
+    const fallbacks = {
+      scrollbarTrack: "muted",
+      scrollbarThumb: "text",
+      thinkingMax: "thinkingXhigh",
+      searchMatchBg: "selectedBg",
+      searchMatchText: "text",
+    };
+    for (const [key, from] of Object.entries(fallbacks)) {
+      if (raw[key] === undefined) raw[key] = raw[from];
+    }
+    const out = {};
+    for (const t of ALL_TOKENS) {
+      if (t.type === "export") continue;
+      let v = resolveColorValue(raw[t.key], vars);
+      if (!v) v = t.type === "bg" ? (out.cardBg || "#000000") : (out.text || "#e5e5e7");
+      out[t.key] = v;
+    }
+    const exp = def.export || {};
+    out.pageBg = resolveColorValue(exp.pageBg, vars) || "#080808";
+    out.cardBg = resolveColorValue(exp.cardBg, vars) || out.userMessageBg || out.toolPendingBg || "#141414";
+    out.infoBg = resolveColorValue(exp.infoBg, vars) || out.selectedBg || out.toolPendingBg || "#23344b";
+    return out;
+  }
+
+  const RESOLVED_THEMES = {};
+  for (const [name, def] of Object.entries(THEMES)) RESOLVED_THEMES[name] = resolveTheme(def);
+  const THEME_NAMES = Object.keys(THEMES).sort((a, b) => a.localeCompare(b));
+
+  // ---------- state ----------
+  let baseTheme = "dark";
+  let workingName = "dark";
+  let colors = { ...RESOLVED_THEMES[baseTheme] };
+  let customized = false;
+  let activeKey = "accent";
+  let filterText = "";
+
+  const $ = (id) => document.getElementById(id);
+  const appEl = document.documentElement;
+  const toastEl = $("toast");
+  let toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1400);
+  }
+
+  function colorToRgb(hex) {
+    const h = normalizeHex(hex) || "#000000";
+    return { r: parseInt(h.slice(1, 3), 16), g: parseInt(h.slice(3, 5), 16), b: parseInt(h.slice(5, 7), 16) };
+  }
+  function rgbToHex(r, g, b) {
+    const to = (n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+    return `#${to(r)}${to(g)}${to(b)}`;
+  }
+  function contrastText(hex) {
+    const { r, g, b } = colorToRgb(hex);
+    const l = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return l > 0.58 ? "#000000" : "#ffffff";
+  }
+  function applyVars() {
+    for (const key of Object.keys(colors)) appEl.style.setProperty(`--${key}`, colors[key]);
+  }
+
+  // ---------- build theme grid/select ----------
+  const themeGrid = $("theme-grid");
+  const themeGallery = $("theme-gallery");
+  const themeSelect = $("theme-select");
+  $("theme-count").textContent = String(THEME_NAMES.length);
+  for (const name of THEME_NAMES) {
+    const c = RESOLVED_THEMES[name];
+    const btn = document.createElement("button");
+    btn.className = "theme-btn";
+    btn.dataset.theme = name;
+    btn.innerHTML = `<span class="theme-dot" style="background:${c.pageBg};color:${c.accent};">Aa</span><span class="name">${name}</span>`;
+    btn.title = name;
+    btn.addEventListener("click", () => loadTheme(name));
+    themeGrid.appendChild(btn);
+    const card = document.createElement("button");
+    card.className = "gallery-card";
+    card.dataset.theme = name;
+    const stripKeys = ["pageBg", "cardBg", "text", "accent", "success", "error"];
+    card.innerHTML = `<span class="g-name">${name}</span><span class="g-strip">${stripKeys.map((k) => `<span style="background:${c[k]};" title="${k}: ${c[k]}"></span>`).join("")}</span>`;
+    card.title = `${name}\n` + stripKeys.map((k) => `${k}: ${c[k]}`).join("\n");
+    card.addEventListener("click", () => loadTheme(name));
+    themeGallery.appendChild(card);
+    const opt = document.createElement("option");
+    opt.value = name;
+    opt.textContent = name;
+    themeSelect.appendChild(opt);
+  }
+  themeSelect.addEventListener("change", () => loadTheme(themeSelect.value));
+
+  // ---------- build token rows ----------
+  const tokenGroupsEl = $("token-groups");
+  const rowByKey = new Map();
+  $("token-count").textContent = `${ALL_TOKENS.length} tokens`;
+  for (const group of TOKEN_GROUPS) {
+    const wrap = document.createElement("div");
+    wrap.className = "token-group-block";
+    wrap.dataset.group = group.title;
+    const title = document.createElement("div");
+    title.className = "token-group-title";
+    title.textContent = group.title;
+    wrap.appendChild(title);
+    for (const [key, type, label] of group.tokens) {
+      const row = document.createElement("div");
+      row.className = "token-row";
+      row.dataset.key = key;
+      row.dataset.filter = `${key} ${label} ${group.title}`.toLowerCase();
+      row.innerHTML = `
+        <span class="token-chip">Aa</span>
+        <div class="token-meta"><div class="token-key">${key}</div><div class="token-label">${label}</div></div>
+        <input type="color" />
+        <input class="hex-input mono" type="text" maxlength="7" spellcheck="false" />
+        <button class="reset-btn" title="重置为模板颜色">↺</button>`;
+      const colorInput = row.querySelector('input[type="color"]');
+      const hexInput = row.querySelector(".hex-input");
+      const resetBtn = row.querySelector(".reset-btn");
+      colorInput.addEventListener("input", () => setTokenColor(key, colorInput.value));
+      hexInput.addEventListener("change", () => {
+        const hex = normalizeHex(hexInput.value);
+        if (hex) setTokenColor(key, hex);
+        else syncRow(key);
+      });
+      hexInput.addEventListener("keydown", (e) => { if (e.key === "Enter") hexInput.blur(); });
+      resetBtn.addEventListener("click", () => {
+        const base = RESOLVED_THEMES[baseTheme][key];
+        setTokenColor(key, base);
+        syncRow(key);
+      });
+      row.addEventListener("click", (e) => {
+        if (e.target.closest("input,button")) { selectToken(key); return; }
+        selectToken(key);
+      });
+      rowByKey.set(key, row);
+      wrap.appendChild(row);
+    }
+    tokenGroupsEl.appendChild(wrap);
+  }
+
+  function syncRow(key) {
+    const row = rowByKey.get(key);
+    if (!row) return;
+    const t = TOKEN_BY_KEY[key];
+    const value = colors[key];
+    row.querySelector('input[type="color"]').value = value;
+    row.querySelector(".hex-input").value = value;
+    const chip = row.querySelector(".token-chip");
+    if (t.type === "fg") {
+      chip.style.background = colors.cardBg;
+      chip.style.color = value;
+    } else {
+      chip.style.background = value;
+      chip.style.color = contrastText(value);
+    }
+    row.classList.toggle("active", key === activeKey);
+  }
+
+  function syncAllRows() {
+    for (const t of ALL_TOKENS) syncRow(t.key);
+  }
+
+  function syncThemeSelection() {
+    for (const btn of themeGrid.querySelectorAll(".theme-btn")) {
+      btn.classList.toggle("active", btn.dataset.theme === baseTheme);
+    }
+    for (const card of themeGallery.querySelectorAll(".gallery-card")) {
+      card.classList.toggle("active", card.dataset.theme === baseTheme);
+    }
+    themeSelect.value = baseTheme;
+  }
+
+  function updateStatus() {
+    const badge = $("status-badge");
+    if (customized) badge.textContent = `自定义主题（基于 ${baseTheme}，未保存）`;
+    else badge.textContent = `内置主题：${baseTheme}`;
+    const nameInput = $("name-input");
+    if (document.activeElement !== nameInput) nameInput.value = workingName;
+    $("reset-theme-btn").textContent = `↺ 重置为 ${baseTheme}`;
+    updateJsonPreview();
+  }
+
+  function updateJsonPreview() {
+    const json = buildThemeJson();
+    $("json-preview").textContent = JSON.stringify(json, null, 2);
+  }
+
+  function buildThemeJson() {
+    const outColors = {};
+    for (const t of ALL_TOKENS) {
+      if (t.type !== "export") outColors[t.key] = colors[t.key];
+    }
+    return {
+      name: (workingName || "custom-theme").trim() || "custom-theme",
+      colors: outColors,
+      export: { pageBg: colors.pageBg, cardBg: colors.cardBg, infoBg: colors.infoBg },
+    };
+  }
+
+  function loadTheme(name) {
+    if (!RESOLVED_THEMES[name]) return;
+    baseTheme = name;
+    workingName = name;
+    colors = { ...RESOLVED_THEMES[name] };
+    customized = false;
+    applyVars();
+    syncThemeSelection();
+    syncAllRows();
+    syncPicker();
+    updateStatus();
+    // keep active token selection, refresh
+  }
+
+  function setTokenColor(key, hex) {
+    const normalized = normalizeHex(hex);
+    if (!normalized) return;
+    if (colors[key] === normalized) return;
+    colors[key] = normalized;
+    if (!customized) {
+      customized = true;
+      if (workingName === baseTheme) workingName = `${baseTheme}-custom`;
+    }
+    applyVars();
+    syncRow(key);
+    if (["cardBg", "pageBg", "userMessageBg", "toolPendingBg", "toolSuccessBg", "toolErrorBg"].includes(key)) {
+      syncAllRows();
+    }
+    if (key === activeKey) syncPicker();
+    updateStatus();
+  }
+
+  function selectToken(key) {
+    activeKey = key;
+    for (const [k, row] of rowByKey) row.classList.toggle("active", k === key);
+    syncPicker();
+  }
+
+  function syncPicker() {
+    const t = TOKEN_BY_KEY[activeKey];
+    if (!t) return;
+    const value = colors[activeKey];
+    $("picker-swatch").style.background = value;
+    $("picker-token").innerHTML = `${activeKey}<small>${t.label} · ${t.type === "fg" ? "前景色" : t.type === "bg" ? "背景色" : "导出背景"}</small>`;
+    $("picker-color").value = value;
+    $("picker-hex").value = value;
+    const { r, g, b } = colorToRgb(value);
+    $("picker-r").value = r; $("picker-r-out").value = r;
+    $("picker-g").value = g; $("picker-g-out").value = g;
+    $("picker-b").value = b; $("picker-b-out").value = b;
+  }
+
+  // picker inputs
+  $("picker-color").addEventListener("input", (e) => setTokenColor(activeKey, e.target.value));
+  $("picker-hex").addEventListener("change", (e) => {
+    const hex = normalizeHex(e.target.value);
+    if (hex) setTokenColor(activeKey, hex);
+    syncPicker();
+  });
+  function onRgbInput() {
+    const r = Number($("picker-r").value), g = Number($("picker-g").value), b = Number($("picker-b").value);
+    $("picker-r-out").value = r; $("picker-g-out").value = g; $("picker-b-out").value = b;
+    setTokenColor(activeKey, rgbToHex(r, g, b));
+  }
+  for (const ch of ["r", "g", "b"]) $(`picker-${ch}`).addEventListener("input", onRgbInput);
+
+  const presetGrid = $("preset-grid");
+  for (const color of PRESET_COLORS) {
+    const b = document.createElement("button");
+    b.className = "preset";
+    b.style.background = color;
+    b.title = color;
+    b.addEventListener("click", () => {
+      setTokenColor(activeKey, color);
+      syncPicker();
+    });
+    presetGrid.appendChild(b);
+  }
+
+  // header actions
+  $("name-input").addEventListener("input", (e) => {
+    workingName = e.target.value;
+    if (workingName !== baseTheme) customized = true;
+    updateStatus();
+  });
+  $("new-theme-btn").addEventListener("click", () => {
+    customized = true;
+    workingName = "my-theme";
+    updateStatus();
+    $("name-input").focus();
+    $("name-input").select();
+    toast("已进入新建主题模式：修改任意颜色即可实时预览并导出");
+  });
+  $("reset-theme-btn").addEventListener("click", () => {
+    loadTheme(baseTheme);
+    toast(`已重置为 ${baseTheme}`);
+  });
+  $("token-filter").addEventListener("input", (e) => {
+    filterText = e.target.value.trim().toLowerCase();
+    for (const block of tokenGroupsEl.querySelectorAll(".token-group-block")) {
+      let visible = 0;
+      for (const row of block.querySelectorAll(".token-row")) {
+        const show = !filterText || row.dataset.filter.includes(filterText);
+        row.style.display = show ? "" : "none";
+        if (show) visible++;
+      }
+      block.style.display = visible > 0 ? "" : "none";
+    }
+  });
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch {}
+      ta.remove();
+      return ok;
+    }
+  }
+  $("copy-json-btn").addEventListener("click", async () => {
+    const ok = await copyText(JSON.stringify(buildThemeJson(), null, 2));
+    toast(ok ? "已复制主题 JSON" : "复制失败，请手动复制下方 JSON");
+  });
+  $("download-json-btn").addEventListener("click", () => {
+    const json = buildThemeJson();
+    const blob = new Blob([JSON.stringify(json, null, 2) + "\n"], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${(json.name || "theme").replace(/[^\w.-]+/g, "-")}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast(`已下载 ${a.download}`);
+  });
+
+  // init
+  loadTheme("dark");
+  selectToken("accent");
+  syncPicker();
+})();
+</script>
+</body>
+</html>
