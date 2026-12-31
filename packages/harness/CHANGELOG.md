@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- 将 `minimatch` 从 `11.0.20` 升级到 `11.0.31`，修复 npm audit 报告的中危 CPU DoS / 内存保留漏洞。
+
 ## [0.2.0] - 2026-12-30
 
 ### Added
